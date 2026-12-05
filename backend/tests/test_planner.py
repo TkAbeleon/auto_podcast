@@ -116,6 +116,20 @@ class PlannerHappyPathTests(unittest.TestCase):
         # La dernière voix se termine sur le fond dédié (couvert jusqu'à sa fin + marge).
         self.assertTrue(any(b.start_ms < last.end_ms and b.end_ms >= last.end_ms for b in self.beds))
 
+    def test_adaptive_ducking_uses_each_overlapping_voice_level(self) -> None:
+        inputs = full_inputs(voices=(30_000, 120_000), songs=(100_000,))
+        inputs = replace(inputs, voice_rms_dbfs=(-18.0, -27.0), song_rms_dbfs=(-12.0,))
+        plan = plan_alternance_timeline(
+            inputs, MontageSettings(song_entry_delay_s=1.0, voice_background_margin_db=10.0)
+        )
+        self.assertFalse(plan.has_blocking_conflicts)
+        song = next(s for s in plan.segments if s.kind is SegmentKind.SONG)
+        gains = song.duck_gain_intervals_db
+        self.assertEqual(len(gains), 2)
+        self.assertAlmostEqual(gains[0][2], -16.0, places=2)
+        self.assertAlmostEqual(gains[1][2], -25.0, places=2)
+        self.assertAlmostEqual(song.duck_gain_db, -25.0, places=2)
+
     def test_duck_intervals_match_voice_overlaps(self) -> None:
         for number, song in enumerate(self.songs, start=1):
             expected = []
