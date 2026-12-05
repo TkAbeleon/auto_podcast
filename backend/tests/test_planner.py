@@ -120,7 +120,10 @@ class PlannerHappyPathTests(unittest.TestCase):
         inputs = full_inputs(voices=(30_000, 120_000, 60_000), songs=(100_000, 80_000))
         inputs = replace(inputs, voice_rms_dbfs=(-18.0, -27.0, -16.0), song_rms_dbfs=(-12.0, -20.0))
         plan = plan_alternance_timeline(
-            inputs, MontageSettings(song_entry_delay_s=1.0, voice_background_margin_db=10.0)
+            inputs, MontageSettings(
+                song_entry_delay_s=1.0, voice_background_margin_db=10.0,
+                target_duration_min_s=0.0, target_duration_max_s=0.0, target_duration_ideal_s=0.0,
+            )
         )
         self.assertFalse(plan.has_blocking_conflicts)
         song = next(s for s in plan.segments if s.kind is SegmentKind.SONG)
