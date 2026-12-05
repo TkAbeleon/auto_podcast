@@ -24,7 +24,7 @@ Ce dossier regroupe les décisions importantes et les documents de conception de
 ### Profils de podcast
 
 - [Profil 01 — Alternance voix / chants](profils/01-alternance-voix-chants.md) — profil existant avec chants et fond dédié.
-- [Profil 02 — Sessions vocales autonomes](profils/02-sessions-voix-off.md) — un fichier source, séparateurs de 7 secondes, un podcast indépendant par section et un générique commun en ouverture/fermeture (non implémenté).
+- [Profil 02 — Sessions vocales autonomes](profils/02-sessions-voix-off.md) — un fichier source, séparateurs de 7 secondes, un podcast indépendant par section, avec génériques d’ouverture et de fermeture distincts et exports numérotés (implémenté).
 
 ### Suivi des travaux
 
