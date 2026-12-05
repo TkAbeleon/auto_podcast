@@ -21,3 +21,10 @@ export const listProfiles = () => request("/profiles");
 export const listEpisodes = () => request("/episodes");
 export const createEpisode = (title, profileId) =>
   request("/episodes", { method: "POST", body: JSON.stringify({ title, profile_id: profileId }) });
+
+export const listMedia = (episodeId) => request(`/episodes/${episodeId}/media`);
+export const uploadVoiceOff = (episodeId, file) => {
+  const body = new FormData();
+  body.append("file", file);
+  return request(`/episodes/${episodeId}/media/voice-off`, { method: "POST", body });
+};

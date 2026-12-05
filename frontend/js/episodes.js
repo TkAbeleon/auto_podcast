@@ -1,4 +1,8 @@
-import { createEpisode, listEpisodes, listProfiles } from "./api.js";
+import { createEpisode, listEpisodes, listMedia, listProfiles, uploadVoiceOff } from "./api.js";
+
+function formatSize(bytes) {
+  return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
+}
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -29,9 +33,33 @@ export async function renderEpisodes(container) {
       return;
     }
     for (const e of episodes) {
+      const voiceStatus = el("span", { className: "muted", role: "status" }, "Voix off : vérification…");
+      const picker = el("input", { type: "file", accept: ".wav,.flac,.mp3,.ogg", hidden: true });
+      const button = el("button", { type: "button", className: "btn" }, "Importer la voix off");
+      button.addEventListener("click", () => picker.click());
+      picker.addEventListener("change", async () => {
+        if (!picker.files[0]) return;
+        voiceStatus.textContent = "Import en cours…";
+        try {
+          const media = await uploadVoiceOff(e.id, picker.files[0]);
+          voiceStatus.textContent = `Voix off : ${media.original_filename} (${formatSize(media.size_bytes)})`;
+          button.hidden = true;
+        } catch (error) {
+          voiceStatus.textContent = error.message;
+        }
+        picker.value = "";
+      });
+      listMedia(e.id).then((items) => {
+        const voice = items.find((m) => m.role === "voice_off");
+        voiceStatus.textContent = voice
+          ? `Voix off : ${voice.original_filename} (${formatSize(voice.size_bytes)})`
+          : "Aucune voix off importée.";
+        button.hidden = Boolean(voice);
+      }).catch(() => { voiceStatus.textContent = "Médias indisponibles."; });
       list.append(el("div", { className: "row" },
         el("strong", {}, e.title),
-        el("span", { className: "muted" }, `Brouillon · modifié le ${new Date(e.updated_at).toLocaleString("fr-FR")}`)));
+        el("span", { className: "muted" }, `Brouillon · modifié le ${new Date(e.updated_at).toLocaleString("fr-FR")}`),
+        voiceStatus, button, picker));
     }
   }
 
