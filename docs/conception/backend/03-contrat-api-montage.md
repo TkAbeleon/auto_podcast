@@ -44,7 +44,7 @@ Segment : `{kind (jingle_in|jingle_out|voice|song|bed), start_ms, end_ms, durati
 - Les segments `jingle_*` sont marqués `protected: true`.
 - `removed_markers_ms` conserve les repères des silences-marqueurs retirés : information de diagnostic uniquement, jamais diffusée.
 
-Contrôle (`checks`) : `{check_id, label, state (pass|warning|blocked), detail}`. Contrôles géométriques : `voice_order`, `voice_gap_30s`, `song_starts_after_voice_start`, `voice_ends_before_song_end`, `song_solo_30s`, `song_ends_before_next_voice_end`, `no_song_overlap`, `bed_margins`. Contrôles de contexte : `jingle_in_present`, `jingle_out_present`, `voice_source_present`, `bed_present`, `song_count`, `song_min_duration`, `duration_target` (avertissement hors de la plage 1 h 25–1 h 35), `bed_coverage` (avertissement si le fond dédié est plus court que sa couverture planifiée).
+Contrôle (`checks`) : `{check_id, label, state (pass|warning|blocked), detail}`. Contrôles géométriques : `voice_order`, `voice_gap_30s`, `song_starts_after_voice_start`, `voice_ends_before_song_end`, `song_solo_30s`, `song_ends_before_next_voice_end`, `no_song_overlap`, `bed_margins`, `song_entry_delay`, `bed_no_overlap`, `bed_song_exclusivity`, `bed_duplication`, ainsi que `voice_source_integrity`, `jingles_integrity` et `bed_coverage`. Contrôles de contexte : `jingle_in_present`, `jingle_out_present`, `voice_source_present`, `bed_present`, `song_count`, `song_min_duration`, `duration_target` (avertissement hors de la plage 1 h 25–1 h 35), `bed_coverage` (avertissement si le fond dédié est plus court que sa couverture planifiée).
 
 ## Diffusion audio
 
@@ -64,5 +64,6 @@ Contrôle (`checks`) : `{check_id, label, state (pass|warning|blocked), detail}`
 - **Progression réelle** : le mixage signale chaque bloc traité (progression continue) ; l'analyse signale chaque média ; la segmentation reste grossière (le DSP n'émet pas d'étape intermédiaire). Aucun pourcentage inventé.
 - **Rééchantillonnage** : polyphase SciPy par blocs avec recouvrement, résultat identique au traitement monobloc. Les sources ne sont jamais modifiées.
 - **Ducking** : atténuation du chant sous les voix avec rampes d'attaque/relâchement linéaires configurables ; fondu de 20 ms aux bornes des chants et du fond dédié pour éviter les clics (aucune coupure de contenu).
-- **Fond dédié trop court** : le silence comble la fin des segments ; avertissement `bed_coverage` au rapport (le profil autorise à couper le fond).
+- **Fond dédié trop court** : il est dupliqué (portions consécutives bord à bord, vitesse normale, sans superposition ni silence ajouté) ; `bed_coverage` et `bed_duplication` rapportent la couverture. Un fond de moins d'une seconde bloque (`bed_present`).
+- **Durée cible** : plage 1 h 25 – 1 h 35, idéal 1 h 30 (`target_duration_ideal_s`). Le contrôle `duration_target` indique les durées légales minimale et maximale ; cible impossible ou sources insuffisantes = avertissement, jamais de règle assouplie.
 - Le seuil de silence, les niveaux de ducking et les marges effectives restent des conventions documentées dans le profil 01, modifiables par épisode via les réglages de montage.

@@ -27,7 +27,7 @@ Séquence éditoriale :
 4. Dernière voix.
 5. Générique de fin.
 
-La durée habituelle annoncée est comprise entre **1 h 25 et 1 h 30**. Le choix entre une durée cible exacte et une durée libre dans cette plage reste à préciser.
+La durée visée est comprise entre **1 h 25 et 1 h 35**, avec une durée idéale d'environ **1 h 30**. Le planificateur recherche, parmi les calendriers légaux, celui qui se rapproche le plus de la durée idéale (voir la section 8).
 
 ## 2. Éléments protégés
 
@@ -177,33 +177,71 @@ Si toutes les contraintes ne peuvent pas être satisfaites, le moteur doit signa
 
 ## 8. Implémentation v1 (moteur livré)
 
-> Cette section décrit comment le moteur livré (v0.2.0) implémente les règles ci-dessus. Elle ne modifie aucune règle absolue : elle documente les choix déterministes pris là où la spécification laisse plusieurs placements possibles, et les conventions configurables tant que les valeurs définitives ne sont pas validées.
+> Cette section décrit comment le moteur de planification globale (v0.3) implémente les règles ci-dessus. Elle ne modifie aucune règle absolue : elle documente les choix déterministes pris là où la spécification laisse plusieurs placements possibles, et les conventions configurables tant que les valeurs définitives ne sont pas validées.
 
-### Algorithme de placement (déterministe, sans IA)
+### Algorithme de planification globale (v0.3, déterministe, sans IA)
 
-Le planificateur (`backend/src/autopodcast/domain/planning.py`) place les éléments dans l'ordre éditorial, en millisecondes entières :
+Le planificateur (`backend/src/autopodcast/domain/planning.py`) ne place plus les séquences une à une
+en blocs rigides « voix → chant complet → voix suivante » : il calcule un **calendrier global**, en
+millisecondes entières. Toutes les règles du profil s'écrivent comme des bornes inférieures
+(« x ≥ y + c »), donc :
 
-1. Le générique d'ouverture occupe le début de la timeline (protégé, placé tel quel).
-2. La voix 1 démarre après une avance du fond dédié égale à `bed_lead_in_s` (≤ 5 s, règle de marge).
-3. Pour chaque voix N (avec chant N disponible et une voix N+1 existante) :
-   - le chant N commence après la fin de la voix N : `max(début voix N + song_entry_delay_s, fin voix N + 1 ms, fin du chant N−1 + 1 s)` ;
-   - le fichier du chant est conservé intégralement et joue seul jusqu'à sa fin ; les 30 secondes sont un minimum, pas une durée imposée ;
-   - la voix N+1 commence à `max(fin voix N + 30 s, fin du chant N)` : le chant n'est pas recouvert par la voix suivante et l'espacement minimal entre voix reste respecté ;
-   - aucun chant n'est accéléré, bouclé, coupé ou répété pour atteindre la durée cible.
-4. Le fond dédié accompagne explicitement la première et la dernière voix (règle section 3) et, pour les voix intermédiaires, comble les espaces laissés sans chant (« se relayer avec les chants ») : il démarre à la fin du chant précédent ou jusqu'à 5 s avant la voix, et s'arrête quand le chant suivant entre ou à la fin de la voix (+ marge pour la dernière voix).
-5. Le générique de fin suit la marge du fond dédié de la dernière voix.
+1. Pour chaque séquence voix N / chant N / voix N+1, le chant N commence au plus tôt à
+   `max(début voix N + song_entry_delay_s, fin chant N−1 + 1 s, fin voix N + 30 s − durée du chant)` : il
+   peut donc commencer **pendant** la voix N (règle A) tout en la dépassant d'au moins 30 s (règles B, C).
+2. La voix N+1 commence au plus tôt à `max(fin voix N + 30 s, début du chant seul + 30 s, fin du chant N − durée de la voix N+1 + 1 ms)` :
+   elle peut démarrer **pendant** que le chant N continue (il est alors atténué), à condition que le chant
+   se termine avant la fin de la voix N+1 (règle D).
+3. Le chant N+1 ne commence qu'après la fin du chant N (règle E).
+4. Le calendrier obtenu en prenant chaque borne la plus basse est le **minimum exact** de durée légale
+   (un système de bornes inférieures admet une plus petite solution, qui minimise aussi la fin).
 
-Conséquences : chaque chant est diffusé intégralement en passage musical seul avant la voix suivante. Un chant plus court que 30 secondes rend la règle C impossible et bloque le montage ; les chants excédentaires (sans voix suivante) bloquent également le montage. Si les médias disponibles ne permettent pas d'atteindre 1 h 25, le moteur affiche un avertissement de durée insuffisante sans ajouter de silence artificiel, de boucle ou de répétition. Le rapport détaille aussi la durée mesurée des voix, des chants et des génériques ainsi que le temps manquant. Une vérification distincte confirme que chaque chant est conservé intégralement.
+**Les 30 secondes ne sont comptées qu'une fois.** La période de 30 s de chant seul après la fin de la
+voix N *est* l'espacement minimal de 30 s entre les voix N et N+1 : la voix N+1 commence à
+`fin voix N + 30 s` au plus tôt, jamais `+ 60 s`.
+
+**Chevauchements autorisés exploités** : chant qui démarre sous sa voix (ducké), voix suivante qui entre
+sous la fin du chant (ducké), fond dédié qui comble les espaces sans chant. **Jamais** : deux chants
+simultanés, un chant coupé ou répété, une voix raccourcie, un générique modifié.
+
+#### Durée cible : relâchement ρ
+
+Le calendrier minimal est souvent plus court que 1 h 25. Un paramètre de relâchement ρ ∈ [0, 1]
+interpole, séquence par séquence et selon les durées réelles, entre le calendrier minimal (ρ = 0) et le
+calendrier séquentiel (ρ = 1 : chant après la voix, voix suivante à la fin du chant). Le gain n'est donc
+pas réparti à parts égales : chaque séquence cède l'écart propre à ses durées. La durée totale est
+monotone en ρ ; une recherche dichotomique déterministe choisit le ρ qui rapproche la durée de
+`target_duration_ideal_s` (ramenée entre le minimum et le maximum légaux). Trois situations :
+
+- **Durée légale dans la plage 1 h 25 – 1 h 35 possible** : le calendrier le plus proche de 1 h 30 est retenu ;
+- **Durée légale minimale supérieure à la cible maximale** : aucune règle n'est assouplie ; le contrôle
+  `duration_target` signale que la cible est impossible, avec les contraintes responsables (voix cumulées,
+  espacements de 30 s, chants limités par les règles C ou D) ;
+- **Durée maximale exploitable inférieure au minimum** : le contrôle signale le temps manquant ; aucun
+  contenu, silence, boucle ou répétition n'est créé.
+
+Exemple de la mission (voix 57 min 21 s en 16 interventions, 15 chants totalisant 1 h 03 min 33 s,
+génériques 1 min 16 s) : calendrier légal minimal ≈ 1 h 09 min, calendrier séquentiel ≈ 2 h 02 min 20 s,
+calendrier retenu ≈ 1 h 30 min 00 s.
+
+Le calendrier validé est exactement celui du rendu : le mixeur lit la timeline produite, sans recalcul.
 
 ### Validation
 
-Un validateur indépendant (`check_timeline_constraints`) revérifie la géométrie produite : règles A à G, marges du fond dédié, ordre des voix. Son rapport alimente la zone de validation de l'éditeur. Des tests d'injection de fautes vérifient qu'il attrape des géométries invalides, indépendamment du planificateur.
+Un validateur indépendant (`check_timeline_constraints`) revérifie la géométrie : règles A à G,
+**délai d'entrée des chants**, marges du fond dédié, ordre des voix, **absence de superposition du fond
+dédié**, **exclusivité fond/chant** (le fond ne double un chant que sous la première ou la dernière
+voix), **duplication du fond** (lecture directe depuis le début de la source, jamais étirée). Le
+planificateur ajoute l'intégrité des chants, des voix et des génériques, la couverture du fond et la
+durée. Toute erreur bloquante empêche le rendu ; les avertissements ne concernent que des situations
+qui ne violent aucune règle (par exemple une durée hors plage). Des tests d'injection de fautes
+vérifient que le validateur attrape des géométries invalides indépendamment du planificateur.
 
 ### Ducking (règle G) — conventions configurables
 
-- atténuation du chant sous une voix : `song_duck_attenuation_db` (défaut −12 dB), réglage conservé pour les placements avec chevauchement ; la politique v1 « musique prioritaire » ne superpose pas chant et voix ;
+- atténuation du chant sous une voix : `song_duck_attenuation_db` (défaut −12 dB), appliquée dès qu'un chant joue sous une voix (début de chant pendant la voix N, ou fin de chant pendant la voix N+1) ;
 - atténuation constante du fond dédié : `bed_attenuation_db` (défaut −18 dB), appliquée au fond dédié ;
-- attaque/relâchement linéaires : `duck_attack_s` (0,5 s) et `duck_release_s` (1,5 s), disponibles pour les placements avec ducking ;
+- attaque/relâchement linéaires : `duck_attack_s` (0,5 s) et `duck_release_s` (1,5 s), appliquées à chaque entrée et sortie de ducking ;
 - fondu de 20 ms aux bornes des chants et du fond dédié, uniquement pour éviter les clics (aucune coupure de contenu).
 
 Les valeurs exprimées en dB sont des gains relatifs appliqués aux sources, pas des niveaux absolus en dBFS ni des mesures de sonie intégrée en LUFS. Cette correction ne modifie pas arbitrairement les gains existants.
@@ -212,11 +250,20 @@ Les réglages d'atténuation du chant et du fond dédié restent des gains relat
 
 ### Entrée des chants
 
-`song_entry_delay_s` (défaut 15 s) fixe un délai minimal depuis le début de la voix N. Avec la politique v1 « musique prioritaire », le chant ne commence toutefois jamais avant la fin de la voix N ; une valeur configurée plus grande est également respectée.
+`song_entry_delay_s` (défaut 15 s) fixe le délai minimal entre le début de la voix N et l'entrée du chant N.
+Le chant peut commencer pendant la voix N (au plus tôt après ce délai) ou après sa fin ; le planificateur
+choisit selon les durées réelles et le relâchement ρ.
 
-### Couverture du fond dédié
+### Couverture du fond dédié et duplication
 
-Si le fichier du fond dédié est plus court qu'un passage vocal planifié, la validation bloque le rendu (`bed_coverage`) : le moteur ne doit pas laisser une partie de la première ou de la dernière voix sans fond dédié.
+Le fond dédié accompagne entièrement la première et la dernière voix (marges ≤ 5 s, réduites quand un
+chant est encore en cours). **Si sa source est plus courte que la voix à couvrir, il est dupliqué** :
+portions consécutives bord à bord du même fichier, lues depuis le début, à vitesse normale, au gain
+relatif configuré. Aucune portion n'en recouvre une autre (pas de gain cumulé) et aucun silence n'est
+généré. Au raccord, un fondu de 5 ms de chaque côté évite le clic ; il n'y a pas de fondu enchaîné
+(il superposerait deux portions). Les voix, chants et génériques ne sont jamais dupliqués. Sous la première
+ou la dernière voix, le fond peut coexister avec un chant atténué ; sous les voix intermédiaires, il ne
+comble que les espaces sans chant. Un fond de moins d'une seconde est refusé (`bed_present`).
 
 ### Point 5 des « à préciser » (paramètres DSP des marqueurs)
 
@@ -224,7 +271,7 @@ La détection des silences-marqueurs utilise le RMS par canal sur des fenêtres 
 
 ## 9. Points restant à préciser (hors v1)
 
-1. La plage 1 h 25–1 h 30 est-elle une plage acceptable, ou l'utilisateur choisira-t-il une durée cible exacte pour chaque épisode ? *(en v1 : plage souple, avertissement hors plage)*
+1. Plage 1 h 25–1 h 35 et idéal 1 h 30 : réglables par épisode (`target_duration_min_s`, `target_duration_max_s`, `target_duration_ideal_s`). *(le planificateur vise l'idéal, avertit hors plage)*
 2. Les génériques protégés sont-ils également exclus de toute modification de gain lors du mastering global ? *(en v1 : aucun mastering appliqué)*
 3. Le niveau en décibels du fond dédié s'applique-t-il aussi au chant lorsqu'il sert de fond, ou faut-il des réglages distincts ? *(en v1 : réglages distincts)*
 4. Quelles valeurs définitives d'atténuation, d'attaque, de relâchement et de remontée du volume faut-il appliquer au chant sous une voix ? *(en v1 : conventions configurables, section 8)*

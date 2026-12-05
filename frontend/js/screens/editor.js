@@ -373,6 +373,7 @@ export async function renderEditor(container, params = {}) {
       ["duck_release_s", "Ducking : relâchement (s)", 0.01, 10, 0.05],
       ["target_duration_min_s", "Durée cible minimale (s)", 0, 36000, 60],
       ["target_duration_max_s", "Durée cible maximale (s)", 0, 36000, 60],
+      ["target_duration_ideal_s", "Durée idéale visée (s)", 0, 36000, 60],
     ];
     for (const [name, label, min, max, step] of fields) {
       const input = el("input", { type: "number", min, max, step, name, "aria-label": label });
@@ -415,7 +416,8 @@ export async function renderEditor(container, params = {}) {
     if (!settings || !form) return;
     for (const [name] of [["silence_threshold_dbfs"], ["song_entry_delay_s"], ["bed_lead_in_s"],
       ["bed_tail_out_s"], ["bed_attenuation_db"], ["song_duck_attenuation_db"], ["duck_attack_s"],
-      ["duck_release_s"], ["target_duration_min_s"], ["target_duration_max_s"]]) {
+      ["duck_release_s"], ["target_duration_min_s"], ["target_duration_max_s"],
+      ["target_duration_ideal_s"]]) {
       form.elements[name].value = settings[name];
     }
     form.elements.sample_rate.value = String(settings.sample_rate);

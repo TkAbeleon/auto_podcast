@@ -60,7 +60,7 @@ Règles et décisions :
 | GET | `/api/v1/episodes/{id}/settings` | 200, réglages | 404 |
 | PUT | `/api/v1/episodes/{id}/settings` | 200, réglages | 400 `invalid_settings`, 404, 422 |
 
-Champs : `silence_threshold_dbfs`, `song_entry_delay_s`, `bed_lead_in_s`, `bed_tail_out_s`, `bed_attenuation_db`, `song_duck_attenuation_db`, `duck_attack_s`, `duck_release_s`, `sample_rate` (44100/48000), `output_format` (wav_16/wav_24/wav_float), `target_duration_min_s`, `target_duration_max_s`.
+Champs : `silence_threshold_dbfs`, `song_entry_delay_s`, `bed_lead_in_s`, `bed_tail_out_s`, `bed_attenuation_db`, `song_duck_attenuation_db`, `duck_attack_s`, `duck_release_s`, `sample_rate` (44100/48000), `output_format` (wav_16/wav_24/wav_float), `target_duration_min_s`, `target_duration_max_s`, `target_duration_ideal_s`.
 Les bornes métier sont validées par le domaine (marge du fond dédié ≤ 5 s, seuil de silence < 0, etc.) ; les valeurs d'atténuation et de ducking sont des conventions modifiables documentées dans le profil 01.
 
 ## Segmentation de la voix off et tâches
