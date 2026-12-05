@@ -30,6 +30,7 @@ class Task:
     error: TaskError | None
     created_at: datetime
     updated_at: datetime
+    message: str | None = None
 
     @property
     def is_active(self) -> bool:

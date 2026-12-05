@@ -1,25 +1,28 @@
 # Backend Auto Podcast
 
-Backend Python modulaire de l'application Auto Podcast.
+Backend Python modulaire de l'application Auto Podcast (FastAPI + Uvicorn).
 
-## État actuel
+## État actuel (v0.2.0)
 
 - API HTTP basée sur FastAPI, servie par Uvicorn (fabrique `api/app.py`, routeurs `APIRouter`).
-- API versionnée sous /api/v1.
-- Configuration par variables d'environnement.
-- Journalisation centralisée.
-- Modèle métier d'une source unique de voix off.
-- Premier service de détection et de retrait des silences-marqueurs.
-- Tests automatisés du contrat HTTP, du domaine et du traitement audio.
+- API versionnée sous /api/v1, documentation OpenAPI interactive.
+- Configuration par variables d'environnement, journalisation centralisée.
+- Gestion complète des épisodes : création, renommage, suppression, cycle de statuts (brouillon, analyse en cours, prêt à vérifier, conflit détecté, montage en cours, terminé, échec).
+- Bibliothèque de médias par rôle : voix off (source unique), génériques, chants ordonnés, fond dédié ; import avec vérification de signature, réordonnancement des chants, suppression.
+- Analyse réelle des médias : durée, fréquence, canaux, crête et RMS mesurés par blocs.
+- Segmentation de la voix off (marqueurs de 20 s retirés, bornes persistées).
+- Planificateur de timeline du profil 01 : placement déterministe, validateur indépendant des règles A–G, rapport de validation consultable.
+- Mixeur DSP par blocs : ducking des chants sous les voix, fond dédié atténué, sorties WAV 16/24 bits ou float32, progression réelle.
+- Diffusion audio des résultats (montage, voix nettoyée, sources) avec support HTTP Range.
+- Tests automatisés : domaine, DSP et contrats HTTP (125 tests).
 
 Le serveur ne contient pas les règles de montage. Celles-ci résident dans les services applicatifs et le domaine.
 
 ## Contraintes techniques
 
 - Python 3.11 ou supérieur.
-- Aucune dépendance Python tierce ajoutée en dehors de requirements.txt (fastapi, uvicorn, pydantic, python-multipart ; httpx pour les tests).
-- Le service de segmentation utilise soundfile et numpy, déjà présents dans requirements.txt.
-- Aucun traitement IA/ML.
+- Aucune dépendance Python tierce ajoutée en dehors de requirements.txt (fastapi, uvicorn, pydantic, python-multipart ; httpx pour les tests ; soundfile, numpy, scipy pour le DSP).
+- Aucun traitement IA/ML : toutes les décisions audio sont déterministes et testables.
 
 ## Démarrer le backend
 
@@ -35,7 +38,7 @@ Ou, avec la configuration par variables d'environnement :
 
     PYTHONPATH=src python -m autopodcast
 
-Interface Web (squelette) : http://127.0.0.1:8765/app/
+Interface Web : http://127.0.0.1:8765/app/
 Documentation OpenAPI interactive : http://127.0.0.1:8765/api/v1/docs
 
 Adresse locale par défaut :
@@ -48,14 +51,18 @@ Tester l'API :
 
 ## Architecture de l'API
 
-- api/app.py : fabrique `create_app` (configuration, routeurs, erreurs).
-- api/routers/ : un `APIRouter` par fonctionnalité (`meta`, `health`), préfixe `/api/v1`.
+- api/app.py : fabrique `create_app` (configuration, services, routeurs, erreurs).
+- api/routers/ : un `APIRouter` par fonctionnalité (`meta`, `health`, `profiles`, `episodes`, `settings`, `media`, `processing` + `analysis`, `montage`, `timeline`, `audio`, `tasks`), préfixe `/api/v1`.
 - api/schemas.py : schémas Pydantic (le domaine n'en dépend pas).
-- api/errors.py : erreurs au format `{"error": {"code", "message"}}` (404, 405, 422, 400 métier, 500 sans fuite de détails).
-- api/dependencies.py : dépendances centralisées.
-- infrastructure/storage/upload_policy.py : validation des noms, extensions et tailles pour les futurs imports `UploadFile` (sans route pour l'instant).
+- api/errors.py : erreurs au format `{"error": {"code", "message"}}` (404, 405, 422, 400 métier, 409 conflit, 413, 500 sans fuite de détails).
+- api/dependencies.py : dépendances centralisées (services, tâches).
 
-Les traitements longs (analyse, rendu) ne doivent pas s'exécuter dans une requête bloquante : un système de tâches (id, état, progression, résultat, erreur) sera conçu plus tard, sans queue externe.
+Les traitements longs (analyse, segmentation, montage) s'exécutent hors des requêtes HTTP via un `TaskManager` à un seul travailleur (en mémoire, sans queue externe) ; chaque tâche expose id, état, progression réelle, message courant, résultat et erreur.
+
+## Contrats API
+
+- [Contrat épisodes et médias](../docs/conception/backend/02-contrat-api-episodes.md)
+- [Contrat analyse, montage et timeline](../docs/conception/backend/03-contrat-api-montage.md)
 
 ## Configuration
 
@@ -64,8 +71,19 @@ Les traitements longs (analyse, rendu) ne doivent pas s'exécuter dans une requ�
 | AUTO_PODCAST_HOST | 127.0.0.1 | Adresse d'écoute |
 | AUTO_PODCAST_PORT | 8765 | Port HTTP |
 | AUTO_PODCAST_LOG_LEVEL | INFO | Niveau de journalisation |
-| AUTO_PODCAST_DATA_DIR | data/ à la racine | Métadonnées des épisodes (voir docs/conception/backend/02-contrat-api-episodes.md) |
+| AUTO_PODCAST_DATA_DIR | data/ à la racine | Métadonnées, sources et résultats des épisodes |
 | AUTO_PODCAST_FRONTEND_DIR | frontend/ à la racine | Dossier du frontend servi sous /app |
+
+Disposition des données d'un épisode (`data/episodes/<id>/`) :
+
+```text
+source/        fichiers importés, jamais réécrits
+work/          fichiers intermédiaires (voix nettoyée, bornes, sources rééchantillonnées)
+output/        résultat final (montage.wav + montage.json)
+media.json     inventaire des médias
+analysis.json  rapport d'analyse
+timeline.json  plan de montage + rapport de validation
+```
 
 ## Tests
 
@@ -83,10 +101,11 @@ Module métier :
 - domain/voice_off.py : piste unique et interventions ordonnées.
 - infrastructure/audio/voice_off_segmenter.py : analyse DSP et extraction audio.
 - application/segment_voice_off.py : cas d'utilisation qui orchestre le nettoyage.
+- application/voice_off_processing.py : exécution asynchrone (tâche) et persistance des bornes.
 
 Le silence continu d'au moins 20 secondes sert de marqueur entre deux interventions. Il est supprimé après segmentation. Il ne devient pas une pause dans la sortie.
 
-Le seuil de silence en dBFS doit être fourni explicitement. Aucun seuil définitif n'est choisi sans calibration sur des enregistrements réels.
+Le seuil de silence en dBFS est configurable par épisode (réglages de montage) et par requête. La valeur par défaut (-40 dBFS) reste une convention non calibrée sur les enregistrements du projet.
 
 Exemple d'appel depuis backend, avec PYTHONPATH=src :
 
@@ -102,10 +121,19 @@ Exemple d'appel depuis backend, avec PYTHONPATH=src :
 
 Le fichier de sortie est un WAV float32. Le fichier source est préservé. Les silences continus au début et à la fin de l'enregistrement sont conservés : seuls les marqueurs internes séparant deux interventions sont retirés.
 
+## Montage automatique (profil 01)
+
+- domain/planning.py : placement déterministe (génériques protégés, voix dans l'ordre, chants associés aux voix, fond dédié en relais) et validateur indépendant des règles A–G.
+- application/montage.py : orchestration complète (segmentation si nécessaire, rééchantillonnage à la fréquence du projet, planification, validation, rendu) exécutée comme tâche longue avec progression.
+- infrastructure/audio/audio_analysis.py : mesures et rééchantillonnage polyphase par blocs (résultat identique au traitement monobloc, mémoire bornée).
+- infrastructure/audio/mixer.py : mixage par blocs d'une seconde, enveloppes de ducking linéaires (attaque/relâchement), fondus de bornes 20 ms du fond et des chants.
+
+Si une règle absolue ne peut pas être satisfaite (chant trop court, chant sans voix suivante, élément manquant), le montage est refusé avec un rapport de validation explicite : aucune règle n'est violée silencieusement.
+
 ## Limites connues
 
-- Les formats lisibles dépendent des formats pris en charge par libsndfile/SoundFile.
+- Les formats lisibles dépendent des formats pris en charge par libsndfile/SoundFile (wav, flac, mp3, ogg à la lecture ; wav à l'écriture pour l'export v1).
 - Le seuil de silence par défaut (-40 dBFS) est une convention non calibrée sur les enregistrements du projet.
-- Les tâches sont gardées en mémoire (perdues au redémarrage).
-- La validation du contenu réel des fichiers importés (au-delà de l'extension) reste à implémenter avec les routes d'import.
-- Les épisodes, la bibliothèque, la planification temporelle et le moteur DSP complet restent à développer.
+- Les tâches sont gardées en mémoire (perdues au redémarrage) ; les artefacts persistés (bornes, timeline, rendu) restent consultables.
+- Aucun mastering/loudness EBU R128 : le moteur mesure crête et RMS mais n'applique pas de normalisation (à spécifier).
+- La timeline est calculée par le moteur ; l'édition manuelle des blocs n'est pas prévue en v1.

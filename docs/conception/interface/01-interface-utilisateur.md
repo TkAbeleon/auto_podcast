@@ -1,7 +1,24 @@
 # Interface utilisateur — application Web de montage podcast
 
-> **Statut : proposition complète d'interface — à valider.**
-> HTML, CSS et JavaScript sont retenus pour l'interface. L'application est utilisée depuis un navigateur Web. Les écrans et choix visuels ci-dessous constituent une proposition détaillée, pas encore une maquette définitive.
+> **Statut : implémentée (v0.2.0).**
+> HTML, CSS et JavaScript natifs sont retenus pour l'interface. L'application est utilisée depuis un navigateur Web et servie par le backend sous `/app`. Les sept écrans décrits ci-dessous sont connectés aux contrats API réels (aucun bouton fictif, aucune donnée d'exemple). Le détail des routes est dans `docs/conception/backend/02` et `03`.
+
+## État d'implémentation par écran
+
+| Écran | Route | État |
+|---|---|---|
+| Tableau de bord | `#/tableau-de-bord` | Implémenté : état du moteur, épisodes récents, accès direct |
+| Épisodes | `#/episodes` | Implémenté : liste, recherche, filtres, renommage, suppression |
+| Création | intégré à `#/episodes` | Implémenté : parcours en 4 étapes (informations, import par rôle, ordre des chants, analyse) |
+| Bibliothèque audio | `#/bibliotheque` | Implémenté : médias par épisode, filtres par rôle, aperçu audio, métadonnées d'analyse |
+| Profils | `#/profils` | Implémenté : profil 01 (médias attendus et contraintes servis par l'API) |
+| Éditeur de montage | `#/editeur/{id}` | Implémenté : timeline SVG multipiste (génériques verrouillés, voix numérotées, chants avec enveloppe de ducking, fond dédié), barre de lecture, inspecteur, zone de validation, réglages, génération avec progression réelle |
+| Export | `#/export/{id}` | Implémenté : récapitulatif mesuré (durée, crête, format), lecteur et téléchargement |
+| Paramètres | `#/parametres` | Implémenté : informations honnêtes sur l'application et le moteur ; les réglages de montage vivent dans l'éditeur |
+
+Les maquettes restent la référence visuelle et ergonomique (palette officielle, structure des écrans). Les données affichées dans les maquettes n'existent pas dans la production : tous les écrans affichent des données du backend ou un état vide explicite.
+
+---
 
 ## Maquettes HTML de référence
 

@@ -94,20 +94,28 @@ Le seuil d'amplitude/dBFS est obligatoire dans `SilenceMarkerSettings` : aucun s
 
 Le marqueur source de 20 secondes ne constitue pas un silence à garder dans le montage final. Les règles d'espacement final sont définies séparément par chaque profil. Pour le profil 01, la contrainte de 30 secondes sur la timeline finale reste indépendante.
 
-## 8. Modules métier à ajouter progressivement
+## 8. Modules métier (état v0.2.0)
 
-Les modules suivants sont des candidats d'organisation, pas encore des engagements fonctionnels :
+Les modules suivants sont implémentés et testés :
 
-- épisodes et projets ;
-- bibliothèque et inspection des médias ;
-- profils de podcast et validation de configuration ;
-- analyse audio et segmentation de la voix off ;
-- calcul de timeline et validation des contraintes ;
-- traitements de voix, chants et fonds ;
-- mixage, loudness et export ;
-- suivi des tâches longues.
+- `domain/episode.py` : entité épisode, cycle de statuts complet (brouillon, analyse en cours, prêt à vérifier, conflit détecté, montage en cours, terminé, échec).
+- `domain/media.py` : rôles de médias du profil 01 (voix off unique, génériques, chants ordonnés, fond dédié).
+- `domain/montage.py` : réglages de montage validés (bornes métier en dur pour les règles confirmées, conventions configurables ailleurs).
+- `domain/voice_off.py` : piste unique et interventions ordonnées (règle commune).
+- `domain/planning.py` : planificateur déterministe du profil 01 + validateur indépendant des règles A–G.
+- `domain/timeline.py` : segments de timeline, contrôles de validation, plan sérialisable.
+- `domain/tasks.py` : tâches longues (id, état, progression, message, résultat, erreur).
+- `application/episodes.py`, `application/media.py` : cas d'utilisation des épisodes et des médias (import par rôle, ordre des chants, suppression, invalidation des artefacts).
+- `application/analysis.py` : analyse réelle des médias (mesures DSP).
+- `application/segment_voice_off.py`, `application/voice_off_processing.py` : segmentation de la voix off, asynchrone, bornes persistées.
+- `application/montage.py` : génération complète (segmentation si besoin, préparation des sources, planification, validation, rendu).
+- `application/tasks.py` : gestionnaire de tâches à un travailleur avec progression réelle.
+- `infrastructure/storage/` : dépôt JSON des épisodes, stockage des sources, artefacts (analyse, timeline), politique d'import.
+- `infrastructure/audio/audio_analysis.py` : mesures et rééchantillonnage polyphase par blocs.
+- `infrastructure/audio/mixer.py` : mixeur de timeline par blocs (ducking, fond dédié, formats WAV).
+- `infrastructure/audio/voice_off_segmenter.py` : détection et retrait des marqueurs de 20 s.
 
-Chaque domaine devra avoir ses propres modèles, services, interfaces et tests. Il ne faut pas créer un fichier unique qui regroupe toutes les fonctions.
+Chaque domaine possède ses modèles, services et tests. La séparation des couches est maintenue : les routeurs HTTP restent minces.
 
 ## 9. Règles de développement
 
@@ -121,11 +129,12 @@ Chaque domaine devra avoir ses propres modèles, services, interfaces et tests. 
 
 ## 10. Décisions encore ouvertes
 
-- mode d'accès Web : local, LAN ou Internet ;
-- mécanisme de communication et contrats complets frontend/backend ;
-- stockage des épisodes et des médias ;
-- seuil DSP de détection des silences-marqueurs ;
-- exécution et suivi des analyses/rendus longs ;
-- politique de sauvegarde, reprise et annulation des tâches.
+- mode d'accès Web : local, LAN ou Internet (l'écoute reste locale par défaut) ;
+- authentification et déploiement ;
+- stockage définitif des épisodes et des médias (le JSON local reste remplaçable derrière les protocoles de dépôt) ;
+- seuil DSP de détection des silences-marqueurs (à calibrer sur des enregistrements réels) ;
+- annulation et persistance des tâches (l'état en mémoire reste perdu au redémarrage) ;
+- mastering/loudness final (EBU R128) et formats d'export au-delà du WAV ;
+- édition manuelle de la timeline après génération (non décidé, non implémenté en v1).
 
-**Migration FastAPI :** FastAPI/Uvicorn est le framework HTTP officiel (décision validée). Les règles métier restent dans les couches `application` et `domain`, indépendantes de FastAPI.
+**Décisions prises en v0.2.0 :** FastAPI/Uvicorn est le framework HTTP officiel ; le stockage JSON est en place derrière les protocoles ; les traitements longs passent par le gestionnaire de tâches avec progression réelle ; les contrats épisodes/médias et analyse/montage sont documentés et testés.

@@ -53,20 +53,35 @@ class HealthApiTests(unittest.TestCase):
         payload = response.json()
         self.assertEqual(payload["name"], "Auto Podcast API")
         self.assertEqual(payload["api_version"], "v1")
-        self.assertEqual(
-            payload["endpoints"],
-            [
-                {"method": "GET", "path": "/api/v1"},
-                {"method": "GET", "path": "/api/v1/health"},
-                {"method": "GET", "path": "/api/v1/profiles"},
-                {"method": "GET", "path": "/api/v1/episodes"},
-                {"method": "POST", "path": "/api/v1/episodes"},
-                {"method": "GET", "path": "/api/v1/episodes/{episode_id}"},
-                {"method": "GET", "path": "/api/v1/episodes/{episode_id}/media"},
-                {"method": "POST", "path": "/api/v1/episodes/{episode_id}/media/voice-off"},
-                {"method": "POST", "path": "/api/v1/episodes/{episode_id}/voice-off/segmentation"},
-                {"method": "GET", "path": "/api/v1/tasks/{task_id}"},
-            ],
+        paths = {(e["method"], e["path"]) for e in payload["endpoints"]}
+        # Contrat initial préservé…
+        self.assertLessEqual(
+            {
+                ("GET", "/api/v1"),
+                ("GET", "/api/v1/health"),
+                ("GET", "/api/v1/profiles"),
+                ("GET", "/api/v1/episodes"),
+                ("POST", "/api/v1/episodes"),
+                ("GET", "/api/v1/episodes/{episode_id}"),
+                ("GET", "/api/v1/episodes/{episode_id}/media"),
+                ("POST", "/api/v1/episodes/{episode_id}/media/voice-off"),
+                ("POST", "/api/v1/episodes/{episode_id}/voice-off/segmentation"),
+                ("GET", "/api/v1/tasks/{task_id}"),
+            },
+            paths,
+        )
+        # …et extensions documentées de la première version complète.
+        self.assertLessEqual(
+            {
+                ("POST", "/api/v1/episodes/{episode_id}/media"),
+                ("POST", "/api/v1/episodes/{episode_id}/analysis"),
+                ("POST", "/api/v1/episodes/{episode_id}/montage"),
+                ("GET", "/api/v1/episodes/{episode_id}/timeline"),
+                ("GET", "/api/v1/episodes/{episode_id}/audio/montage"),
+                ("GET", "/api/v1/episodes/{episode_id}/settings"),
+                ("PUT", "/api/v1/episodes/{episode_id}/settings"),
+            },
+            paths,
         )
 
     def test_unknown_route_returns_json_404(self) -> None:

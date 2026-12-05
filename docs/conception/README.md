@@ -14,6 +14,8 @@ Ce dossier regroupe les décisions importantes et les documents de conception de
 ### Backend
 
 - [Architecture du backend](backend/01-architecture-backend.md) — première brique modulaire, séparation des couches, API initiale et règles métier transversales.
+- [Contrat API — Épisodes et profils](backend/02-contrat-api-episodes.md) — routes, rôles de médias, réglages et segmentation (implémenté).
+- [Contrat API — Analyse, montage et diffusion](backend/03-contrat-api-montage.md) — analyse réelle, génération du montage, timeline et diffusion audio (implémenté).
 
 ### Règles communes à tous les podcasts
 

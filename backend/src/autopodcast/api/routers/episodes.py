@@ -2,8 +2,9 @@
 
 from fastapi import APIRouter, status
 
-from autopodcast.api.dependencies import EpisodeServiceDep
-from autopodcast.api.schemas import EpisodeCreate, EpisodeOut
+from autopodcast.api.dependencies import EpisodeServiceDep, TaskManagerDep
+from autopodcast.api.schemas import EpisodeCreate, EpisodeOut, EpisodeUpdate
+from autopodcast.application.errors import ConflictError
 from autopodcast.domain.episode import Episode
 
 router = APIRouter(prefix="/episodes", tags=["episodes"])
@@ -29,3 +30,20 @@ def list_episodes(service: EpisodeServiceDep) -> list[EpisodeOut]:
 @router.get("/{episode_id}", response_model=EpisodeOut, summary="Lire un épisode")
 def get_episode(episode_id: str, service: EpisodeServiceDep) -> EpisodeOut:
     return _to_out(service.get_episode(episode_id))
+
+
+@router.patch("/{episode_id}", response_model=EpisodeOut, summary="Renommer un épisode")
+def rename_episode(episode_id: str, body: EpisodeUpdate, service: EpisodeServiceDep) -> EpisodeOut:
+    return _to_out(service.rename_episode(episode_id, body.title))
+
+
+@router.delete("/{episode_id}", status_code=status.HTTP_204_NO_CONTENT,
+               summary="Supprimer un épisode et ses fichiers")
+def delete_episode(episode_id: str, service: EpisodeServiceDep,
+                   tasks: TaskManagerDep) -> None:
+    if tasks.has_active_for_episode(episode_id):
+        raise ConflictError(
+            "task_already_running",
+            "Un traitement est en cours pour cet épisode : attendez sa fin avant de le supprimer.",
+        )
+    service.delete_episode(episode_id)

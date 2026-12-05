@@ -1,7 +1,9 @@
 """Dépôt d'épisodes dans un fichier JSON local (choix provisoire, voir docs).
 
 Écriture atomique (fichier temporaire + remplacement). Ne contient que des
-métadonnées : les fichiers audio ne sont jamais stockés ici.
+métadonnées : les fichiers audio ne sont jamais stockés ici. Le dépôt est
+derrière le protocole ``EpisodeRepository`` et remplaçable sans toucher aux
+routes ni au domaine. Tolérant aux anciens fichiers sans réglages de montage.
 """
 
 from datetime import datetime
@@ -11,6 +13,7 @@ from pathlib import Path
 from threading import Lock
 
 from autopodcast.domain.episode import Episode, EpisodeStatus
+from autopodcast.domain.montage import MontageSettings
 
 
 class JsonEpisodeRepository:
@@ -32,6 +35,19 @@ class JsonEpisodeRepository:
         with self._lock:
             return [self._from_dict(d) for d in self._read()]
 
+    def update(self, episode: Episode) -> None:
+        with self._lock:
+            items = self._read()
+            updated = self._to_dict(episode)
+            items = [updated if d["id"] == episode.id else d for d in items]
+            self._write(items)
+
+    def delete(self, episode_id: str) -> None:
+        with self._lock:
+            items = self._read()
+            items = [d for d in items if d["id"] != episode_id]
+            self._write(items)
+
     def _read(self) -> list[dict]:
         if not self._path.exists():
             return []
@@ -50,11 +66,14 @@ class JsonEpisodeRepository:
         return {
             "id": e.id, "title": e.title, "profile_id": e.profile_id, "status": e.status.value,
             "created_at": e.created_at.isoformat(), "updated_at": e.updated_at.isoformat(),
+            "montage_settings": e.montage_settings.to_dict(),
         }
 
     @staticmethod
     def _from_dict(d: dict) -> Episode:
+        settings = MontageSettings.from_dict(d.get("montage_settings") or {})
         return Episode(
             d["id"], d["title"], d["profile_id"], EpisodeStatus(d["status"]),
             datetime.fromisoformat(d["created_at"]), datetime.fromisoformat(d["updated_at"]),
+            settings,
         )

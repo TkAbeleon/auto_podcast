@@ -1,5 +1,11 @@
-"""Segmentation de la voix off d'un épisode, exécutée comme tâche longue."""
+"""Segmentation de la voix off d'un épisode, exécutée comme tâche longue.
 
+Les bornes détectées sont persistées dans ``work/voice_off_segments.json`` :
+le résultat reste disponible après redémarrage et sert au planificateur de
+timeline (le marqueur de 20 s n'est jamais diffusé ni comptabilisé).
+"""
+
+import json
 from pathlib import Path
 from typing import Any
 
@@ -38,14 +44,18 @@ class VoiceOffProcessingService:
             raise ConflictError("voice_off_missing", "Importez d'abord la source de voix off de cet épisode.")
         source = self._media.source_path(voice)
         output = self._media.work_path(episode_id, "voice_off_clean.wav")
+        bounds_path = self._media.work_path(episode_id, "voice_off_segments.json")
 
-        def job() -> dict[str, Any]:
-            return self._segment(source, output, settings)
+        def job(reporter) -> dict[str, Any]:
+            reporter(0.05, "Analyse du marqueur de silence")
+            return self._segment(source, output, bounds_path, settings)
 
         return self._tasks.submit(TASK_KIND, episode_id, job)
 
     @staticmethod
-    def _segment(source: Path, output: Path, settings: SilenceMarkerSettings) -> dict[str, Any]:
+    def _segment(
+        source: Path, output: Path, bounds_path: Path, settings: SilenceMarkerSettings,
+    ) -> dict[str, Any]:
         output.parent.mkdir(parents=True, exist_ok=True)
         try:
             result = segment_voice_off(source, output, settings)
@@ -53,9 +63,21 @@ class VoiceOffProcessingService:
             raise ApplicationError("segmentation_failed", str(exc)) from exc
         except (OSError, RuntimeError) as exc:  # lecture/décodage : message générique
             raise ApplicationError("audio_unreadable", "Le fichier audio n'a pas pu être lu.") from exc
+
+        payload = {
+            "silence_threshold_dbfs": settings.silence_threshold_dbfs,
+            "segments": [
+                {"start_ms": segment.start_ms, "end_ms": segment.end_ms}
+                for segment in result.track.segments
+            ],
+        }
+        temporary = bounds_path.with_suffix(".json.tmp")
+        temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.replace(bounds_path)
+
         return {
             "threshold_dbfs": settings.silence_threshold_dbfs,
-            "segments": [{"start_ms": s.start_ms, "end_ms": s.end_ms} for s in result.track.segments],
+            "segments": payload["segments"],
             "marker_silences_ms": list(result.marker_silences_ms),
             "removed_marker_duration_ms": result.removed_marker_duration_ms,
             "source_duration_ms": result.source_duration_ms,
