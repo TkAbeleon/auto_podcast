@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto Podcast</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>
+        </span>
+        <span class="brand-text"><strong>Auto Podcast</strong><small>Studio audio</small></span>
+      </div>
+      <nav id="nav" aria-label="Navigation principale"></nav>
+      <div class="sidebar-foot">
+        <div class="engine" role="status" aria-live="polite">
+          <span id="engine-dot" class="dot dot-unknown" aria-hidden="true"></span>
+          <span id="engine-label">Vérification du moteur…</span>
+          <span id="engine-version" class="mono"></span>
+        </div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><h1 id="screen-title"></h1><p id="screen-subtitle"></p></header>
+      <section id="screen" class="screen" tabindex="-1"></section>
+    </main>
+  </div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

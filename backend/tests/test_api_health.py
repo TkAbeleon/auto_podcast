@@ -99,6 +99,12 @@ class HealthApiTests(unittest.TestCase):
             response = self.client.get(path, follow_redirects=False)
             self.assertEqual(response.status_code, 200, path)
 
+    def test_frontend_shell_is_served_under_app(self) -> None:
+        response = self.client.get("/app/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Auto Podcast", response.text)
+        self.assertEqual(self.client.get("/app/js/app.js").status_code, 200)
+
     def test_default_settings_listen_locally(self) -> None:
         settings = Settings()
         self.assertEqual((settings.host, settings.port), ("127.0.0.1", 8765))

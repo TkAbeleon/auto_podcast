@@ -1,6 +1,7 @@
 """Fabrique de l'application FastAPI."""
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from autopodcast import __version__
@@ -21,7 +22,7 @@ class TrailingSlashMiddleware:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http":
             path = scope["path"]
-            if len(path) > 1 and path.endswith("/"):
+            if path.startswith(API_PREFIX) and len(path) > 1 and path.endswith("/"):
                 scope = {**scope, "path": path.rstrip("/") or "/"}
         await self.app(scope, receive, send)
 
@@ -48,6 +49,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(meta.router, prefix=API_PREFIX)
     app.include_router(health.router, prefix=API_PREFIX)
     register_error_handlers(app)
+    if settings.frontend_dir.is_dir():
+        # Même origine que l'API : aucune politique CORS nécessaire.
+        app.mount("/app", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app
 
 

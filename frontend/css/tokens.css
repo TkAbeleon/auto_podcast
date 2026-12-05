@@ -1,0 +1,30 @@
+/* Palette officielle et jetons de design (voir docs/conception/interface). */
+:root {
+  --lavender-mist: #f4effa;
+  --dark-amethyst: #2f184b;
+  --indigo-velvet: #532b88;
+  --lavender-purple: #9b72cf;
+  --wisteria: #c8b1e4;
+
+  --surface: #ffffff;
+  --surface-subtle: #fbf9fd;
+  --border-soft: #e7def0;
+  --text: var(--dark-amethyst);
+  --text-muted: #655a72;
+  --primary: var(--indigo-velvet);
+  --primary-hover: #411676;
+  --sidebar: var(--dark-amethyst);
+  --sidebar-border: #3c2558;
+  --sidebar-muted: #d8bbf9;
+  --success: #006d3a;
+  --warning: #9b4500;
+  --error: #ba1a1a;
+
+  --radius: 8px;
+  --radius-lg: 16px;
+  --space-xs: 4px; --space-sm: 8px; --space-md: 12px; --space-lg: 16px; --space-xl: 24px;
+
+  --font-display: "Red Hat Text", system-ui, sans-serif;
+  --font-body: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, monospace;
+}
