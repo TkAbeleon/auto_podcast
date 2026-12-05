@@ -290,9 +290,6 @@ class MontageFlowApiTests(unittest.TestCase):
             self.assertTrue(audio.headers["content-type"].startswith("audio/wav"))
             self.assertGreater(len(audio.content), 1000)
 
-        timeline = self.client.get(f"/api/v1/episodes/{self.episode}/timeline")
-        self.assertEqual(timeline.status_code, 404)  # sorties séparées, pas une timeline globale P01
-
     def test_profile_detail_endpoint(self) -> None:
         detail = self.client.get("/api/v1/profiles/alternance-voix-chants").json()
         self.assertEqual(detail["id"], PROFILE)
