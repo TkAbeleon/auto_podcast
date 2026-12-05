@@ -7,8 +7,8 @@ chargé en mémoire.
 
 Enveloppes :
 - génériques et voix : niveau de référence (0 dB), jamais modifiés ;
-- chants : niveau nominal, atténué (règle G) pendant les intervalles de
-  voix avec des rampes d'attaque/relâchement linéaires configurables, et
+- chants : niveau nominal, atténué avec un gain RMS propre à chaque voix
+  recouverte (règle G), des rampes d'attaque/relâchement linéaires configurables, et
   fondu d'entrée/sortie de 20 ms pour éviter les clics aux bornes ;
 - fond dédié : niveau constant atténué, avec les mêmes fondus de bornes
   (le fond est le seul élément que le profil autorise à couper).
