@@ -261,6 +261,38 @@ class MontageFlowApiTests(unittest.TestCase):
         self.assertIn("progress", listing[0])
         self.assertIn("message", listing[0])
 
+    def test_sessions_profile_creates_one_numbered_podcast_per_seven_second_marker(self) -> None:
+        self.episode = self.client.post(
+            "/api/v1/episodes", json={"title": "Sessions", "profile_id": "sessions-voix-off"}
+        ).json()["id"]
+        tone_a = (0.4 * np.sin(2 * np.pi * 220 * np.arange(RATE * 6) / RATE)).astype("float32")
+        tone_b = (0.35 * np.sin(2 * np.pi * 330 * np.arange(RATE * 8) / RATE)).astype("float32")
+        silence = np.zeros(int(7.2 * RATE), dtype="float32")
+        voice = io.BytesIO()
+        sf.write(voice, np.concatenate([tone_a, silence, tone_b]), RATE, format="WAV", subtype="PCM_16")
+        self.upload("voice_off", voice.getvalue())
+        self.upload("opening_jingle", wav_bytes(2.0, 300))
+        self.upload("ending_jingle", wav_bytes(3.0, 350))
+
+        task = self.wait_task(self.client.post(f"/api/v1/episodes/{self.episode}/montage").json()["id"])
+        self.assertEqual(task["status"], "succeeded", task)
+        result = task["result"]
+        self.assertTrue(result["rendered"], result)
+        self.assertEqual(result["output_count"], 2)
+        self.assertEqual([item["filename"] for item in result["outputs"]], ["voice_off_1.wav", "voice_off_2.wav"])
+        self.assertEqual([item["duration_ms"] for item in result["outputs"]], [11_000, 13_000])
+
+        for item in result["outputs"]:
+            audio = self.client.get(
+                f"/api/v1/episodes/{self.episode}/audio/outputs/{item['filename']}"
+            )
+            self.assertEqual(audio.status_code, 200)
+            self.assertTrue(audio.headers["content-type"].startswith("audio/wav"))
+            self.assertGreater(len(audio.content), 1000)
+
+        timeline = self.client.get(f"/api/v1/episodes/{self.episode}/timeline")
+        self.assertEqual(timeline.status_code, 404)  # sorties séparées, pas une timeline globale P01
+
     def test_profile_detail_endpoint(self) -> None:
         detail = self.client.get("/api/v1/profiles/alternance-voix-chants").json()
         self.assertEqual(detail["id"], PROFILE)
