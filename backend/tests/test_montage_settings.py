@@ -12,6 +12,7 @@ class MontageSettingsTests(unittest.TestCase):
         self.assertEqual(settings.sample_rate, 48_000)
         self.assertEqual(settings.output_format, "wav_16")
         self.assertEqual(settings.voice_background_margin_db, 10.0)
+        self.assertEqual(settings.song_duck_min_attenuation_db, -1.0)
         # Plage cible du profil 01 : 1 h 25 – 1 h 35.
         self.assertEqual(settings.target_duration_min_s, 5_100.0)
         self.assertEqual(settings.target_duration_max_s, 5_700.0)
@@ -33,6 +34,8 @@ class MontageSettingsTests(unittest.TestCase):
             {"song_entry_delay_s": 0.0},          # strictement positif (règle A)
             {"bed_attenuation_db": 0.0},
             {"song_duck_attenuation_db": 5.0},
+            {"song_duck_min_attenuation_db": 0.0},
+            {"song_duck_min_attenuation_db": -61.0},
             {"voice_background_margin_db": 0.0},
             {"voice_background_margin_db": 40.0},
             {"duck_attack_s": 0.0},
