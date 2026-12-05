@@ -360,13 +360,15 @@ export async function renderEditor(container, params = {}) {
     const form = el("form", { className: "form settings-form" });
     const saveButton = el("button", { className: "btn btn-primary", type: "submit" }, "Enregistrer les réglages");
     const message = el("p", { className: "muted", role: "status" });
+    form.append(el("p", { className: "muted" },
+      "Les atténuations du fond dédié et du chant sont des gains relatifs exprimés en dB, pas des niveaux absolus en dBFS. EBU R 128 concerne la sonie du programme complet (référence radio : −23 LUFS) ; cette valeur ne s'applique pas individuellement aux fonds."));
     const fields = [
       ["silence_threshold_dbfs", "Seuil des silences-marqueurs (dBFS)", -120, 0, 1],
       ["song_entry_delay_s", "Délai minimal du chant après le début de la voix N (s)", 0.1, 600, 0.1],
       ["bed_lead_in_s", "Fond dédié : avance avant la voix (s, max 5)", 0, 5, 0.1],
       ["bed_tail_out_s", "Fond dédié : prolongation après la voix (s, max 5)", 0, 5, 0.1],
-      ["bed_attenuation_db", "Fond dédié : atténuation (dB)", -60, -0.1, 0.5],
-      ["song_duck_attenuation_db", "Chant sous une voix : atténuation (dB)", -60, -0.1, 0.5],
+      ["bed_attenuation_db", "Fond dédié : atténuation relative (dB)", -60, -0.1, 0.5],
+      ["song_duck_attenuation_db", "Chant sous une voix : atténuation relative (dB)", -60, -0.1, 0.5],
       ["duck_attack_s", "Ducking : attaque (s)", 0.01, 10, 0.05],
       ["duck_release_s", "Ducking : relâchement (s)", 0.01, 10, 0.05],
       ["target_duration_min_s", "Durée cible minimale (s)", 0, 36000, 60],

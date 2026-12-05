@@ -112,7 +112,8 @@ def plan_alternance_timeline(inputs: PlanningInputs, settings: MontageSettings) 
 
     segments = _place_segments(inputs, settings)
     checks.extend(check_timeline_constraints(segments))
-    checks.append(_duration_check(segments, settings))
+    checks.append(_check_song_source_integrity(segments, inputs))
+    checks.append(_duration_check(segments, settings, inputs))
 
     total = max((segment.end_ms for segment in segments), default=0)
     return TimelinePlan(
@@ -311,26 +312,82 @@ def _kind_rank(kind: SegmentKind) -> int:
             SegmentKind.VOICE: 3, SegmentKind.SONG: 4}[kind]
 
 
-def _duration_check(segments: list[TimelineSegment], settings: MontageSettings) -> ValidationCheck:
+def _check_song_source_integrity(
+    segments: list[TimelineSegment], inputs: PlanningInputs,
+) -> ValidationCheck:
+    """Vérifie que chaque chant source est conservé intégralement, sans coupe ni répétition."""
+    songs = sorted(
+        (segment for segment in segments if segment.kind is SegmentKind.SONG),
+        key=lambda segment: segment.start_ms,
+    )
+    if len(songs) != len(inputs.song_durations_ms):
+        return ValidationCheck(
+            "song_source_integrity", "Intégrité des chants", CheckState.BLOCKED,
+            "Le nombre de segments ne correspond pas au nombre de chants importés.",
+        )
+    for number, (song, source_duration_ms) in enumerate(
+        zip(songs, inputs.song_durations_ms), start=1
+    ):
+        if (
+            song.source_start_ms != 0
+            or song.source_end_ms != source_duration_ms
+            or song.duration_ms != source_duration_ms
+        ):
+            return ValidationCheck(
+                "song_source_integrity", f"Intégrité du chant {number}", CheckState.BLOCKED,
+                f"Le chant {number} n'est pas utilisé intégralement. Il ne doit être ni coupé, ni bouclé, ni répété.",
+            )
+    return ValidationCheck(
+        "song_source_integrity", "Intégrité des chants", CheckState.PASS,
+        "Tous les chants importés sont conservés intégralement, dans leur ordre, sans coupe ni répétition.",
+    )
+
+
+def _duration_check(
+    segments: list[TimelineSegment], settings: MontageSettings, inputs: PlanningInputs,
+) -> ValidationCheck:
+    """Compare la durée calculée à la cible et quantifie le manque de médias."""
     total_ms = max((segment.end_ms for segment in segments), default=0)
     total_s = total_ms / 1000.0
+    voice_ms = sum(inputs.voice_durations_ms)
+    songs_ms = sum(inputs.song_durations_ms)
+    jingles_ms = (inputs.jingle_in_ms or 0) + (inputs.jingle_out_ms or 0)
+    source_summary = (
+        f"Sources mesurées : voix {_format_duration(voice_ms)}, chants {_format_duration(songs_ms)} "
+        f"({len(inputs.song_durations_ms)} titre(s)), génériques {_format_duration(jingles_ms)}."
+    )
+    target_min_ms = _ms(settings.target_duration_min_s)
+    target_max_ms = _ms(settings.target_duration_max_s)
+
     if total_s < settings.target_duration_min_s:
-        return ValidationCheck(
-            "duration_target", "Durée cible du programme", CheckState.WARNING,
+        missing_ms = target_min_ms - total_ms
+        detail = (
             f"Durée calculée : {_format_duration(total_ms)}, inférieure à la plage annoncée "
-            f"par le profil ({_format_duration(_ms(settings.target_duration_min_s))} – "
-            f"{_format_duration(_ms(settings.target_duration_max_s))}).",
+            f"({_format_duration(target_min_ms)} – {_format_duration(target_max_ms)}). "
+            f"Il manque {_format_duration(missing_ms)} pour atteindre le minimum. {source_summary} "
+            "Les chants sont utilisés intégralement ; aucun silence artificiel, boucle ou répétition ne sera ajouté. "
+            "Ajoutez des médias audio suffisants pour atteindre la durée souhaitée."
         )
-    if total_s > settings.target_duration_max_s:
         return ValidationCheck(
-            "duration_target", "Durée cible du programme", CheckState.WARNING,
-            f"Durée calculée : {_format_duration(total_ms)}, supérieure à la plage annoncée "
-            f"par le profil ({_format_duration(_ms(settings.target_duration_min_s))} – "
-            f"{_format_duration(_ms(settings.target_duration_max_s))}).",
+            "duration_target", "Durée cible du programme", CheckState.WARNING, detail,
         )
+
+    if total_s > settings.target_duration_max_s:
+        excess_ms = total_ms - target_max_ms
+        detail = (
+            f"Durée calculée : {_format_duration(total_ms)}, supérieure à la plage annoncée "
+            f"({_format_duration(target_min_ms)} – {_format_duration(target_max_ms)}) de "
+            f"{_format_duration(excess_ms)}. {source_summary} "
+            "Aucun chant n'est coupé automatiquement pour réduire la durée."
+        )
+        return ValidationCheck(
+            "duration_target", "Durée cible du programme", CheckState.WARNING, detail,
+        )
+
     return ValidationCheck(
         "duration_target", "Durée cible du programme", CheckState.PASS,
-        f"Durée calculée : {_format_duration(total_ms)}, dans la plage annoncée par le profil.",
+        f"Durée calculée : {_format_duration(total_ms)}, dans la plage annoncée. "
+        f"{source_summary} Les chants sont conservés intégralement.",
     )
 
 
@@ -523,26 +580,36 @@ def _check_bed_margins(
 def _check_boundary_voice_bed(
     beds: list[TimelineSegment], voices: list[TimelineSegment],
 ) -> ValidationCheck:
-    """Vérifie que le fond dédié accompagne la première et la dernière voix."""
+    """Vérifie que le fond dédié couvre toute la première et la dernière voix."""
     if not voices:
         return ValidationCheck(
             "boundary_voice_bed", "Fonds dédiés des voix de début et de fin",
             CheckState.BLOCKED, "Aucune intervention vocale ne peut être accompagnée.",
         )
 
-    for number, voice in ((1, voices[0]), (len(voices), voices[-1])):
-        if not any(
-            bed.start_ms < voice.end_ms and bed.end_ms > voice.start_ms
-            for bed in beds
-        ):
+    boundary_voices = [(1, voices[0])]
+    if len(voices) > 1:
+        boundary_voices.append((len(voices), voices[-1]))
+
+    for number, voice in boundary_voices:
+        cursor = voice.start_ms
+        for bed in sorted(beds, key=lambda segment: segment.start_ms):
+            if bed.end_ms <= cursor:
+                continue
+            if bed.start_ms > cursor:
+                break
+            cursor = max(cursor, bed.end_ms)
+            if cursor >= voice.end_ms:
+                break
+        if cursor < voice.end_ms:
             return ValidationCheck(
                 "boundary_voice_bed", "Fonds dédiés des voix de début et de fin",
                 CheckState.BLOCKED,
-                f"La voix {number} n'est pas accompagnée par le fond dédié.",
+                f"Le fond dédié ne couvre pas toute la voix {number}. La première et la dernière intervention doivent rester accompagnées par ce fond pendant toute leur durée.",
             )
 
     return ValidationCheck(
         "boundary_voice_bed", "Fonds dédiés des voix de début et de fin",
         CheckState.PASS,
-        "La première et la dernière intervention utilisent réellement le fond dédié.",
+        "Le fond dédié couvre toute la première et toute la dernière intervention.",
     )

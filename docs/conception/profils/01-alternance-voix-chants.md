@@ -193,7 +193,7 @@ Le planificateur (`backend/src/autopodcast/domain/planning.py`) place les élém
 4. Le fond dédié accompagne explicitement la première et la dernière voix (règle section 3) et, pour les voix intermédiaires, comble les espaces laissés sans chant (« se relayer avec les chants ») : il démarre à la fin du chant précédent ou jusqu'à 5 s avant la voix, et s'arrête quand le chant suivant entre ou à la fin de la voix (+ marge pour la dernière voix).
 5. Le générique de fin suit la marge du fond dédié de la dernière voix.
 
-Conséquences : chaque chant est diffusé intégralement en passage musical seul avant la voix suivante. Un chant plus court que 30 secondes rend la règle C impossible et bloque le montage ; les chants excédentaires (sans voix suivante) bloquent également le montage. Si les médias disponibles ne permettent pas d'atteindre 1 h 25, le moteur affiche un avertissement de durée insuffisante sans ajouter de silence artificiel, de boucle ou de répétition.
+Conséquences : chaque chant est diffusé intégralement en passage musical seul avant la voix suivante. Un chant plus court que 30 secondes rend la règle C impossible et bloque le montage ; les chants excédentaires (sans voix suivante) bloquent également le montage. Si les médias disponibles ne permettent pas d'atteindre 1 h 25, le moteur affiche un avertissement de durée insuffisante sans ajouter de silence artificiel, de boucle ou de répétition. Le rapport détaille aussi la durée mesurée des voix, des chants et des génériques ainsi que le temps manquant. Une vérification distincte confirme que chaque chant est conservé intégralement.
 
 ### Validation
 
@@ -208,13 +208,15 @@ Un validateur indépendant (`check_timeline_constraints`) revérifie la géomét
 
 Les valeurs exprimées en dB sont des gains relatifs appliqués aux sources, pas des niveaux absolus en dBFS ni des mesures de sonie intégrée en LUFS. Cette correction ne modifie pas arbitrairement les gains existants.
 
+Les réglages d'atténuation du chant et du fond dédié restent des gains relatifs en dB. La référence radio EBU R 128 fixe une cible de sonie intégrée pour le programme complet de −23 LUFS ; le plafond de crête vraie de production s'exprime en dBTP. Ces valeurs ne sont pas des atténuations à appliquer séparément aux fonds. La v1 ne réalise pas encore de mastering EBU R 128 : elle conserve les gains configurables et rapporte actuellement la crête d'échantillon en dBFS.
+
 ### Entrée des chants
 
 `song_entry_delay_s` (défaut 15 s) fixe un délai minimal depuis le début de la voix N. Avec la politique v1 « musique prioritaire », le chant ne commence toutefois jamais avant la fin de la voix N ; une valeur configurée plus grande est également respectée.
 
 ### Couverture du fond dédié
 
-Si le fichier du fond dédié est plus court que sa couverture planifiée, le rendu comble la fin par du silence et la validation émet l'avertissement `bed_coverage` (le profil autorise à couper le fond). Le tempo n'est jamais modifié.
+Si le fichier du fond dédié est plus court qu'un passage vocal planifié, la validation bloque le rendu (`bed_coverage`) : le moteur ne doit pas laisser une partie de la première ou de la dernière voix sans fond dédié.
 
 ### Point 5 des « à préciser » (paramètres DSP des marqueurs)
 

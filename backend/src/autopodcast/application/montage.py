@@ -248,11 +248,11 @@ class MontageService:
         return sources, media_ids, songs
 
     def _check_bed_coverage(self, plan: TimelinePlan, bed_source: Path | None) -> TimelinePlan:
-        """Avertit si le fond dédié est plus court que sa couverture planifiée.
+        """Bloque si le fond dédié est plus court que sa couverture planifiée.
 
-        Le fond est le seul élément que le profil autorise à couper : un
-        fichier trop court ne bloque pas le montage, mais le silence qui suit
-        doit être signalé honnêtement.
+        Une source trop courte laisserait une partie de la voix sans le fond dédié exigé : un
+        fichier trop court bloque le montage, plutôt que d'ajouter le silence qui
+        suivrait.
         """
         if bed_source is None or not plan.segments:
             return plan
@@ -266,10 +266,10 @@ class MontageService:
         if bed_duration < longest:
             detail = (
                 f"Le fond dédié dure {bed_duration / 1000.0:.1f} s mais sa couverture "
-                f"planifiée demande jusqu'à {longest / 1000.0:.1f} s : il s'arrêtera avant "
+                f"planifiée demande jusqu'à {longest / 1000.0:.1f} s : il ne couvre pas "
                 "la fin de certains passages (le profil autorise de couper le fond)."
             )
-            state = CheckState.WARNING
+            state = CheckState.BLOCKED
         else:
             detail = "Le fond dédié couvre l'ensemble de ses passages planifiés."
             state = CheckState.PASS

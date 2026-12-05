@@ -51,7 +51,7 @@ class PlannerHappyPathTests(unittest.TestCase):
         states = {check.check_id: check.state for check in self.plan.checks}
         for check_id in ("voice_order", "voice_gap_30s", "song_starts_after_voice_start",
                          "voice_ends_before_song_end", "song_solo_30s",
-                         "song_ends_before_next_voice_end", "no_song_overlap", "bed_margins",
+                         "song_ends_before_next_voice_end", "no_song_overlap", "bed_margins", "song_source_integrity",
                          "boundary_voice_bed"):
             self.assertEqual(states[check_id], CheckState.PASS, check_id)
 
@@ -144,6 +144,9 @@ class PlannerHappyPathTests(unittest.TestCase):
     def test_duration_warning_outside_target_range(self) -> None:
         duration_check = next(c for c in self.plan.checks if c.check_id == "duration_target")
         self.assertEqual(duration_check.state, CheckState.WARNING)  # 12 min < 1 h 25
+        self.assertIn("Il manque", duration_check.detail)
+        self.assertIn("chants", duration_check.detail)
+        self.assertIn("intégralement", duration_check.detail)
 
 
 class PlannerPlacementVariants(unittest.TestCase):
@@ -305,6 +308,16 @@ class ValidatorFaultInjectionTests(unittest.TestCase):
             TimelineSegment(kind=SegmentKind.VOICE, start_ms=10_000, end_ms=20_000, label="Voix 1"),
             TimelineSegment(kind=SegmentKind.SONG, start_ms=20_001, end_ms=80_001, label="Chant 1"),
             TimelineSegment(kind=SegmentKind.VOICE, start_ms=80_001, end_ms=100_001, label="Voix 2"),
+        ]
+        checks = {c.check_id: c.state for c in check_timeline_constraints(segments)}
+        self.assertEqual(checks["boundary_voice_bed"], CheckState.BLOCKED)
+
+    def test_boundary_bed_must_cover_entire_first_and_last_voice(self) -> None:
+        segments = [
+            TimelineSegment(kind=SegmentKind.VOICE, start_ms=10_000, end_ms=20_000, label="Voix 1"),
+            TimelineSegment(kind=SegmentKind.BED, start_ms=10_000, end_ms=15_000, label="Fond dédié"),
+            TimelineSegment(kind=SegmentKind.VOICE, start_ms=80_000, end_ms=100_000, label="Voix 2"),
+            TimelineSegment(kind=SegmentKind.BED, start_ms=95_000, end_ms=100_000, label="Fond dédié"),
         ]
         checks = {c.check_id: c.state for c in check_timeline_constraints(segments)}
         self.assertEqual(checks["boundary_voice_bed"], CheckState.BLOCKED)

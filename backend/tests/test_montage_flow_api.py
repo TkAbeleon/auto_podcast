@@ -145,6 +145,22 @@ class MontageFlowApiTests(unittest.TestCase):
         self.assertEqual(cleaned.status_code, 200)
         self.assertIn("audio/wav", cleaned.headers["content-type"])
 
+    def test_too_short_dedicated_bed_blocks_render(self) -> None:
+        self.upload("voice_off", voice_three_segments())
+        self.upload("opening_jingle", wav_bytes(4.0, 300))
+        self.upload("ending_jingle", wav_bytes(4.0, 350))
+        self.upload("song", wav_bytes(45.0, 440))
+        self.upload("song", wav_bytes(40.0, 523))
+        self.upload("dedicated_bed", wav_bytes(4.0, 220))
+
+        task = self.wait_task(
+            self.client.post(f"/api/v1/episodes/{self.episode}/montage").json()["id"]
+        )
+        self.assertEqual(task["status"], "succeeded", task)
+        self.assertFalse(task["result"]["rendered"])
+        blocked = [check for check in task["result"]["validation"] if check["state"] == "blocked"]
+        self.assertTrue(any(check["check_id"] == "bed_coverage" for check in blocked))
+
     def test_montage_requires_voice_off(self) -> None:
         response = self.client.post(f"/api/v1/episodes/{self.episode}/montage")
         self.assertEqual(response.status_code, 409)
