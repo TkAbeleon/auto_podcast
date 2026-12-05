@@ -1,8 +1,7 @@
-"""Profils de podcast disponibles (lecture seule).
+"""Profils de podcast activés (lecture seule).
 
-Seul le profil 01 « Alternance voix / chants avec fonds superposés » est
-spécifié. Les détails renvoyés proviennent du document de conception ; les
-autres profils ne sont pas inventés.
+Le profil 01 est disponible. Le profil 02 est spécifié dans la documentation,
+mais reste masqué de l'API tant que la génération multi-sorties n'est pas implémentée.
 """
 
 from fastapi import APIRouter

@@ -83,23 +83,19 @@ Si une contradiction métier importante subsiste, ne choisis pas arbitrairement 
 - Distinguer les erreurs métier, les erreurs techniques et les erreurs HTTP.
 - Ne pas ajouter une base de données ou un système de stockage sans documenter le choix et les migrations nécessaires.
 
-## 5. Règles métier communes — voix off
+## 5. Règles métier communes — source de voix off
 
-Chaque épisode possède une seule source d'enregistrement de voix off et le même narrateur pendant toute l'émission.
+Une unité de traitement reçoit une seule source de voix off, dans l'ordre éditorial, avec le même narrateur. Le profil détermine l'interprétation de cette source : profil 01 = interventions d'un même podcast ; profil 02 = plusieurs sections, chacune devenant un podcast autonome.
 
-- Les interventions sont enregistrées dans leur ordre éditorial.
-- Un silence continu d'au moins 20 secondes est laissé entre deux interventions dans l'enregistrement source.
-- Ces 20 secondes sont un **marqueur d'enregistrement**, pas une pause du programme.
-- Le moteur détecte les marqueurs, segmente la source, puis supprime ces intervalles.
-- Les interventions sont conservées et transmises dans leur ordre d'origine.
-- Les pauses internes de moins de 20 secondes ne sont pas des séparateurs selon cette convention.
-- Les marqueurs de 20 secondes ne doivent ni apparaître dans le rendu final ni être ajoutés à la durée de l'épisode.
+Les seuils de silence sont propres aux profils : profil 01 = au moins 20 secondes ; profil 02 = au moins 7 secondes.
+
+Le silence-marqueur est supprimé et ne doit jamais apparaître dans les exports. Une pause plus courte que le seuil propre au profil reste dans le contenu vocal. Ne transforme pas ces seuils en règle globale unique.
 
 Le seuil d'amplitude/RMS en dBFS n'est pas encore calibré sur des prises réelles. Ne choisis pas un seuil arbitraire comme valeur officielle. Rends-le explicite/configurable et documente tout essai.
 
 ## 6. Règles propres au profil 01 — Alternance voix / chants
 
-Lire intégralement `docs/conception/profils/01-alternance-voix-chants.md` avant d'écrire l'algorithme de montage.
+Lire intégralement le document du profil concerné avant d'écrire son algorithme : profil 01 (`docs/conception/profils/01-alternance-voix-chants.md`) ou profil 02 (`docs/conception/profils/02-sessions-voix-off.md`).
 
 Points structurants à préserver :
 
@@ -120,6 +116,21 @@ Ne confonds jamais le marqueur source de 20 secondes (règle commune) et les 30 
 
 Les valeurs d'atténuation, d'attaque, de relâchement et plusieurs paramètres de niveau restent à confirmer. Ne traite pas les nombres montrés dans la maquette comme des décisions validées.
 
+## 6 bis. Règles propres au profil 02 — Sessions vocales autonomes
+
+Lire `docs/conception/profils/02-sessions-voix-off.md` avant toute implémentation.
+
+- Une source unique de voix off est importée pour un lot.
+- Chaque silence interne continu d'au moins 7 secondes sépare deux sessions ; ce marqueur est retiré.
+- Chaque session produit un podcast indépendant, dans l'ordre source.
+- Structure de chaque sortie : générique → voix off complète → même générique.
+- Un seul fichier de générique est importé et réutilisé au début et à la fin de chaque sortie.
+- Aucune durée cible ou limite de durée n'est imposée.
+- Pas de chant, pas de fond dédié et pas de ducking.
+- Le profil reste non disponible dans l'application tant que le pipeline de génération multi-sorties n'est pas réellement implémenté.
+
+Ne change jamais le seuil de 20 secondes du profil 01 pour implémenter les 7 secondes du profil 02 : le seuil doit être configurable par profil.
+
 ## 7. Les maquettes de l'interface
 
 Les sept fichiers de référence sont dans `docs/conception/interface/Maquette/`. L'index se trouve dans `docs/conception/interface/README.md`.
@@ -138,7 +149,7 @@ Quand tu construis le frontend de production :
 - garde l'éditeur multipiste optimisé pour un grand écran ;
 - dans l'éditeur, représente la voix off comme une source unique avec ses interventions ordonnées, pas comme plusieurs narrateurs ou sources indépendantes.
 
-La maquette du profil montre plusieurs profils à titre illustratif. Seul le profil 01 dispose actuellement d'une spécification fonctionnelle détaillée. Les autres profils ne doivent pas recevoir de règles inventées.
+La maquette du profil montre plusieurs profils à titre illustratif. Les profils 01 et 02 disposent désormais de documents de spécification ; le profil 02 n'est toutefois pas encore implémenté ni disponible dans l'application. Les autres profils ne doivent pas recevoir de règles inventées.
 
 ## 8. FastAPI : décision et tâche de migration prioritaire
 
@@ -223,11 +234,9 @@ Pour chaque tâche :
 
 Sur GitHub :
 
-- travailler sur une branche dédiée, jamais directement sur `main` ;
-- choisir un nom explicite, par exemple `feat/frontend-shell` ou `feat/episode-api` ;
-- créer des commits ciblés ;
-- ouvrir une pull request vers `main` lorsque le changement est prêt ;
-- ne jamais fusionner la PR sans demande explicite du propriétaire.
+- Par défaut, travailler sur une branche dédiée et ouvrir une pull request.
+- **Exception prioritaire : lorsque le propriétaire demande explicitement un commit direct vers `main`, travailler directement sur `main` et y pousser les commits ciblés.** Cette instruction explicite prévaut sur la procédure par défaut.
+- Ne jamais fusionner une pull request sans demande explicite du propriétaire.
 
 ## 12. Ordre de continuation recommandé
 

@@ -1,4 +1,4 @@
-"""Profils de podcast spécifiés. Seul le profil 01 dispose d'une spécification."""
+"""Profils activés dans l'application. Le profil 02 est documenté mais pas encore activé."""
 
 from dataclasses import dataclass
 
@@ -14,5 +14,5 @@ ALTERNANCE_VOIX_CHANTS = PodcastProfile(
     name="Alternance voix / chants avec fonds superposés",
 )
 
-# Ne pas inventer d'autres profils : ils sont ajoutés quand leur spécification existe.
+# Le profil 02 est spécifié, mais ne pas l'activer avant l'implémentation de ses sorties multiples.
 PROFILES: dict[str, PodcastProfile] = {ALTERNANCE_VOIX_CHANTS.id: ALTERNANCE_VOIX_CHANTS}
