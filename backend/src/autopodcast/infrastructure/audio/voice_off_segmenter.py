@@ -31,6 +31,7 @@ class SilenceMarkerSettings:
     silence_threshold_dbfs: float
     frame_duration_ms: float = 10.0
     windows_per_block: int = 512
+    minimum_marker_duration_ms: int = MINIMUM_VOICE_GAP_MS
 
     def __post_init__(self) -> None:
         if not math.isfinite(self.silence_threshold_dbfs):
@@ -43,6 +44,8 @@ class SilenceMarkerSettings:
             raise ValueError("La durée de fenêtre doit être un nombre fini.")
         if not 1.0 <= self.frame_duration_ms <= 100.0:
             raise ValueError("La durée de fenêtre doit être comprise entre 1 et 100 ms.")
+        if (isinstance(self.minimum_marker_duration_ms, bool) or not isinstance(self.minimum_marker_duration_ms, int) or self.minimum_marker_duration_ms <= 0):
+            raise ValueError("minimum_marker_duration_ms doit être un entier positif.")
         if (
             isinstance(self.windows_per_block, bool)
             or not isinstance(self.windows_per_block, int)
@@ -110,7 +113,7 @@ class VoiceOffAudioSegmenter:
             block_frames = frame_samples * self.settings.windows_per_block
             amplitude_threshold = 10.0 ** (self.settings.silence_threshold_dbfs / 20.0)
             minimum_marker_frames = math.ceil(
-                MINIMUM_VOICE_GAP_MS * sample_rate / 1000.0
+                self.settings.minimum_marker_duration_ms * sample_rate / 1000.0
             )
 
             silent_runs: list[tuple[int, int]] = []
@@ -188,6 +191,7 @@ class VoiceOffAudioSegmenter:
         track = VoiceOffTrack(
             source_path=str(source.resolve()),
             segments=segments,
+            minimum_marker_duration_ms=self.settings.minimum_marker_duration_ms,
         )
 
         return VoiceOffAnalysis(
