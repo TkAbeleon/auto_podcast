@@ -19,6 +19,7 @@ redémarrage sans relancer la segmentation.
 """
 
 from collections.abc import Callable
+import re
 from dataclasses import replace
 import json
 import logging
@@ -33,8 +34,10 @@ from autopodcast.application.tasks import TaskManager
 from autopodcast.domain.episode import EpisodeStatus
 from autopodcast.domain.media import MediaItem, MediaRole
 from autopodcast.domain.montage import MontageSettings
+from autopodcast.domain.profiles import SESSIONS_VOIX_OFF
 from autopodcast.domain.planning import PlanningInputs, plan_alternance_timeline
-from autopodcast.domain.timeline import SegmentKind, TimelinePlan
+from autopodcast.domain.timeline import CheckState, SegmentKind, TimelinePlan, TimelineSegment, ValidationCheck
+from autopodcast.domain.voice_off import MINIMUM_VOICE_GAP_MS
 from autopodcast.infrastructure.audio.audio_analysis import ensure_at_sample_rate, probe_audio
 from autopodcast.infrastructure.audio.mixer import RenderSources, TimelineRenderer
 from autopodcast.infrastructure.audio.voice_off_segmenter import (
@@ -65,6 +68,11 @@ class MontageService:
             raise ConflictError(
                 "voice_off_missing", "Importez d'abord la source de voix off de cet épisode."
             )
+        if episode.profile_id == SESSIONS_VOIX_OFF.id:
+            if self._media.find_by_role(episode_id, MediaRole.OPENING_JINGLE) is None:
+                raise ConflictError("opening_jingle_missing", "Importez le générique d'ouverture du profil 02.")
+            if self._media.find_by_role(episode_id, MediaRole.ENDING_JINGLE) is None:
+                raise ConflictError("ending_jingle_missing", "Importez le générique de fermeture du profil 02.")
         settings = episode.montage_settings
 
         def job(reporter: ProgressCallback) -> dict[str, Any]:
@@ -77,7 +85,11 @@ class MontageService:
         self, episode_id: str, settings: MontageSettings, reporter: ProgressCallback,
     ) -> dict[str, Any]:
         try:
-            # 1-2. Voix off nettoyée (segmentation exécutée ici si nécessaire).
+            episode = self._episodes.get_episode(episode_id)
+            if episode.profile_id == SESSIONS_VOIX_OFF.id:
+                return self._run_sessions_montage(episode_id, settings, reporter)
+
+            # Profil 01 : voix off nettoyée (segmentation exécutée si nécessaire).
             voice_clean = self._ensure_voice_clean(episode_id, settings, reporter)
 
             # 3. Sources à la fréquence du projet.
