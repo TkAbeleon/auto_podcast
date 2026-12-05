@@ -36,6 +36,12 @@ Le projet utilise des traitements audio déterministes par **DSP**, sans intelli
 
 ## Démarrer le backend
 
+Méthode rapide (crée `.venv`, installe `requirements.txt`, lance backend + interface) :
+
+    ./start.sh            # options : --no-install, --no-venv, --open, --help
+
+Méthode manuelle :
+
     pip install -r requirements.txt
     cd backend
     PYTHONPATH=src uvicorn autopodcast.api.app:get_app --factory --host 127.0.0.1 --port 8765
@@ -68,6 +74,7 @@ auto_podcast/
 ├── README.md
 ├── .gitignore
 ├── requirements.txt
+├── start.sh                     # Démarrage backend + frontend
 │
 ├── frontend/                    # Squelette Web HTML/CSS/JS natifs (servi sous /app)
 │
