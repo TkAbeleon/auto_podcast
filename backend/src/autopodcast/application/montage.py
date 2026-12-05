@@ -219,50 +219,40 @@ class MontageService:
         self, episode_id: str, settings: MontageSettings, reporter: ProgressCallback,
     ) -> Path:
         cleaned = self._media.work_path(episode_id, "voice_off_clean.wav")
-        stored = self._read_stored_segments(episode_id)
+        episode = self._episodes.get_episode(episode_id)
+        minimum_marker_ms = 7_000 if episode.profile_id == SESSIONS_VOIX_OFF.id else MINIMUM_VOICE_GAP_MS
+        stored_data = self._read_segmentation_data(episode_id)
+        stored = list(stored_data.get("segments", []))
         if cleaned.is_file() and stored:
-            # La piste nettoyée doit couvrir la dernière borne segmentée ;
-            # sinon (seuil changé, ancienne segmentation) on relance tout.
-            last_end_ms = int(stored[-1]["end_ms"])
-            duration_ms = probe_audio(cleaned).duration_ms
-            if last_end_ms <= duration_ms + 50:
+            expected_duration = stored_data.get("cleaned_duration_ms")
+            duration_matches = (
+                expected_duration is not None
+                and abs(probe_audio(cleaned).duration_ms - int(expected_duration)) <= 50
+            )
+            settings_match = (
+                float(stored_data.get("silence_threshold_dbfs", 999.0)) == float(settings.silence_threshold_dbfs)
+                and int(stored_data.get("minimum_marker_duration_ms", 0)) == minimum_marker_ms
+            )
+            if duration_matches and settings_match:
                 return cleaned
-            logger.info(
-                "Épisode %s : piste nettoyée incohérente avec les bornes, nouvelle segmentation",
-                episode_id,
-            )
-        elif cleaned.is_file():
-            # Piste présente sans bornes persistées : on reségmente pour
-            # garantir la cohérence entre bornes et fichier de travail.
-            logger.info(
-                "Épisode %s : bornes d'interventions absentes, nouvelle segmentation",
-                episode_id,
-            )
+
         reporter(0.05, "Segmentation de la voix off")
         voice = self._media.find_by_role(episode_id, MediaRole.VOICE_OFF)
-        if voice is None:  # pragma: no cover - vérifié à l'entrée
-            raise ConflictError(
-                "voice_off_missing", "Importez d'abord la source de voix off de cet épisode."
-            )
-        source = self._media.source_path(voice)
+        if voice is None:
+            raise ConflictError("voice_off_missing", "Importez d'abord la source de voix off de cet épisode.")
         try:
-            episode = self._episodes.get_episode(episode_id)
-            minimum_marker_ms = 7_000 if episode.profile_id == SESSIONS_VOIX_OFF.id else MINIMUM_VOICE_GAP_MS
             marker_settings = SilenceMarkerSettings(
                 silence_threshold_dbfs=settings.silence_threshold_dbfs,
                 minimum_marker_duration_ms=minimum_marker_ms,
             )
-            result = segment_voice_off(source, cleaned, marker_settings)
+            result = segment_voice_off(self._media.source_path(voice), cleaned, marker_settings)
         except ValueError as exc:
             raise ApplicationError("segmentation_failed", str(exc)) from exc
         except (OSError, RuntimeError) as exc:
-            raise ApplicationError(
-                "audio_unreadable", "Le fichier audio n'a pas pu être lu."
-            ) from exc
-        self._persist_segments(episode_id, result.track.segments, settings.silence_threshold_dbfs, minimum_marker_ms, result.cleaned_duration_ms)
-        logger.info(
-            "Segmentation : %d intervention(s), %d ms de marqueurs retirés",
-            len(result.track.segments), result.removed_marker_duration_ms,
+            raise ApplicationError("audio_unreadable", "Le fichier audio n'a pas pu être lu.") from exc
+        self._persist_segments(
+            episode_id, result.track.segments, settings.silence_threshold_dbfs,
+            minimum_marker_ms, result.cleaned_duration_ms,
         )
         return cleaned
 
@@ -405,12 +395,15 @@ class MontageService:
         episode = self._episodes.get_episode(episode_id)
         return episode.montage_settings.silence_threshold_dbfs
 
-    def _read_stored_segments(self, episode_id: str) -> list[dict[str, int]]:
+    def _read_segmentation_data(self, episode_id: str) -> dict[str, Any]:
         path = self._media.work_path(episode_id, "voice_off_segments.json")
         if not path.is_file():
-            return []
+            return {}
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-            return list(data.get("segments", []))
+            return data if isinstance(data, dict) else {}
         except (json.JSONDecodeError, ValueError, OSError):
-            return []
+            return {}
+
+    def _read_stored_segments(self, episode_id: str) -> list[dict[str, int]]:
+        return list(self._read_segmentation_data(episode_id).get("segments", []))
