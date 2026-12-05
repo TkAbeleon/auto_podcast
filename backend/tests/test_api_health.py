@@ -64,6 +64,8 @@ class HealthApiTests(unittest.TestCase):
                 {"method": "GET", "path": "/api/v1/episodes/{episode_id}"},
                 {"method": "GET", "path": "/api/v1/episodes/{episode_id}/media"},
                 {"method": "POST", "path": "/api/v1/episodes/{episode_id}/media/voice-off"},
+                {"method": "POST", "path": "/api/v1/episodes/{episode_id}/voice-off/segmentation"},
+                {"method": "GET", "path": "/api/v1/tasks/{task_id}"},
             ],
         )
 

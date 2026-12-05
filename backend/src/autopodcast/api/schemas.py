@@ -1,6 +1,7 @@
 """Schémas Pydantic des contrats HTTP (couche API uniquement)."""
 
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -60,3 +61,21 @@ class MediaOut(BaseModel):
     format: str
     size_bytes: int
     created_at: datetime
+
+
+class SegmentationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    silence_threshold_dbfs: float | None = None
+
+
+class TaskOut(BaseModel):
+    id: str
+    kind: str
+    episode_id: str
+    status: str
+    progress: float
+    result: dict[str, Any] | None
+    error: ErrorBody | None
+    created_at: datetime
+    updated_at: datetime

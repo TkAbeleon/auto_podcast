@@ -104,8 +104,8 @@ Le fichier de sortie est un WAV float32. Le fichier source est préservé. Les s
 
 ## Limites connues
 
-- Le seuil dBFS doit être validé sur les enregistrements du projet.
 - Les formats lisibles dépendent des formats pris en charge par libsndfile/SoundFile.
-- L'API HTTP n'expose pas encore l'import ni la segmentation de fichiers.
+- Le seuil de silence par défaut (-40 dBFS) est une convention non calibrée sur les enregistrements du projet.
+- Les tâches sont gardées en mémoire (perdues au redémarrage).
 - La validation du contenu réel des fichiers importés (au-delà de l'extension) reste à implémenter avec les routes d'import.
 - Les épisodes, la bibliothèque, la planification temporelle et le moteur DSP complet restent à développer.

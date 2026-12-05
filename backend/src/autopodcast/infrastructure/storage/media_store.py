@@ -28,6 +28,13 @@ class FileMediaStore:
             raise ValueError("Identifiant d'épisode invalide.")
         return self._root / episode_id
 
+    def source_path(self, item: MediaItem) -> Path:
+        return self._episode_dir(item.episode_id) / "source" / item.stored_name
+
+    def work_path(self, episode_id: str, name: str) -> Path:
+        """Fichier de travail, distinct de la source (jamais écrasée)."""
+        return self._episode_dir(episode_id) / "work" / name
+
     def list_media(self, episode_id: str) -> list[MediaItem]:
         meta = self._episode_dir(episode_id) / "media.json"
         with self._lock:

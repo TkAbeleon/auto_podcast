@@ -21,5 +21,7 @@ def get_api_information() -> ApiInformation:
             EndpointInfo(method="GET", path="/api/v1/episodes/{episode_id}"),
             EndpointInfo(method="GET", path="/api/v1/episodes/{episode_id}/media"),
             EndpointInfo(method="POST", path="/api/v1/episodes/{episode_id}/media/voice-off"),
+            EndpointInfo(method="POST", path="/api/v1/episodes/{episode_id}/voice-off/segmentation"),
+            EndpointInfo(method="GET", path="/api/v1/tasks/{task_id}"),
         ],
     )

@@ -20,6 +20,8 @@ class Settings:
     frontend_dir: Path = _DEFAULT_FRONTEND_DIR
     data_dir: Path = _DEFAULT_DATA_DIR
     max_upload_bytes: int = 500 * 1024 * 1024
+    # Valeur usuelle par convention (non calibrée sur les enregistrements du projet).
+    default_silence_threshold_dbfs: float = -40.0
 
     @classmethod
     def from_environment(cls) -> "Settings":

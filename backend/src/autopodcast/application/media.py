@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from datetime import datetime, timezone
 from threading import Lock
+from pathlib import Path
 from typing import BinaryIO, Protocol
 from uuid import uuid4
 
@@ -17,6 +18,8 @@ _CHUNK = 1024 * 1024
 class MediaStore(Protocol):
     def list_media(self, episode_id: str) -> list[MediaItem]: ...
     def save_source(self, item: MediaItem, chunks: Iterator[bytes]) -> MediaItem: ...
+    def source_path(self, item: MediaItem) -> Path: ...
+    def work_path(self, episode_id: str, name: str) -> Path: ...
 
 
 class MediaService:
@@ -29,6 +32,12 @@ class MediaService:
     @property
     def max_size_bytes(self) -> int:
         return self._policy.max_size_bytes
+
+    def source_path(self, item: MediaItem) -> Path:
+        return self._store.source_path(item)
+
+    def work_path(self, episode_id: str, name: str) -> Path:
+        return self._store.work_path(episode_id, name)
 
     def list_media(self, episode_id: str) -> list[MediaItem]:
         self._episodes.get_episode(episode_id)
