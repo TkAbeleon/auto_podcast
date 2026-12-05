@@ -1,0 +1,51 @@
+# ============================================================
+# requirements.txt — Pipeline Podcast/Radio Automation
+# Python 3.11+ | Linux Fedora | Sans IA, DSP uniquement
+# ============================================================
+
+# --- Cœur audio : lecture/écriture bas niveau ---
+soundfile>=0.12.1          # I/O audio rapide (libsndfile), bien plus rapide que pydub
+audioread>=3.0.1           # Fallback pour formats exotiques (utilisé par librosa)
+mutagen>=1.47.0            # Lecture des métadonnées + DURÉES sans décoder l'audio
+
+# --- Traitement DSP principal ---
+numpy>=1.26.0              # Base de tout (compatible librosa/scipy)
+scipy>=1.11.0              # Filtres, resampling, convolution
+librosa>=0.10.1            # Analyse : VAD, onset, tempo, pitch, MFCC
+pydub>=0.25.1              # Manipulation haut niveau (segments, concat, fade)
+pedalboard>=0.9.5          # Effets Spotify : compresseur, EQ, reverb, limiter
+
+# --- Loudness / normalisation EBU R128 ---
+pyloudnorm>=0.1.1          # Mesure et application précise du -14 LUFS en Python
+ffmpeg-normalize>=1.28.0   # CLI wrapper loudnorm 2-passes (bien pour batch)
+
+# --- Sidechain / ducking ---
+# (Pas de lib Python dédiée : on utilise ffmpeg sidechaincompress via subprocess.
+#  Optionnel : scipy.signal pour un ducking custom si besoin)
+
+# --- Orchestration / config / batch ---
+pyyaml>=6.0.1              # Config par épisode (episode_15.yaml)
+python-dotenv>=1.0.0       # Variables d'env (chemins, secrets, API keys futures)
+click>=8.1.7               # CLI propre si vous voulez exposer le pipeline en commandes
+rich>=13.7.0               # Logs colorés, progress bars, tableaux de debug
+tqdm>=4.66.1               # Barres de progression batch (fallback simple)
+
+# --- Utilitaires fichiers / chemins ---
+pathlib2>=2.3.7 ; python_version < "3.4"   # (obsolète mais inoffensif, sécurité)
+python-magic>=0.4.27       # Détection MIME réelle des fichiers audio (évite .mp3 renommé)
+
+# --- Métadonnées / tags épisodes ---
+mutagen>=1.47.0            # Déjà cité : tags ID3, Vorbis, MP4
+musicbrainzngs>=0.7.1      # (Optionnel) Lookup durée/tags chansons via MusicBrainz
+
+# --- Qualité / tests ---
+pytest>=7.4.0              # Tests unitaires (durée, LUFS, timeline)
+pytest-cov>=4.1.0          # Couverture
+
+# --- Outils optionnels avancés (décommenter si besoin) ---
+# noisereduce>=3.0.0       # Réduction de bruit non-IA (spectral gating)
+# pyrubberband>=0.3.0      # Bindings Python pour Rubber Band (time-stretch)
+# scikits.samplerate>=0.3.3  # Resampling haute qualité (souvent capricieux, préférer soxr)
+# soxr>=0.3.7              # Resampling rapide et précis (alternative à scipy)
+# matplotlib>=3.8.0        # Visualisation waveforms/spectres pour debug
+# pydantic>=2.5.0          # Validation stricte des configs YAML (types, ranges)
