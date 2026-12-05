@@ -30,6 +30,8 @@ Les mesures du rendu sont persistées dans `output/montage.json` : `GET /montage
 
 États de l'épisode après montage : `completed` (rendu), `conflict_detected` (contraintes bloquantes), `failed` (erreur de traitement). Aucune règle absolue n'est jamais violée : en conflit, aucun rendu n'est produit.
 
+Les réglages adaptatifs du ducking sont exposés par `GET/PUT /api/v1/episodes/{id}/settings` : `voice_background_margin_db` (marge RMS cible, défaut 10 dB), `song_duck_min_attenuation_db` (atténuation minimale, défaut −1 dB), `song_duck_attenuation_db` (secours si mesure indisponible, défaut −12 dB), `duck_attack_s` et `duck_release_s`.
+
 ## Timeline
 
 | Méthode | Chemin | Succès | Erreurs |
