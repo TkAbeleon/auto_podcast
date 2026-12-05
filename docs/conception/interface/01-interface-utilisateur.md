@@ -1,68 +1,86 @@
-# Interface utilisateur — application de montage podcast
+# Interface utilisateur — application Web de montage podcast
 
-> **Statut : orientation validée, détails d'ergonomie provisoires.**
-> Ce document décrit l'interface utilisateur générale de l'application. Il ne remplace pas les règles propres à chaque profil de podcast.
+> **Statut : proposition complète d'interface — à valider.**
+> HTML, CSS et JavaScript sont retenus pour l'interface. L'application est utilisée depuis un navigateur Web. Les écrans et choix visuels ci-dessous constituent une proposition détaillée, pas encore une maquette définitive.
 
-## 1. Décision principale
+## 1. Vision du produit
 
-L'application sera pilotée par une **interface graphique construite avec HTML, CSS et JavaScript**.
+L'application doit donner l'impression d'un **studio audio Web**, spécialisé dans la préparation et le montage automatique d'émissions radio/podcast.
 
-- L'interface CLI n'est pas l'interface principale destinée à l'utilisateur.
-- L'utilisateur doit pouvoir préparer, lancer, suivre et vérifier un montage depuis l'interface graphique.
-- Python reste responsable du moteur audio : analyse, calcul de la timeline, traitements DSP et export.
-- L'interface présente les informations et transmet les actions au moteur Python ; elle ne remplace pas le moteur audio.
-- La palette de couleurs définie dans ce document constitue la base visuelle du projet.
+L'interface doit rendre un processus audio complexe compréhensible, sans demander à l'utilisateur de connaître les détails du DSP ou de la programmation temporelle.
 
-La présence éventuelle de `click`, `rich` ou `tqdm` dans `requirements.txt` ne signifie donc pas que le produit doit être une application CLI. Ces outils peuvent rester utiles pour des commandes internes, le diagnostic ou le développement, sans devenir le parcours normal de l'utilisateur.
+L'utilisateur doit pouvoir :
+- créer un épisode et choisir son profil de podcast ;
+- importer et organiser les fichiers audio ;
+- associer les fichiers à leur rôle (générique, voix, chant, fond dédié, etc.) ;
+- lancer l'analyse et la génération automatique du montage ;
+- comprendre les décisions du moteur et repérer les contraintes non satisfaites ;
+- écouter et examiner le résultat ;
+- exporter l'épisode et retrouver ses versions.
 
-## 2. Technologies de l'interface
+**Principe d'expérience :** l'application prépare et automatise le montage, puis explique clairement ce qu'elle a produit. Elle ne doit pas masquer les conflits de durée ou enfreindre silencieusement les règles d'un profil.
+
+## 2. Architecture générale de l'application
 
 ### Technologies retenues
 
-- **HTML** pour la structure des pages et des composants.
-- **CSS** pour la présentation, la mise en page, les états visuels et l'adaptation aux différentes tailles d'écran.
-- **JavaScript** pour les interactions, la validation côté interface, l'affichage de la progression et les échanges avec le moteur.
+- **HTML** : structure des pages et des composants.
+- **CSS** : thème, disposition, responsive et états visuels.
+- **JavaScript** : navigation, interactions, formulaires, visualisation de la timeline et échanges avec le backend.
+- **Python** : orchestration, accès aux fichiers, analyse audio, calcul de la timeline, règles des profils, traitements DSP et export.
 
-À ce stade, aucune bibliothèque ou aucun framework JavaScript supplémentaire n'est décidé. La première conception privilégie les fonctionnalités natives du navigateur.
+La CLI n'est pas le mode d'utilisation normal. Elle peut rester utile pour le diagnostic, les tests ou des opérations internes.
 
-### Séparation des responsabilités
+Aucun framework JavaScript n'est imposé par cette proposition. La première version peut être réalisée avec HTML, CSS et JavaScript natifs. Toute bibliothèque ou framework supplémentaire devra faire l'objet d'une décision distincte.
 
-| Partie | Responsabilité |
-|---|---|
-| Interface HTML/CSS/JS | Navigation, formulaires, bibliothèque de médias, timeline visuelle, paramètres, progression et rapports |
-| Application Python | Orchestration, accès aux médias, analyse audio, règles des profils, calcul temporel et traitements DSP |
-| Échanges interface–Python | Transmettre les paramètres et actions, recevoir les états, résultats et erreurs |
+La contrainte concernant les dépendances Python reste inchangée : **aucune bibliothèque Python tierce ne doit être ajoutée en dehors de celles autorisées dans `requirements.txt`**.
 
-Le mode exact de communication et de lancement reste à concevoir. L'interface devra communiquer avec le moteur Python ; elle ne pourra pas exécuter directement les traitements DSP Python dans le navigateur.
+L'application Web devra échanger avec le moteur Python par un mécanisme qui reste à choisir. Le navigateur ne réalise pas lui-même les traitements DSP.
 
-La solution devra respecter la contrainte du projet : **ne pas ajouter de bibliothèque Python tierce en dehors de la liste autorisée dans `requirements.txt`**. Une éventuelle couche de communication devra donc être choisie en tenant compte de cette contrainte, notamment en évaluant les possibilités de la bibliothèque standard Python avant toute nouvelle dépendance.
+### Ce qui est décidé et ce qui reste ouvert
 
-## 3. Direction visuelle
+- **Décidé :** interface Web accessible depuis un navigateur.
+- **Décidé :** frontend HTML/CSS/JavaScript et moteur audio Python.
+- **À décider :** application accessible uniquement sur la machine qui exécute Python ou également depuis d'autres machines du réseau/Internet.
+- **À décider :** mécanisme précis de communication entre le frontend et Python.
+- **À décider :** framework éventuel, hébergement et authentification.
 
-L'interface doit être :
+## 3. Direction artistique
 
-- aérée, avec des espaces suffisants entre les sections ;
-- intuitive, avec des actions compréhensibles et des libellés explicites ;
-- bien organisée, avec une hiérarchie visuelle régulière ;
-- cohérente d'un écran à l'autre ;
-- suffisamment lisible pour travailler sur une timeline audio complexe ;
-- sobre : éviter l'accumulation de cartes, bordures, couleurs et commandes visibles en même temps.
+### Style général proposé
 
-L'utilisateur doit identifier rapidement où il se trouve, ce qu'il peut faire et dans quel état se trouve son épisode.
+Un style **Clean Studio / Soft Professional** : moderne, lumineux, calme et précis, avec une identité lavande/améthyste.
 
-## 4. Palette de couleurs officielle
+L'interface doit évoquer un outil de création audio professionnel, mais rester accueillante et facile à comprendre.
 
-Les couleurs fournies pour le projet sont :
+À privilégier :
+- grandes zones de travail et espaces respirants ;
+- hiérarchie visuelle nette ;
+- cartes sobres et surfaces claires ;
+- bordures fines plutôt que grosses ombres ;
+- arrondis modérés et cohérents ;
+- boutons explicites avec verbes d'action ;
+- icônes simples, toujours accompagnées d'un libellé lorsque leur sens pourrait être ambigu ;
+- animations discrètes uniquement pour confirmer une action ou montrer une progression.
 
-| Nom | Valeur | Usage recommandé |
+À éviter :
+- dégradés violets omniprésents ;
+- effets de verre/transparence sur toutes les surfaces ;
+- trop de cartes imbriquées ;
+- panneaux remplis de réglages avancés dès l'ouverture ;
+- couleurs utilisées comme seule indication d'une erreur ou d'un statut.
+
+### Palette officielle
+
+| Nom | Code fourni | Utilisation proposée |
 |---|---|---|
-| Lavender Mist | `#f4effaff` | Fond général clair |
-| Dark Amethyst | `#2f184bff` | Texte principal, titres et éléments très contrastés |
-| Indigo Velvet | `#532b88ff` | Actions principales, navigation active et éléments importants |
-| Lavender Purple | `#9b72cfff` | Accents secondaires, indicateurs et éléments sélectionnés |
-| Wisteria | `#c8b1e4ff` | Fonds secondaires légers, séparateurs et zones de regroupement |
+| Lavender Mist | `#f4effaff` | Fond général de l'application et grandes zones de respiration |
+| Dark Amethyst | `#2f184bff` | Texte principal, titres, sidebar et éléments fortement contrastés |
+| Indigo Velvet | `#532b88ff` | Boutons principaux, navigation active, liens et actions importantes |
+| Lavender Purple | `#9b72cfff` | Accents, focus, sélection, progression et détails interactifs |
+| Wisteria | `#c8b1e4ff` | Fonds secondaires, badges doux, contours et sélections légères |
 
-Les valeurs sont conservées telles que fournies. Elles pourront être déclinées en variables CSS :
+Les codes sont conservés exactement comme fournis. Dans une feuille CSS, ils peuvent être déclarés ainsi :
 
 ```css
 :root {
@@ -71,83 +89,403 @@ Les valeurs sont conservées telles que fournies. Elles pourront être décliné
   --indigo-velvet: #532b88ff;
   --lavender-purple: #9b72cfff;
   --wisteria: #c8b1e4ff;
+
+  /* Surfaces neutres complémentaires */
+  --surface: #ffffff;
+  --surface-subtle: #fbf9fd;
+  --border-soft: #e7deef;
+  --text-muted: #756982;
 }
 ```
 
-Principes d'utilisation :
-- privilégier Lavender Mist comme surface générale ;
-- utiliser Dark Amethyst pour le texte afin de conserver une lecture nette ;
-- réserver Indigo Velvet aux actions principales et à la navigation mise en évidence ;
-- utiliser Lavender Purple comme accent, sans en faire la couleur de tous les composants ;
-- utiliser Wisteria avec parcimonie pour différencier des surfaces ou groupes secondaires ;
-- ne jamais utiliser la couleur seule pour communiquer une erreur, un avertissement ou la validité d'une règle : ajouter un libellé ou une icône.
+Les trois couleurs neutres ci-dessus sont des propositions complémentaires pour les surfaces et les séparateurs ; elles ne remplacent pas la palette officielle.
 
-## 5. Organisation fonctionnelle envisagée
+### Répartition des couleurs
 
-Cette organisation est une première proposition de navigation, à ajuster au fil de la conception.
+- **Fond de page :** Lavender Mist.
+- **Sidebar :** Dark Amethyst, avec texte clair.
+- **Contenu et panneaux :** blanc ou surface très légèrement teintée.
+- **Action principale :** Indigo Velvet avec texte blanc.
+- **Action secondaire :** surface Wisteria ou blanche, texte Dark Amethyst, contour discret.
+- **État sélectionné/focus :** Lavender Purple, accompagné d'un contour ou d'un indicateur visible.
+- **Séparateurs :** bordure neutre fine.
 
-### Navigation principale
+La couleur des composants audio doit être cohérente et distincte par type de piste. Les libellés, icônes ou motifs doivent toujours compléter la couleur afin que l'information reste compréhensible sans perception des couleurs.
 
-1. **Tableau de bord** — vue d'ensemble et accès rapide aux épisodes.
-2. **Épisodes** — créer, retrouver et gérer les projets de montage.
-3. **Bibliothèque audio** — consulter les génériques, voix, chants et fonds disponibles.
-4. **Profils de podcast** — choisir le format de montage et consulter ses règles.
-5. **Paramètres** — préférences générales et paramètres techniques.
+### Typographie et dimensions
 
-### Parcours de création d'un épisode
+Proposition de base :
+- police système sans-serif, pour éviter de dépendre d'un service de polices externe ;
+- titres de page : 26 à 30 px ;
+- titres de section : 18 à 20 px ;
+- texte courant : 14 à 16 px ;
+- métadonnées et aide : 12 à 13 px ;
+- hauteur des contrôles : environ 40 à 44 px ;
+- arrondis : 8 à 12 px ;
+- espacement basé sur une échelle de 4, 8, 12, 16, 24 et 32 px ;
+- ombres très légères, réservées aux menus flottants et panneaux superposés.
 
-Le parcours utilisateur devrait être guidé par étapes :
+Les valeurs pourront être ajustées durant la réalisation de la maquette.
 
-1. Créer un épisode et choisir son profil de podcast.
-2. Importer ou sélectionner les médias nécessaires.
-3. Vérifier les médias détectés et leurs métadonnées.
-4. Lancer l'analyse audio.
-5. Demander la génération automatique du montage.
-6. Examiner la timeline et les éventuels conflits de contraintes.
-7. Écouter et vérifier le résultat.
-8. Lancer l'export et consulter son état.
+## 4. Structure permanente de l'application
 
-L'application doit présenter clairement les étapes terminées, celles qui restent à effectuer et les éventuels blocages.
+### Sidebar gauche
 
-## 6. Écran central de montage
+Sur ordinateur, une barre latérale fixe d'environ 240 à 260 px sert de navigation principale.
 
-La timeline est un élément central de l'application. Elle doit permettre de comprendre le montage sans devoir lire une description textuelle.
+En haut :
+- logo typographique **Auto Podcast** ;
+- petit symbole abstrait évoquant une onde sonore.
 
-Organisation envisagée :
+Navigation :
+1. **Tableau de bord**
+2. **Épisodes**
+3. **Bibliothèque audio**
+4. **Profils de podcast**
 
-- une zone supérieure pour le nom de l'épisode, son profil, sa durée cible et son état ;
-- une bibliothèque ou un panneau de sources pour retrouver les fichiers importés ;
-- une grande zone centrale consacrée à la timeline multipiste ;
-- des pistes visuellement distinctes pour les génériques, les voix, les chants et les fonds dédiés ;
-- un panneau d'inspection pour consulter les propriétés de l'élément sélectionné ;
-- une zone de validation indiquant les contraintes respectées, les avertissements et les erreurs bloquantes.
+En bas :
+- **Paramètres**
+- indicateur de connexion au moteur : connecté, déconnecté ou indisponible ;
+- version de l'application, si nécessaire.
 
-Pour le profil « alternance voix / chants », la timeline devra rendre visibles les chevauchements autorisés entre voix et musique, les périodes de chant sans voix, les relais du fond dédié et l'interdiction de chevauchement entre deux chants. Les couleurs de la timeline devront rester cohérentes et ne pas être confondues avec la palette générale sans convention explicite.
+L'entrée active reçoit un fond Wisteria/Lavender Purple suffisamment contrasté, avec un repère visuel. La sidebar peut se réduire en mode compact, mais les libellés doivent rester accessibles.
 
-## 7. Lisibilité, confort et accessibilité
+### Barre supérieure
 
-- Utiliser des titres, sous-titres et libellés explicites.
-- Regrouper les paramètres par objectif plutôt que d'afficher une longue liste.
-- Garder les actions principales visibles et les options avancées dans des zones dédiées.
-- Afficher les durées et les positions temporelles de manière cohérente.
-- Prévoir des états visuels distincts pour le chargement, l'analyse, le rendu, la réussite et l'échec.
-- Fournir des retours compréhensibles : une erreur doit expliquer le problème et, lorsque possible, l'action corrective.
-- Prévoir un focus clavier visible, des libellés associés aux champs et un contraste suffisant.
-- Concevoir d'abord l'écran de montage pour un écran d'ordinateur, tout en évitant de rendre les autres pages inutilisables sur une fenêtre plus étroite.
+La barre supérieure du contenu affiche :
+- le fil d'Ariane ou le nom de la page ;
+- le titre de l'espace de travail courant lorsque l'utilisateur édite un épisode ;
+- l'état de sauvegarde ou de synchronisation ;
+- l'indicateur de disponibilité du moteur Python ;
+- l'action principale de la page, lorsqu'elle existe.
 
-## 8. Points restant à décider
+Ne pas multiplier les icônes sans libellé. L'utilisateur doit toujours savoir si le moteur est disponible avant de lancer une analyse ou un rendu.
 
-1. **Mode de lancement :** application locale ouverte dans le navigateur, application desktop avec fenêtre intégrée, ou autre mode.
-2. **Communication avec Python :** choix du mécanisme d'échange entre l'interface et le moteur, sans ajouter de dépendance Python non autorisée.
-3. **Structure exacte de navigation :** pages séparées ou parcours guidé intégré.
-4. **Comportement de la timeline :** niveau de zoom, déplacement, sélection, lecture d'aperçu et éventuelles corrections manuelles autorisées.
-5. **Identité visuelle détaillée :** typographie, icônes, rayons, ombres, espacements et états interactifs.
-6. **Priorité responsive :** taille minimale d'écran et fonctionnalités à conserver sur tablette.
+### Zone principale
 
-Aucun de ces points non décidés ne doit être transformé en exigence technique définitive sans validation.
+La zone principale utilise le fond Lavender Mist, avec un contenu aligné et des largeurs raisonnables. Les pages ordinaires ne doivent pas étirer inutilement les tableaux ou les formulaires sur toute la largeur.
+
+L'éditeur audio constitue l'exception : il doit utiliser presque toute la largeur disponible.
+
+## 5. Écrans de l'application
+
+### 5.1 Tableau de bord
+
+Objectif : retrouver rapidement le travail en cours et démarrer un nouvel épisode.
+
+En-tête :
+- titre « Tableau de bord » ;
+- courte phrase d'accueil ;
+- bouton principal « Nouvel épisode ».
+
+Contenu :
+- **Reprendre le montage** : épisodes récemment ouverts ;
+- **Épisodes récents** : nom, profil, date de modification, durée cible et statut ;
+- **État du moteur** : disponible, occupé ou non connecté ;
+- **Activité récente** : analyse terminée, montage généré, export réussi ou échec.
+
+Éviter les graphiques décoratifs sans utilité. Le tableau de bord doit privilégier les actions et les informations opérationnelles.
+
+### 5.2 Liste des épisodes
+
+Cette page sert à retrouver et gérer les projets.
+
+En-tête :
+- titre « Épisodes » ;
+- bouton « Créer un épisode » ;
+- champ de recherche ;
+- filtres par profil et par statut.
+
+Chaque ligne ou élément présente :
+- nom de l'épisode ;
+- profil utilisé ;
+- durée cible ;
+- durée calculée lorsqu'elle est disponible ;
+- dernière modification ;
+- statut : brouillon, à analyser, analyse en cours, prêt à vérifier, conflit détecté, rendu en cours, terminé ou échec.
+
+L'action principale est « Ouvrir ». Les actions secondaires (renommer, dupliquer, archiver ou supprimer) restent dans un menu contextuel et demandent une confirmation pour les opérations destructives.
+
+### 5.3 Création d'un épisode
+
+Un parcours guidé en étapes courtes est préférable à un long formulaire.
+
+**Étape 1 — Informations**
+- nom de l'épisode ;
+- profil de podcast ;
+- durée ou plage de diffusion prévue, selon les règles du profil.
+
+**Étape 2 — Import des médias**
+- zone de glisser-déposer ;
+- bouton de sélection de fichiers ;
+- liste des fichiers importés avec nom, format, durée et état de lecture.
+
+**Étape 3 — Attribution des rôles**
+- associer les fichiers à leur fonction : générique d'ouverture, voix, chant, fond dédié, générique de fin ;
+- afficher les éléments obligatoires manquants ;
+- permettre de réordonner les voix et les chants lorsque l'ordre doit être défini par l'utilisateur.
+
+**Étape 4 — Vérification**
+- récapitulatif des fichiers et rôles ;
+- avertissements sur les fichiers manquants ou illisibles ;
+- bouton « Analyser les médias ».
+
+Les champs et rôles affichés doivent s'adapter au profil choisi. Il ne faut pas imposer à tous les profils les champs du premier podcast étudié.
+
+### 5.4 Bibliothèque audio
+
+Objectif : retrouver et réutiliser les fichiers audio sans les réimporter inutilement.
+
+Organisation proposée :
+- onglets ou filtres par type : Tous, Génériques, Voix, Chants, Fonds dédiés ;
+- recherche par nom ;
+- tri par nom, durée, date d'ajout ou type ;
+- import de nouveaux fichiers ;
+- liste ou grille compacte avec nom, type, durée, format et date ;
+- aperçu avec lecture, pause et position de lecture ;
+- métadonnées du fichier sélectionné.
+
+Les formes d'onde miniatures peuvent servir d'aperçu visuel, mais ne doivent pas remplacer le nom ni la durée.
+
+La gestion des fichiers physiques (copie, référence externe, déplacement ou suppression) reste à définir.
+
+### 5.5 Profils de podcast
+
+Cette page présente les formats de montage disponibles.
+
+Chaque profil est représenté par :
+- un nom ;
+- une courte description ;
+- une représentation simple de sa structure ;
+- les types de médias attendus ;
+- les principales contraintes ;
+- un état : brouillon, actif ou à compléter.
+
+Le profil « Alternance voix / chants avec fonds superposés » sera le premier profil détaillé. Ses règles restent dans son document dédié et ne doivent pas être recopiées comme règles globales de toute l'application.
+
+### 5.6 Éditeur de montage — écran central
+
+C'est l'écran le plus important de l'application. Il doit donner la priorité à la timeline et à l'écoute.
+
+#### En-tête de l'épisode
+
+Afficher :
+- nom de l'épisode ;
+- profil de podcast ;
+- durée cible ;
+- durée actuelle calculée ;
+- état de validation ;
+- indicateur de sauvegarde ;
+- action « Générer le montage » ou « Recalculer », selon l'état.
+
+#### Barre de lecture
+
+Commandes proposées :
+- lecture / pause ;
+- retour au début ;
+- position courante ;
+- durée totale ;
+- niveau de sortie ;
+- zoom de la timeline.
+
+Les commandes doivent être suffisamment espacées et ne pas prendre plus de place que la timeline.
+
+#### Zone centrale : timeline multipiste
+
+La timeline occupe la plus grande partie de l'écran.
+
+Éléments visuels :
+- règle temporelle graduée ;
+- tête de lecture verticale ;
+- blocs audio avec nom et forme d'onde lorsque disponible ;
+- pistes alignées sur une même échelle de temps ;
+- zoom et défilement horizontal ;
+- repères de début et de fin ;
+- marqueurs de validation ou de conflit.
+
+Pistes conceptuelles :
+1. **Génériques** — ouverture et fermeture, identifiables comme éléments protégés avec un symbole de verrou.
+2. **Voix** — interventions numérotées dans leur ordre éditorial.
+3. **Chants** — chansons numérotées, ordre visible et absence de chevauchement clairement vérifiable.
+4. **Fond dédié** — segments pouvant accompagner les voix et reprendre dans les espaces prévus par le profil.
+
+Convention visuelle proposée :
+- génériques : bloc Dark Amethyst avec libellé clair et icône de verrou ;
+- voix : bloc Indigo Velvet ;
+- chants : bloc Wisteria avec contour Lavender Purple et libellé Dark Amethyst ;
+- fond dédié : surface Lavender Mist avec contour Lavender Purple et motif ou pictogramme musical.
+
+Les couleurs seules ne suffisent pas : chaque bloc doit également afficher son type ou son numéro.
+
+Pour le profil voix/chants, l'interface doit rendre visibles :
+- les périodes où un chant accompagne une voix ;
+- les périodes de chant seul ;
+- les relais entre chant et fond dédié ;
+- l'interdiction de chevauchement entre deux chants ;
+- les relations temporelles entre voix N, chant N et voix N+1 ;
+- les éléments protégés.
+
+Une enveloppe de volume peut représenter le ducking et la remontée du niveau. Les valeurs exactes doivent être affichées dans l'inspecteur ou les détails du bloc, lorsqu'elles sont disponibles.
+
+La génération automatique est la fonction centrale. Les possibilités de déplacement manuel, découpage manuel ou modification directe des blocs ne sont pas encore décidées : la maquette doit d'abord permettre de visualiser et vérifier le résultat, sans présumer des opérations d'édition autorisées.
+
+#### Panneau latéral d'inspection
+
+Lorsqu'un bloc est sélectionné, le panneau affiche les informations utiles :
+- nom du fichier source ;
+- type et rôle ;
+- durée ;
+- position sur la timeline ;
+- niveau audio et informations de ducking, si disponibles ;
+- règles du profil associées ;
+- avertissement éventuel.
+
+Le panneau reste contextuel : il ne doit pas afficher simultanément toutes les propriétés de tous les médias.
+
+#### Zone de validation
+
+Une zone dédiée, sous la timeline ou dans un panneau repliable, présente les contrôles du profil.
+
+Pour le premier profil, elle peut notamment afficher :
+- génériques protégés ;
+- ordre des voix ;
+- ordre des chants ;
+- absence de chevauchement entre chants ;
+- durée minimale de chant seul ;
+- contraintes de placement voix/chant ;
+- marge du fond dédié ;
+- durée totale de l'émission.
+
+Chaque contrôle doit avoir un état explicite : valide, avertissement, bloquant ou non vérifié. Un contrôle bloquant doit expliquer la contrainte concernée et, si possible, les éléments impliqués.
+
+### 5.7 Analyse et génération du montage
+
+Lorsque l'utilisateur lance une analyse ou une génération, afficher une page ou un panneau de suivi.
+
+Informations :
+- étape actuelle ;
+- progression globale lorsque le moteur peut la calculer ;
+- opération en cours ;
+- éventuels avertissements ;
+- possibilité d'annuler uniquement si l'opération peut être interrompue sans corrompre le projet.
+
+Étapes possibles :
+1. vérification des fichiers ;
+2. lecture des métadonnées ;
+3. analyse audio ;
+4. calcul des contraintes et de la timeline ;
+5. préparation du rendu ;
+6. traitement et export temporaire ;
+7. vérification du résultat.
+
+Ne pas inventer un pourcentage lorsque le moteur ne peut pas le mesurer. Préférer un état textuel précis à une barre de progression trompeuse.
+
+### 5.8 Export
+
+L'écran d'export récapitule :
+- épisode et profil ;
+- durée finale ;
+- format de sortie parmi les formats réellement pris en charge ;
+- destination du fichier ;
+- paramètres de loudness et de niveau de crête, selon le profil et les choix validés ;
+- métadonnées de l'épisode, lorsqu'elles sont renseignées.
+
+L'action principale est « Exporter ». Après l'opération, afficher le résultat, l'emplacement du fichier et les éventuelles erreurs.
+
+Les formats, codecs, valeurs de loudness et options exactes d'export restent à valider ; l'interface ne doit proposer que les options réellement disponibles dans le moteur.
+
+### 5.9 Paramètres
+
+Organiser les réglages en sections :
+- **Général** : langue et préférences d'affichage ;
+- **Bibliothèque** : emplacement ou méthode de gestion des médias ;
+- **Audio** : paramètres techniques disponibles ;
+- **Traitement** : paramètres globaux autorisés ;
+- **Interface** : thème et préférences visuelles, si plusieurs thèmes sont ajoutés.
+
+Les paramètres propres à un profil doivent rester dans la configuration de ce profil ou de l'épisode, pas être mélangés aux réglages globaux.
+
+## 6. États et retours visuels
+
+L'application doit distinguer clairement :
+- vide : aucune donnée importée ;
+- prêt : les éléments requis sont disponibles ;
+- en cours : analyse ou rendu actif ;
+- réussi : opération terminée ;
+- avertissement : opération possible, mais point à examiner ;
+- bloquant : montage impossible sans correction ;
+- erreur : opération échouée.
+
+Chaque état associe couleur, texte et éventuellement icône. Ne jamais se baser uniquement sur une couleur.
+
+Les confirmations doivent être réservées aux opérations importantes. Les erreurs doivent expliquer ce qui a échoué, quel élément est concerné et quelle action est possible.
+
+## 7. Responsive et ergonomie
+
+Priorité de conception :
+1. ordinateur de bureau ;
+2. ordinateur portable ;
+3. tablette.
+
+Sur écran étroit :
+- la sidebar devient rétractable ;
+- les panneaux de bibliothèque et d'inspection peuvent se replier ;
+- les tableaux deviennent des listes compactes ;
+- la timeline conserve une zone de défilement horizontal.
+
+Le montage multipiste complet est optimisé pour un écran large. Sur téléphone, l'application peut permettre de consulter les épisodes et les statuts, mais l'édition détaillée de la timeline n'est pas une priorité de la première version.
+
+## 8. Accessibilité et qualité d'utilisation
+
+- Contraste suffisant entre textes et surfaces.
+- Focus clavier clairement visible.
+- Libellés associés à tous les champs.
+- Boutons avec noms explicites.
+- Icônes accompagnées d'un texte lorsque nécessaire.
+- Ne pas transmettre une erreur uniquement par la couleur.
+- Durées et positions temporelles affichées dans un format cohérent.
+- Espaces suffisants entre contrôles pour éviter les clics accidentels.
+- Messages d'erreur compréhensibles, sans jargon DSP inutile.
+
+## 9. Ordre de réalisation recommandé
+
+### Phase 1 — Squelette Web
+- structure générale ;
+- sidebar et barre supérieure ;
+- palette et composants de base ;
+- tableau de bord ;
+- liste des épisodes.
+
+### Phase 2 — Préparation d'un épisode
+- création guidée ;
+- import des médias ;
+- attribution des rôles ;
+- bibliothèque audio ;
+- écran de sélection du profil.
+
+### Phase 3 — Éditeur
+- timeline multipiste ;
+- aperçu audio ;
+- panneau d'inspection ;
+- validation des contraintes ;
+- affichage des états d'analyse et de génération.
+
+### Phase 4 — Finalisation
+- export ;
+- historique des opérations ;
+- paramètres ;
+- adaptation responsive et accessibilité.
 
 ---
 
-**Décision confirmée :** l'application destinée à l'utilisateur dispose d'une interface HTML/CSS/JavaScript. La CLI n'est pas le mode d'utilisation principal.
+## 10. Décisions encore ouvertes
 
-**Statut :** conception de l'interface en cours.
+1. L'application Web est-elle accessible uniquement sur la machine qui exécute Python, sur le réseau local, ou depuis Internet ?
+2. Quel mécanisme précis relie JavaScript au moteur Python ?
+3. Faut-il autoriser des modifications manuelles de la timeline après génération, ou uniquement la prévisualisation et la validation ?
+4. Quels formats d'import et d'export doivent être proposés ?
+5. Quelles opérations de gestion des médias sont autorisées : copie dans la bibliothèque, référence au fichier original, déplacement ou suppression ?
+
+**Décision confirmée :** l'application est une application Web utilisant HTML, CSS et JavaScript, avec un moteur audio Python séparé.
+
+**Statut :** proposition complète d'interface en attente de validation. Les détails ergonomiques et les fonctionnalités non confirmées ne sont pas encore des exigences définitives.
