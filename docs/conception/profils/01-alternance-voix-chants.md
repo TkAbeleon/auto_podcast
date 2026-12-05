@@ -56,7 +56,8 @@ Ce schéma décrit les éléments et leur ordre général ; le placement exact d
 
 - Les chants doivent être préservés dans leur intégralité : aucune coupe arbitraire de leur contenu pour faire rentrer l'émission dans la durée.
 - **Deux chants ne doivent jamais être audibles en même temps. Le chevauchement chant–chant est strictement interdit.**
-- En conséquence, un chant doit être terminé avant le début du chant suivant. Aucun crossfade qui superpose deux chants n'est autorisé dans ce profil.
+- Un chant doit donc être terminé avant que le chant suivant commence.
+- Aucun crossfade superposant deux chants n'est autorisé dans ce profil.
 - Cette interdiction ne concerne pas le chevauchement entre une voix et un chant.
 
 ## 5. Fonds dédiés
@@ -78,26 +79,30 @@ Le choix doit être fait sans réordonner les chants. Les chants doivent conserv
 
 ## 7. Chevauchements et continuité musicale
 
-### Chevauchements autorisés
-
-- Une voix peut commencer alors qu'un chant est déjà en cours.
-- Un chant peut commencer alors qu'une voix est déjà en cours.
-- Une voix et un chant peuvent donc être présents simultanément.
-
-### Chevauchements interdits
+### Règle confirmée : aucun chevauchement entre chants
 
 - Deux chants ne peuvent jamais se chevaucher, même brièvement.
 - Le chant 2 doit être terminé avant que le chant 3 commence.
 - L'ordre des chants doit être conservé.
+- Cette interdiction est absolue, y compris pour les transitions : pas de crossfade entre deux chants.
+
+### Chevauchement voix–chant
+
+Le chevauchement entre une voix et un chant est autorisé en général. Un chant peut être en cours lorsqu'une voix commence, et une voix peut être en cours lorsqu'un chant commence.
+
+### Ambiguïté à résoudre pour la voix 3 et le chant 2
+
+La précision donnée comporte deux indications incompatibles si « avant voix 3 » désigne le début de la voix 3 :
+
+- la voix 3 peut commencer pendant que le chant 2 est encore en cours ;
+- le chant 2 doit terminer avant la voix 3.
+
+Ces deux conditions ne peuvent pas être vraies simultanément sur une même timeline. Il faut préciser le repère visé par « avant voix 3 ». Aucune des deux interprétations n'est considérée comme validée pour le moment.
 
 ### Espaces entre les chants
 
 - Si un espace sans chant apparaît entre deux chants alors qu'une voix est toujours en cours, le fond dédié peut être ajouté dans cet espace.
 - L'ajout du fond dédié ne doit pas provoquer de chevauchement entre deux chants.
-
-### Exemple de principe
-
-La voix 3 peut commencer pendant que le chant 2 est encore en cours. Le chant 2 se termine ensuite ; le chant 3 ne peut commencer qu'après cette fin. La voix 3 peut continuer pendant cet intervalle et pendant le chant 3.
 
 ## 8. Contraintes de planification à respecter
 
@@ -106,7 +111,7 @@ Le moteur de timeline de ce profil devra au minimum représenter séparément :
 - les interventions vocales ;
 - les chants, avec leur ordre et leurs bornes temporelles ;
 - les fonds dédiés ;
-- les chevauchements autorisés entre voix et chants ;
+- les chevauchements voix–chant autorisés ;
 - l'interdiction absolue de chevauchement entre chants ;
 - les espaces éventuels entre deux chants.
 
@@ -116,10 +121,11 @@ Aucune règle de coupe, de déplacement ou de superposition non confirmée ne do
 
 ## 9. Points restant à confirmer
 
-1. La plage 1 h 25–1 h 35 représente-t-elle une plage acceptable, ou l'utilisateur choisira-t-il une durée cible exacte pour chaque épisode ?
-2. Les génériques protégés doivent-ils également être exclus de toute modification de gain par le mastering global de sortie ?
-3. Le niveau en décibels du fond dédié s'applique-t-il aussi aux chants lorsqu'ils servent de fond sous une voix, ou faut-il un réglage distinct ?
-4. Lorsqu'une voix commence pendant un chant, existe-t-il une règle de durée maximale pendant laquelle ce chant peut continuer sous cette voix ?
+1. Pour la voix 3 et le chant 2, « le chant 2 doit terminer avant voix 3 » signifie-t-il avant le **début** de la voix 3, avant sa **fin**, ou avant le **chant 3** ?
+2. La plage 1 h 25–1 h 35 représente-t-elle une plage acceptable, ou l'utilisateur choisira-t-il une durée cible exacte pour chaque épisode ?
+3. Les génériques protégés doivent-ils également être exclus de toute modification de gain par le mastering global de sortie ?
+4. Le niveau en décibels du fond dédié s'applique-t-il aussi aux chants lorsqu'ils servent de fond sous une voix, ou faut-il un réglage distinct ?
+5. Lorsqu'une voix commence pendant un chant, existe-t-il une règle de durée maximale pendant laquelle ce chant peut continuer sous cette voix ?
 
 ---
 
