@@ -35,6 +35,7 @@ Ou, avec la configuration par variables d'environnement :
 
     PYTHONPATH=src python -m autopodcast
 
+Interface Web (squelette) : http://127.0.0.1:8765/app/
 Documentation OpenAPI interactive : http://127.0.0.1:8765/api/v1/docs
 
 Adresse locale par défaut :
@@ -63,6 +64,7 @@ Les traitements longs (analyse, rendu) ne doivent pas s'exécuter dans une requ�
 | AUTO_PODCAST_HOST | 127.0.0.1 | Adresse d'écoute |
 | AUTO_PODCAST_PORT | 8765 | Port HTTP |
 | AUTO_PODCAST_LOG_LEVEL | INFO | Niveau de journalisation |
+| AUTO_PODCAST_FRONTEND_DIR | frontend/ à la racine | Dossier du frontend servi sous /app |
 
 ## Tests
 

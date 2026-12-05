@@ -40,7 +40,7 @@ Le projet utilise des traitements audio déterministes par **DSP**, sans intelli
     cd backend
     PYTHONPATH=src uvicorn autopodcast.api.app:get_app --factory --host 127.0.0.1 --port 8765
 
-Documentation OpenAPI : http://127.0.0.1:8765/api/v1/docs. Voir [backend/README.md](backend/README.md).
+Interface Web : http://127.0.0.1:8765/app/ — Documentation OpenAPI : http://127.0.0.1:8765/api/v1/docs. Voir [backend/README.md](backend/README.md).
 
 ## 4. Maquettes de l'interface
 
@@ -68,6 +68,8 @@ auto_podcast/
 ├── README.md
 ├── .gitignore
 ├── requirements.txt
+│
+├── frontend/                    # Squelette Web HTML/CSS/JS natifs (servi sous /app)
 │
 ├── backend/
 │   ├── README.md
