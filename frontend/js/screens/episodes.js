@@ -241,6 +241,7 @@ function buildStep2(step, state) {
     for (const slotNode of slots.children) {
       const role = slotNode.dataset.role;
       slotNode.hidden = sessionsProfile && !["voice_off", "opening_jingle", "ending_jingle"].includes(role);
+      if (!sessionsProfile && role === "voice_off") slotNode.querySelector(".slot-hint").textContent = "Un seul fichier : interventions séparées par un silence de 20 secondes minimum.";
       if (sessionsProfile && role === "voice_off") slotNode.querySelector(".slot-hint").textContent = "Un seul fichier : chaque silence continu d'au moins 7 s sépare deux podcasts.";
     }
     drawSlots();
