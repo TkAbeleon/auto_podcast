@@ -340,21 +340,18 @@ class MontageService:
         song_probes = tuple(probe_audio(path) for path in sources.songs)
 
         voice_levels: list[float] = []
-        if sources.voice_clean is not None and voice_durations:
-            clean_duration_ms = probe_audio(sources.voice_clean).duration_ms
-            cursor_ms = 0
-            for index, duration_ms in enumerate(voice_durations):
-                segment_end_ms = cursor_ms + duration_ms
-                if index == len(voice_durations) - 1:
-                    # Les bornes persistées sont arrondies en millisecondes ;
-                    # la dernière plage rejoint exactement la fin du WAV compacté.
-                    segment_end_ms = clean_duration_ms
-                if segment_end_ms <= cursor_ms:
+        voice_item = self._media.find_by_role(episode_id, MediaRole.VOICE_OFF)
+        stored_voice_bounds = self._read_stored_segments(episode_id)
+        if voice_item is not None and voice_durations and len(stored_voice_bounds) == len(voice_durations):
+            voice_source = self._media.source_path(voice_item)
+            for bounds in stored_voice_bounds:
+                voice_start_ms = int(bounds["start_ms"])
+                voice_end_ms = int(bounds["end_ms"])
+                if voice_end_ms <= voice_start_ms:
                     raise ApplicationError(
                         "voice_measurement_failed", "Une intervention vocale est vide après segmentation."
                     )
-                voice_levels.append(measure_rms_dbfs(sources.voice_clean, cursor_ms, segment_end_ms))
-                cursor_ms = segment_end_ms
+                voice_levels.append(measure_rms_dbfs(voice_source, voice_start_ms, voice_end_ms))
 
         inputs = PlanningInputs(
             voice_durations_ms=voice_durations,
