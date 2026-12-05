@@ -145,7 +145,9 @@ class MontageFlowApiTests(unittest.TestCase):
         self.assertEqual(cleaned.status_code, 200)
         self.assertIn("audio/wav", cleaned.headers["content-type"])
 
-    def test_too_short_dedicated_bed_blocks_render(self) -> None:
+    def test_short_dedicated_bed_is_duplicated_and_render_succeeds(self) -> None:
+        # Fond de 4 s pour des voix de 6, 8 et 5 s : il est répété (bord à bord) pour
+        # couvrir intégralement la première et la dernière voix, sans blocage.
         self.upload("voice_off", voice_three_segments())
         self.upload("opening_jingle", wav_bytes(4.0, 300))
         self.upload("ending_jingle", wav_bytes(4.0, 350))
@@ -157,9 +159,19 @@ class MontageFlowApiTests(unittest.TestCase):
             self.client.post(f"/api/v1/episodes/{self.episode}/montage").json()["id"]
         )
         self.assertEqual(task["status"], "succeeded", task)
-        self.assertFalse(task["result"]["rendered"])
-        blocked = [check for check in task["result"]["validation"] if check["state"] == "blocked"]
-        self.assertTrue(any(check["check_id"] == "bed_coverage" for check in blocked))
+        self.assertTrue(task["result"]["rendered"], task["result"])
+        states = {c["check_id"]: c["state"] for c in task["result"]["validation"]}
+        self.assertEqual(states["bed_coverage"], "pass")
+        self.assertEqual(states["bed_duplication"], "pass")
+        self.assertEqual(states["boundary_voice_bed"], "pass")
+
+        timeline = self.client.get(f"/api/v1/episodes/{self.episode}/timeline").json()
+        beds = [s for s in timeline["segments"] if s["kind"] == "bed"]
+        self.assertTrue(any("répétition" in s["label"] for s in beds))
+        self.assertTrue(all(s["duration_ms"] <= 4000 for s in beds))
+        ordered = sorted(beds, key=lambda s: s["start_ms"])
+        for previous, current in zip(ordered, ordered[1:]):
+            self.assertGreaterEqual(current["start_ms"], previous["end_ms"])
 
     def test_montage_requires_voice_off(self) -> None:
         response = self.client.post(f"/api/v1/episodes/{self.episode}/montage")
