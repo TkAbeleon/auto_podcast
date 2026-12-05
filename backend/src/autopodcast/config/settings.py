@@ -9,6 +9,10 @@ _DEFAULT_FRONTEND_DIR = Path(__file__).resolve().parents[4] / "frontend"
 _DEFAULT_DATA_DIR = Path(__file__).resolve().parents[4] / "data"
 _ALLOWED_LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
 
+# Limite d'upload par fichier : 5 Go (GiB). Les enregistrements radio longs
+# dépassent couramment 1 Gio ; la valeur reste surchargeable par environnement.
+DEFAULT_MAX_UPLOAD_BYTES = 5 * 1024 * 1024 * 1024
+
 
 @dataclass(frozen=True, slots=True)
 class Settings:
@@ -19,7 +23,7 @@ class Settings:
     log_level: str = "INFO"
     frontend_dir: Path = _DEFAULT_FRONTEND_DIR
     data_dir: Path = _DEFAULT_DATA_DIR
-    max_upload_bytes: int = 500 * 1024 * 1024
+    max_upload_bytes: int = DEFAULT_MAX_UPLOAD_BYTES
     # Valeur usuelle par convention (non calibrée sur les enregistrements du projet).
     default_silence_threshold_dbfs: float = -40.0
 
@@ -49,4 +53,21 @@ class Settings:
             allowed = ", ".join(sorted(_ALLOWED_LOG_LEVELS))
             raise ValueError(f"AUTO_PODCAST_LOG_LEVEL doit être parmi : {allowed}.")
 
-        return cls(host=host, port=port, log_level=log_level, frontend_dir=frontend_dir, data_dir=data_dir)
+        max_upload_bytes = DEFAULT_MAX_UPLOAD_BYTES
+        raw_max_upload = os.getenv("AUTO_PODCAST_MAX_UPLOAD_BYTES", "").strip()
+        if raw_max_upload:
+            try:
+                max_upload_bytes = int(raw_max_upload)
+            except ValueError as exc:
+                raise ValueError(
+                    "AUTO_PODCAST_MAX_UPLOAD_BYTES doit être un entier d'octets."
+                ) from exc
+            if max_upload_bytes <= 0:
+                raise ValueError(
+                    "AUTO_PODCAST_MAX_UPLOAD_BYTES doit être strictement positif."
+                )
+
+        return cls(
+            host=host, port=port, log_level=log_level, frontend_dir=frontend_dir,
+            data_dir=data_dir, max_upload_bytes=max_upload_bytes,
+        )

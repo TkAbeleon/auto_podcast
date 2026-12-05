@@ -69,7 +69,10 @@ class MediaImportTests(unittest.TestCase):
     def test_too_large_returns_413_and_leaves_no_file(self) -> None:
         response = self.upload("grand.wav", wav_bytes(4000))
         self.assertEqual(response.status_code, 413)
-        self.assertEqual(response.json()["error"]["code"], "file_too_large")
+        body = response.json()
+        self.assertEqual(body["error"]["code"], "file_too_large")
+        self.assertIn("taille maximale", body["error"]["message"])
+        self.assertIn("Ko", body["error"]["message"])  # limite formatée explicitement
         source = self.data / "episodes" / self.episode / "source"
         self.assertEqual(list(source.glob("*")) if source.exists() else [], [])
         self.assertEqual(self.client.get(f"/api/v1/episodes/{self.episode}/media").json(), [])

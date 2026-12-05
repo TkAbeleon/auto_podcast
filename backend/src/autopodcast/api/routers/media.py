@@ -6,6 +6,7 @@ from autopodcast.api.dependencies import MediaServiceDep
 from autopodcast.api.schemas import MediaOrderUpdate, MediaOut
 from autopodcast.application.errors import ApplicationError, PayloadTooLargeError
 from autopodcast.domain.media import MediaItem, MediaRole
+from autopodcast.infrastructure.storage.upload_policy import format_size_limit
 
 router = APIRouter(prefix="/episodes/{episode_id}/media", tags=["media"])
 
@@ -77,6 +78,8 @@ def delete_media(episode_id: str, media_id: str, service: MediaServiceDep) -> No
 def _check_content_length(request: Request, service: MediaServiceDep) -> None:
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > service.max_size_bytes + _MULTIPART_OVERHEAD:
+        limit = format_size_limit(service.max_size_bytes)
         raise PayloadTooLargeError(
-            "file_too_large", "Le fichier dépasse la taille maximale autorisée."
+            "file_too_large",
+            f"Le fichier dépasse la taille maximale autorisée ({limit} par média).",
         )

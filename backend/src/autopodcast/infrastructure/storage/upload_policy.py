@@ -1,7 +1,7 @@
-"""Politique de validation des futurs imports audio (indépendante de FastAPI).
+"""Politique de validation des imports audio (indépendante de FastAPI).
 
 Le type MIME annoncé par le navigateur n'est jamais une preuve : la validation
-du contenu réel (signature du fichier) reste à ajouter avec les routes d'import.
+portera toujours sur le contenu réel (signature du fichier).
 """
 
 from dataclasses import dataclass
@@ -12,11 +12,28 @@ from autopodcast.application.errors import ApplicationError, PayloadTooLargeErro
 
 _SAFE_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
 
+# 5 Go (GiB) par fichier : les enregistrements source longs dépassent 1 Gio.
+DEFAULT_MAX_UPLOAD_BYTES = 5 * 1024 * 1024 * 1024
+
+
+def format_size_limit(size_bytes: int) -> str:
+    """Formate une limite d'octets pour les messages utilisateur (ex. « 5,0 Go »)."""
+    gib = size_bytes / (1024 ** 3)
+    if gib >= 1:
+        return f"{gib:.1f}".replace(".", ",") + " Go"
+    mib = size_bytes / (1024 ** 2)
+    if mib >= 1:
+        return f"{mib:.0f} Mo"
+    kib = size_bytes / 1024
+    if kib >= 1:
+        return f"{kib:.0f} Ko"
+    return f"{size_bytes} o"
+
 
 @dataclass(frozen=True, slots=True)
 class UploadPolicy:
     allowed_extensions: frozenset[str] = frozenset({".wav", ".flac", ".mp3", ".ogg"})
-    max_size_bytes: int = 500 * 1024 * 1024
+    max_size_bytes: int = DEFAULT_MAX_UPLOAD_BYTES
 
     def sanitize_filename(self, raw_name: str) -> str:
         """Retourne un nom sûr (sans chemin) ou lève ApplicationError."""
@@ -35,7 +52,11 @@ class UploadPolicy:
         if size_bytes <= 0:
             raise ApplicationError("empty_file", "Le fichier est vide.")
         if size_bytes > self.max_size_bytes:
-            raise PayloadTooLargeError("file_too_large", "Le fichier dépasse la taille maximale autorisée.")
+            raise PayloadTooLargeError(
+                "file_too_large",
+                "Le fichier dépasse la taille maximale autorisée "
+                f"({format_size_limit(self.max_size_bytes)} par média).",
+            )
 
 
 def detect_audio_format(header: bytes) -> str | None:

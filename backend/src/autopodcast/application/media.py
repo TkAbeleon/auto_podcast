@@ -22,7 +22,11 @@ from autopodcast.application.errors import ApplicationError, ConflictError, NotF
 from autopodcast.domain.episode import EpisodeStatus
 from autopodcast.domain.media import MediaItem, MediaRole
 from autopodcast.infrastructure.storage.episode_artifacts import EpisodeArtifactStore
-from autopodcast.infrastructure.storage.upload_policy import UploadPolicy, detect_audio_format
+from autopodcast.infrastructure.storage.upload_policy import (
+    UploadPolicy,
+    detect_audio_format,
+    format_size_limit,
+)
 
 _CHUNK = 1024 * 1024
 
@@ -206,7 +210,9 @@ class MediaService:
             total += len(chunk)
             if total > self._policy.max_size_bytes:
                 raise PayloadTooLargeError(
-                    "file_too_large", "Le fichier dépasse la taille maximale autorisée."
+                    "file_too_large",
+                    "Le fichier dépasse la taille maximale autorisée "
+                    f"({format_size_limit(self._policy.max_size_bytes)} par média).",
                 )
             yield chunk
 
