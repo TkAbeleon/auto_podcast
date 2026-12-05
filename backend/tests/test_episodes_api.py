@@ -18,9 +18,12 @@ class EpisodesApiTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.client = TestClient(create_app(Settings(data_dir=Path(self.tmp.name))))
 
-    def test_profiles_lists_only_specified_profile(self) -> None:
+    def test_profiles_lists_both_supported_profiles(self) -> None:
         payload = self.client.get("/api/v1/profiles").json()
-        self.assertEqual([p["id"] for p in payload], [PROFILE])
+        self.assertEqual(
+            [p["id"] for p in payload],
+            ["alternance-voix-chants", "sessions-voix-off"],
+        )
 
     def test_create_then_get_and_list(self) -> None:
         created = self.client.post("/api/v1/episodes", json={"title": "  Émission   12 ", "profile_id": PROFILE})
