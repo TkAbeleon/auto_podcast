@@ -84,6 +84,46 @@ def probe_audio(path: str | Path) -> AudioProbe:
     )
 
 
+def measure_rms_dbfs(
+    path: str | Path, start_ms: int = 0, end_ms: int | None = None,
+) -> float:
+    """Mesure le RMS d'une plage source sans charger le fichier entier en mémoire."""
+    source = Path(path)
+    if not source.is_file():
+        raise FileNotFoundError(f"Fichier audio introuvable : {source}")
+    if isinstance(start_ms, bool) or not isinstance(start_ms, int) or start_ms < 0:
+        raise ValueError("start_ms doit être un entier positif ou nul.")
+    if end_ms is not None and (
+        isinstance(end_ms, bool) or not isinstance(end_ms, int) or end_ms <= start_ms
+    ):
+        raise ValueError("end_ms doit être strictement supérieur à start_ms.")
+
+    sum_squares = 0.0
+    total_samples = 0
+    with sf.SoundFile(str(source), mode="r") as audio:
+        rate = int(audio.samplerate)
+        first = int(round(start_ms * rate / 1000.0))
+        last = int(audio.frames) if end_ms is None else int(round(end_ms * rate / 1000.0))
+        if first >= int(audio.frames) or last > int(audio.frames) or last <= first:
+            raise ValueError("La plage RMS demandée dépasse les limites du fichier audio.")
+        audio.seek(first)
+        remaining = last - first
+        while remaining > 0:
+            block = audio.read(
+                frames=min(_PROBE_BLOCK_FRAMES, remaining),
+                dtype="float64",
+                always_2d=True,
+            )
+            if block.shape[0] == 0:
+                break
+            sum_squares += float(np.sum(block * block))
+            total_samples += int(block.size)
+            remaining -= block.shape[0]
+    if total_samples == 0:
+        raise ValueError("La plage audio à mesurer est vide.")
+    return _to_dbfs(math.sqrt(sum_squares / total_samples))
+
+
 def resample_file_by_blocks(
     source_path: str | Path,
     output_path: str | Path,
