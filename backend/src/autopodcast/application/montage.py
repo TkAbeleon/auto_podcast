@@ -38,7 +38,7 @@ from autopodcast.domain.profiles import SESSIONS_VOIX_OFF
 from autopodcast.domain.planning import PlanningInputs, plan_alternance_timeline
 from autopodcast.domain.timeline import CheckState, SegmentKind, TimelinePlan, TimelineSegment, ValidationCheck
 from autopodcast.domain.voice_off import MINIMUM_VOICE_GAP_MS
-from autopodcast.infrastructure.audio.audio_analysis import ensure_at_sample_rate, probe_audio
+from autopodcast.infrastructure.audio.audio_analysis import ensure_at_sample_rate, measure_rms_dbfs, probe_audio
 from autopodcast.infrastructure.audio.mixer import RenderSources, TimelineRenderer
 from autopodcast.infrastructure.audio.voice_off_segmenter import (
     SilenceMarkerSettings,
@@ -337,12 +337,33 @@ class MontageService:
             return probe_audio(path).duration_ms
 
         voice_durations = self._voice_durations(episode_id, sources.voice_clean)
+        song_probes = tuple(probe_audio(path) for path in sources.songs)
+
+        voice_levels: list[float] = []
+        if sources.voice_clean is not None and voice_durations:
+            clean_duration_ms = probe_audio(sources.voice_clean).duration_ms
+            cursor_ms = 0
+            for index, duration_ms in enumerate(voice_durations):
+                segment_end_ms = cursor_ms + duration_ms
+                if index == len(voice_durations) - 1:
+                    # Les bornes persistées sont arrondies en millisecondes ;
+                    # la dernière plage rejoint exactement la fin du WAV compacté.
+                    segment_end_ms = clean_duration_ms
+                if segment_end_ms <= cursor_ms:
+                    raise ApplicationError(
+                        "voice_measurement_failed", "Une intervention vocale est vide après segmentation."
+                    )
+                voice_levels.append(measure_rms_dbfs(sources.voice_clean, cursor_ms, segment_end_ms))
+                cursor_ms = segment_end_ms
+
         inputs = PlanningInputs(
             voice_durations_ms=voice_durations,
-            song_durations_ms=tuple(duration_ms(path) or 0 for path in sources.songs),
+            song_durations_ms=tuple(item.duration_ms for item in song_probes),
             jingle_in_ms=duration_ms(sources.jingle_in),
             jingle_out_ms=duration_ms(sources.jingle_out),
             bed_ms=duration_ms(sources.bed),
+            voice_rms_dbfs=tuple(voice_levels),
+            song_rms_dbfs=tuple(item.rms_dbfs for item in song_probes),
         )
         plan = plan_alternance_timeline(inputs, settings)
 
