@@ -4,7 +4,7 @@ Backend Python modulaire de l'application Auto Podcast.
 
 ## État actuel
 
-- Serveur HTTP minimal basé sur la bibliothèque standard.
+- API HTTP basée sur FastAPI, servie par Uvicorn (fabrique `api/app.py`, routeurs `APIRouter`).
 - API versionnée sous /api/v1.
 - Configuration par variables d'environnement.
 - Journalisation centralisée.
@@ -17,15 +17,25 @@ Le serveur ne contient pas les règles de montage. Celles-ci résident dans les 
 ## Contraintes techniques
 
 - Python 3.11 ou supérieur.
-- Aucune dépendance Python tierce ajoutée en dehors de requirements.txt.
+- Aucune dépendance Python tierce ajoutée en dehors de requirements.txt (fastapi, uvicorn, pydantic, python-multipart ; httpx pour les tests).
 - Le service de segmentation utilise soundfile et numpy, déjà présents dans requirements.txt.
 - Aucun traitement IA/ML.
 
 ## Démarrer le backend
 
-Depuis le dossier backend :
+Installer les dépendances depuis la racine du dépôt :
+
+    pip install -r requirements.txt
+
+Puis, depuis le dossier backend :
+
+    PYTHONPATH=src uvicorn autopodcast.api.app:get_app --factory --host 127.0.0.1 --port 8765
+
+Ou, avec la configuration par variables d'environnement :
 
     PYTHONPATH=src python -m autopodcast
+
+Documentation OpenAPI interactive : http://127.0.0.1:8765/api/v1/docs
 
 Adresse locale par défaut :
 
@@ -34,6 +44,17 @@ Adresse locale par défaut :
 Tester l'API :
 
     curl http://127.0.0.1:8765/api/v1/health
+
+## Architecture de l'API
+
+- api/app.py : fabrique `create_app` (configuration, routeurs, erreurs).
+- api/routers/ : un `APIRouter` par fonctionnalité (`meta`, `health`), préfixe `/api/v1`.
+- api/schemas.py : schémas Pydantic (le domaine n'en dépend pas).
+- api/errors.py : erreurs au format `{"error": {"code", "message"}}` (404, 405, 422, 400 métier, 500 sans fuite de détails).
+- api/dependencies.py : dépendances centralisées.
+- infrastructure/storage/upload_policy.py : validation des noms, extensions et tailles pour les futurs imports `UploadFile` (sans route pour l'instant).
+
+Les traitements longs (analyse, rendu) ne doivent pas s'exécuter dans une requête bloquante : un système de tâches (id, état, progression, résultat, erreur) sera conçu plus tard, sans queue externe.
 
 ## Configuration
 
@@ -83,4 +104,5 @@ Le fichier de sortie est un WAV float32. Le fichier source est préservé. Les s
 - Le seuil dBFS doit être validé sur les enregistrements du projet.
 - Les formats lisibles dépendent des formats pris en charge par libsndfile/SoundFile.
 - L'API HTTP n'expose pas encore l'import ni la segmentation de fichiers.
+- La validation du contenu réel des fichiers importés (au-delà de l'extension) reste à implémenter avec les routes d'import.
 - Les épisodes, la bibliothèque, la planification temporelle et le moteur DSP complet restent à développer.

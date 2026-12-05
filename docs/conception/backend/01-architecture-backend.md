@@ -21,7 +21,7 @@ L'interface Web peut être spécifiée et conçue complètement avant l'impléme
 Le dossier `backend/` fournit :
 - une configuration indépendante ;
 - un point d'entrée exécutable ;
-- un serveur HTTP local basé sur la bibliothèque standard ;
+- une API FastAPI servie par Uvicorn, écoutant sur 127.0.0.1 ;
 - un routeur indépendant du serveur ;
 - un format de réponse API commun ;
 - les premières routes `GET /api/v1` et `GET /api/v1/health` ;
@@ -35,7 +35,7 @@ Cette brique vérifie que le processus backend démarre et que le navigateur peu
 ```text
 backend/
 ├── src/autopodcast/
-│   ├── api/              # Transport HTTP, routeur, réponses, routes
+│   ├── api/              # FastAPI : fabrique, routeurs, schémas Pydantic, erreurs
 │   ├── application/      # Cas d'utilisation et orchestration métier
 │   ├── config/           # Configuration et variables d'environnement
 │   ├── domain/           # Entités, valeurs et règles métier
@@ -128,4 +128,4 @@ Chaque domaine devra avoir ses propres modèles, services, interfaces et tests. 
 - exécution et suivi des analyses/rendus longs ;
 - politique de sauvegarde, reprise et annulation des tâches.
 
-**Limite de cette livraison :** le serveur HTTP standard est un socle minimal pour démarrer. Il pourra être remplacé si les besoins de déploiement l'exigent, sans déplacer les règles métier hors des couches `application` et `domain`.
+**Migration FastAPI :** FastAPI/Uvicorn est le framework HTTP officiel (décision validée). Les règles métier restent dans les couches `application` et `domain`, indépendantes de FastAPI.

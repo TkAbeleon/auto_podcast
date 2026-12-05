@@ -34,6 +34,14 @@ Le projet utilise des traitements audio déterministes par **DSP**, sans intelli
 - [Règle commune de voix off](docs/conception/regles-communes/01-voix-off.md) — enregistrement unique et silences-marqueurs de 20 secondes.
 - [Profil 01 — Alternance voix / chants](docs/conception/profils/01-alternance-voix-chants.md) — contraintes propres au premier format étudié.
 
+## Démarrer le backend
+
+    pip install -r requirements.txt
+    cd backend
+    PYTHONPATH=src uvicorn autopodcast.api.app:get_app --factory --host 127.0.0.1 --port 8765
+
+Documentation OpenAPI : http://127.0.0.1:8765/api/v1/docs. Voir [backend/README.md](backend/README.md).
+
 ## 4. Maquettes de l'interface
 
 Les maquettes sont conservées dans `docs/conception/interface/Maquette/`. Elles servent de **référence visuelle et ergonomique**, pas de frontend déjà fonctionnel ni de contrat API.
@@ -64,7 +72,7 @@ auto_podcast/
 ├── backend/
 │   ├── README.md
 │   ├── src/autopodcast/
-│   │   ├── api/                 # HTTP, routeur et réponses JSON
+│   │   ├── api/                 # FastAPI : app, routeurs, schémas, erreurs
 │   │   ├── application/         # Cas d'utilisation
 │   │   ├── config/              # Configuration
 │   │   ├── domain/              # Entités et règles métier
