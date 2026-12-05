@@ -261,6 +261,35 @@ class MontageFlowApiTests(unittest.TestCase):
         self.assertIn("progress", listing[0])
         self.assertIn("message", listing[0])
 
+    def test_ducking_uses_measured_voice_and_song_source_levels(self) -> None:
+        low_voice = (0.1 * np.sin(2 * np.pi * 220 * np.arange(RATE * 60) / RATE)).astype("float32")
+        next_voice = (0.4 * np.sin(2 * np.pi * 330 * np.arange(RATE * 60) / RATE)).astype("float32")
+        silence = np.zeros(int(21 * RATE), dtype="float32")
+        source = io.BytesIO()
+        sf.write(
+            source, np.concatenate([low_voice, silence, next_voice]),
+            RATE, format="WAV", subtype="PCM_16",
+        )
+        self.upload("voice_off", source.getvalue())
+        self.upload("opening_jingle", wav_bytes(3.0, 300))
+        self.upload("ending_jingle", wav_bytes(3.0, 350))
+        self.upload("song", wav_bytes(50.0, 440))
+        self.upload("dedicated_bed", wav_bytes(4.0, 220))
+
+        task = self.wait_task(
+            self.client.post(f"/api/v1/episodes/{self.episode}/montage").json()["id"]
+        )
+        self.assertEqual(task["status"], "succeeded", task)
+        self.assertTrue(task["result"]["rendered"], task["result"])
+
+        timeline = self.client.get(f"/api/v1/episodes/{self.episode}/timeline").json()
+        song = next(item for item in timeline["segments"] if item["kind"] == "song")
+        self.assertEqual(len(song["duck_gain_intervals_db"]), 1)
+        # Song amplitude is four times the first voice amplitude (≈12 dB).
+        # With a 10 dB target margin, the planner therefore applies ≈−22 dB.
+        adaptive_gain = song["duck_gain_intervals_db"][0][2]
+        self.assertAlmostEqual(adaptive_gain, -22.0, delta=0.5)
+
     def test_sessions_profile_creates_one_numbered_podcast_per_seven_second_marker(self) -> None:
         self.episode = self.client.post(
             "/api/v1/episodes", json={"title": "Sessions", "profile_id": "sessions-voix-off"}
