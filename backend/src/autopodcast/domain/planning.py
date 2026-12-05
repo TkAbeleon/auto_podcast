@@ -356,6 +356,7 @@ def _adaptive_background_gain_db(
     voice_rms_dbfs: float | None,
     fallback_attenuation_db: float,
     margin_db: float,
+    minimum_attenuation_db: float = -1.0,
 ) -> float:
     """Calcule le gain pour viser une voix plus forte que le fond de margin_db."""
     if (
@@ -365,10 +366,10 @@ def _adaptive_background_gain_db(
         or not math.isfinite(voice_rms_dbfs)
     ):
         return fallback_attenuation_db
-    # RMS après gain = RMS du fond + gain. On limite le gain à [−60, 0] dB :
-    # le moteur n'amplifie jamais le chant pour atteindre la marge cible.
+    # RMS après gain = RMS du fond + gain. Le chant n'est jamais amplifié ;
+    # une atténuation minimale stricte est conservée même si le fond est déjà faible.
     required_gain_db = voice_rms_dbfs - margin_db - background_rms_dbfs
-    return max(-60.0, min(0.0, required_gain_db))
+    return max(-60.0, min(minimum_attenuation_db, required_gain_db))
 
 
 def _song_duck_gain_intervals_db(
@@ -405,6 +406,7 @@ def _song_duck_gain_intervals_db(
             voice_level,
             settings.song_duck_attenuation_db,
             settings.voice_background_margin_db,
+            settings.song_duck_min_attenuation_db,
         )
         intervals.append((overlap_start, overlap_end, gain_db))
     return tuple(intervals)
