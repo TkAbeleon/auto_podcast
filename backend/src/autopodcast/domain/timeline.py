@@ -52,6 +52,7 @@ class TimelineSegment:
     gain_db: float = 0.0
     duck_gain_db: float | None = None
     duck_intervals_ms: tuple[tuple[int, int], ...] = ()
+    duck_gain_intervals_db: tuple[tuple[int, int, float], ...] = ()
     protected: bool = False
 
     def __post_init__(self) -> None:
@@ -75,6 +76,7 @@ class TimelineSegment:
             "gain_db": self.gain_db,
             "duck_gain_db": self.duck_gain_db,
             "duck_intervals_ms": [list(interval) for interval in self.duck_intervals_ms],
+            "duck_gain_intervals_db": [list(interval) for interval in self.duck_gain_intervals_db],
             "protected": self.protected,
         }
 
@@ -91,6 +93,7 @@ class TimelineSegment:
             gain_db=float(data.get("gain_db", 0.0)),
             duck_gain_db=data.get("duck_gain_db"),
             duck_intervals_ms=tuple(tuple(interval) for interval in data.get("duck_intervals_ms", [])),
+            duck_gain_intervals_db=tuple(tuple(interval) for interval in data.get("duck_gain_intervals_db", [])),
             protected=bool(data.get("protected", False)),
         )
 
