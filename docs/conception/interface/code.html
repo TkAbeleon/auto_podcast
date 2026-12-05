@@ -1,0 +1,896 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Éditeur de montage — Auto Podcast</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'lavender-mist': '#F4EFFA',
+        'dark-amethyst': '#2F184B',
+        'indigo-velvet': '#532B88',
+        'lavender-purple': '#9B72CF',
+        'wisteria': '#C8B1E4',
+        'surface': '#FFFFFF',
+        'on-surface': '#2F184B',
+        'surface-subtle': '#FBF9FD',
+        'on-surface-subtle': '#2F184B',
+        'surface-container': '#F4EFFA',
+        'on-surface-container': '#2F184B',
+        'border-soft': '#E7DEEF',
+        'text-muted': '#655A72',
+        'primary': '#532B88',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#411676',
+        'on-primary-hover': '#FFFFFF',
+        'secondary-container': '#C8B1E4',
+        'on-secondary-container': '#2F184B',
+        'sidebar': '#2F184B',
+        'on-sidebar': '#F4EFFA',
+        'sidebar-active': '#532B88',
+        'on-sidebar-active': '#FFFFFF',
+        'sidebar-border': '#3C2558',
+        'sidebar-muted': '#D8BBF9',
+        'success': '#006D3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#C3FFD0',
+        'on-success-container': '#00210D',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#331200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'section': '48px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .timeline-grid-bg {
+      background-image: linear-gradient(to right, #E7DEEF 1px, transparent 1px);
+      background-size: 120px 100%;
+    }
+    .fond-pattern {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 6px,
+        rgba(155, 114, 207, 0.14) 6px,
+        rgba(155, 114, 207, 0.14) 12px
+      );
+    }
+  </style>
+</head>
+<body class="bg-lavender-mist text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Sidebar gauche fixe -->
+    <aside class="w-full lg:w-[248px] lg:min-h-[1024px] bg-sidebar text-on-sidebar border-b lg:border-b-0 lg:border-r border-sidebar-border flex flex-col justify-between shrink-0" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div class="flex flex-col">
+        <!-- Logo Auto Podcast -->
+        <div class="px-xl py-lg border-b border-sidebar-border flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <div class="w-[36px] h-[36px] rounded bg-sidebar-active flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" class="text-on-sidebar-active">
+                <line x1="4" y1="10" x2="4" y2="14"></line>
+                <line x1="8" y1="6" x2="8" y2="18"></line>
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+                <line x1="16" y1="7" x2="16" y2="17"></line>
+                <line x1="20" y1="10" x2="20" y2="14"></line>
+              </svg>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-on-sidebar leading-tight">Auto Podcast</span>
+              <span class="font-label text-label-sm text-sidebar-muted">Your audio studio</span>
+            </div>
+          </div>
+          <button type="button" id="mobile-nav-toggle" class="lg:hidden inline-flex items-center justify-center w-[36px] h-[36px] rounded border border-sidebar-border text-on-sidebar" aria-label="Afficher la navigation">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+
+        <!-- Navigation principale -->
+        <nav id="sidebar-nav" aria-label="Navigation principale" class="hidden lg:flex flex-col gap-xs p-md">
+          <a href="#tableau-de-bord" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">dashboard</span>
+            <span class="font-label text-label-md">Tableau de bord</span>
+          </a>
+          <a href="#episodes" aria-current="page" class="flex items-center gap-md px-md py-sm rounded bg-sidebar-active text-on-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">podcasts</span>
+            <span class="font-label text-label-md">Épisodes</span>
+          </a>
+          <a href="#bibliotheque" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">library_music</span>
+            <span class="font-label text-label-md">Bibliothèque audio</span>
+          </a>
+          <a href="#profils" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">tune</span>
+            <span class="font-label text-label-md">Profils de podcast</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Pied de sidebar : Paramètres & Moteur -->
+      <div class="hidden lg:flex flex-col gap-sm p-md border-t border-sidebar-border">
+        <a href="#parametres" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">settings</span>
+          <span class="font-label text-label-md">Paramètres</span>
+        </a>
+        <div class="px-md py-sm rounded bg-sidebar-border flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-sm">
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Moteur connecté" class="inline-block w-[8px] h-[8px] rounded-full bg-success shrink-0"></span>
+            <span class="font-label text-label-sm text-on-sidebar">Moteur connecté</span>
+          </div>
+          <span class="font-mono text-mono-sm text-sidebar-muted">v1.4</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Zone principale -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+      <!-- A. Barre supérieure : contexte de l'épisode et action principale -->
+      <header class="bg-surface border-b border-border-soft px-xl py-md flex flex-wrap items-center justify-between gap-lg">
+        <div class="flex flex-col gap-xs min-w-0">
+          <div class="flex flex-wrap items-center gap-sm">
+            <span class="font-label text-label-sm text-text-muted">Épisodes</span>
+            <span class="font-label text-label-sm text-text-muted" aria-hidden="true">/</span>
+            <span class="font-label text-label-sm text-primary">Éditeur de montage</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-md">
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+              Épisode 42 — Les voix du soir
+            </h1>
+            <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-lavender-mist border border-border-soft font-label text-label-sm text-on-surface">
+              <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">graphic_eq</span>
+              <span>Alternance voix / chants</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-xl">
+          <!-- Durées cible et actuelle -->
+          <div class="flex items-center gap-lg border-r border-border-soft pr-lg">
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-text-muted">Durée cible</span>
+              <span class="font-mono text-mono-md text-on-surface tabular-nums">01:25:00 – 01:35:00</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-text-muted">Durée actuelle</span>
+              <span class="font-mono text-mono-md text-primary tabular-nums">01:29:42</span>
+            </div>
+          </div>
+
+          <!-- État de sauvegarde & action -->
+          <div class="flex items-center gap-md">
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="label-sm">Enregistré</span>
+            </span>
+
+            <button id="generate-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-sm h-10 px-lg bg-primary text-on-primary rounded font-label text-label-lg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender-purple focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_fix_high</span>
+              <span data-design-text-token="label-lg">Générer le montage</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- B. Barre de lecture -->
+      <section aria-label="Contrôles de lecture" class="bg-surface-subtle border-b border-border-soft px-xl py-sm flex flex-wrap items-center justify-between gap-lg">
+        <div class="flex items-center gap-md">
+          <button id="rewind-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Revenir au début" class="inline-flex items-center justify-center w-10 h-10 bg-surface text-on-surface border border-border-soft rounded hover:bg-lavender-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender-purple transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">skip_previous</span>
+          </button>
+
+          <button id="play-pause-btn" type="button" aria-label="Lire l&#39;épisode" class="inline-flex items-center justify-center w-10 h-10 bg-primary text-on-primary rounded-full hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender-purple transition-colors duration-state-change ease-state-change">
+            <span id="play-pause-icon" class="material-symbols-outlined text-[22px]" aria-hidden="true">play_arrow</span>
+          </button>
+
+          <div class="flex items-baseline gap-xs pl-sm">
+            <span id="current-timecode" class="font-mono text-mono-lg text-on-surface tabular-nums">00:24:18</span>
+            <span class="font-mono text-mono-md text-text-muted tabular-nums">/ 01:29:42</span>
+          </div>
+        </div>
+
+        <!-- Niveau de sortie et Zoom -->
+        <div class="flex flex-wrap items-center gap-xl">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[18px] text-text-muted" aria-hidden="true">volume_up</span>
+            <span class="font-label text-label-sm text-text-muted">Sortie :</span>
+            <div class="w-24 h-2 rounded-full bg-border-soft overflow-hidden" aria-hidden="true">
+              <div class="w-3/4 h-full bg-indigo-velvet rounded-full"></div>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface tabular-nums">-14 LUFS</span>
+          </div>
+
+          <div class="flex items-center gap-xs bg-surface border border-border-soft rounded p-xs">
+            <button type="button" id="zoom-out-btn" aria-label="Dézoomer la timeline" class="inline-flex items-center justify-center w-[28px] h-[28px] rounded text-on-surface hover:bg-lavender-mist">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">zoom_out</span>
+            </button>
+            <span id="zoom-label" class="font-mono text-mono-sm text-on-surface px-sm tabular-nums">100%</span>
+            <button type="button" id="zoom-in-btn" aria-label="Zoomer la timeline" class="inline-flex items-center justify-center w-[28px] h-[28px] rounded text-on-surface hover:bg-lavender-mist">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">zoom_in</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contenu principal de l'éditeur : Timeline + Validation à gauche, Inspecteur à droite -->
+      <main class="flex-1 p-lg grid grid-cols-1 xl:grid-cols-[1fr_348px] gap-lg items-start">
+
+        <!-- Colonne gauche : Timeline multipiste + Zone de validation -->
+        <div class="flex flex-col gap-lg min-w-0">
+
+          <!-- C. Timeline multipiste -->
+          <section aria-label="Timeline multipiste" class="bg-surface border border-border-soft rounded-md overflow-hidden flex flex-col">
+            <!-- Légende visuelle explicite (icône + libellé, jamais couleur seule) -->
+            <div class="px-lg py-md border-b border-border-soft bg-surface-subtle flex flex-wrap items-center justify-between gap-md">
+              <div class="flex items-center gap-sm">
+                <h2 class="font-headline text-title-md text-on-surface">Timeline multipiste</h2>
+                <span class="font-label text-label-sm text-text-muted">· Placement automatique calculé</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-lg">
+                <div class="flex items-center gap-xs">
+                  <span class="w-[12px] h-[12px] rounded-sm bg-dark-amethyst inline-block"></span>
+                  <span class="font-label text-label-sm text-text-muted">Protégé</span>
+                </div>
+                <div class="flex items-center gap-xs">
+                  <span class="w-[12px] h-[12px] rounded-sm bg-indigo-velvet inline-block"></span>
+                  <span class="font-label text-label-sm text-text-muted">Voix</span>
+                </div>
+                <div class="flex items-center gap-xs">
+                  <span class="w-[12px] h-[12px] rounded-sm bg-wisteria border border-lavender-purple inline-block"></span>
+                  <span class="font-label text-label-sm text-text-muted">Chant (seul ≥ 30 s / ducking)</span>
+                </div>
+                <div class="flex items-center gap-xs">
+                  <span class="w-[12px] h-[12px] rounded-sm bg-lavender-mist border border-lavender-purple fond-pattern inline-block"></span>
+                  <span class="font-label text-label-sm text-text-muted">Fond dédié (relais)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Zone scrollable de la timeline -->
+            <div class="overflow-x-auto">
+              <div id="timeline-canvas" class="min-w-[800px] relative select-none">
+
+                <!-- Règle temporelle -->
+                <div class="flex border-b border-border-soft bg-surface-subtle">
+                  <div class="w-[144px] shrink-0 px-md py-sm border-r border-border-soft flex items-center">
+                    <span class="font-label text-label-sm text-text-muted">Pistes audio</span>
+                  </div>
+                  <div class="flex-1 grid grid-cols-6 py-sm px-md font-mono text-mono-sm text-text-muted tabular-nums">
+                    <span>00:00:00</span>
+                    <span>00:12:00</span>
+                    <span>00:24:00</span>
+                    <span>00:36:00</span>
+                    <span>00:54:00</span>
+                    <span>01:20:00</span>
+                  </div>
+                </div>
+
+                <!-- Tête de lecture verticale à 00:24:18 -->
+                <div class="pointer-events-none absolute top-0 bottom-0 left-[388px] z-20 flex flex-col items-center">
+                  <div class="w-2 h-2 bg-primary rounded-sm mt-xs"></div>
+                  <div class="w-0.5 flex-1 bg-primary"></div>
+                </div>
+
+                <!-- Piste 1 : GÉNÉRIQUES (Protégés) -->
+                <div class="flex border-b border-border-soft min-h-[76px]">
+                  <div class="w-[144px] shrink-0 px-md py-md border-r border-border-soft bg-surface-subtle flex flex-col justify-center gap-xs">
+                    <div class="flex items-center gap-xs">
+                      <span class="material-symbols-outlined text-[16px] text-dark-amethyst" aria-hidden="true">lock</span>
+                      <span class="font-label text-label-md text-on-surface">GÉNÉRIQUES</span>
+                    </div>
+                    <span class="font-label text-label-sm text-text-muted">Protégés</span>
+                  </div>
+                  <div class="flex-1 relative timeline-grid-bg p-sm flex items-center">
+                    <!-- Générique d'ouverture -->
+                    <button type="button" data-block-id="gen-open" class="timeline-block absolute left-[8px] w-[64px] h-[52px] rounded-sm bg-dark-amethyst text-on-sidebar px-sm py-xs flex flex-col justify-between text-left hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender-purple">
+                      <div class="flex items-center justify-between gap-xs w-full">
+                        <span class="font-label text-label-sm truncate">Ouv.</span>
+                        <span class="material-symbols-outlined text-[13px] shrink-0" aria-hidden="true">lock</span>
+                      </div>
+                      <span class="font-mono text-mono-sm text-sidebar-muted tabular-nums">01:45</span>
+                    </button>
+
+                    <!-- Générique de fin -->
+                    <button type="button" data-block-id="gen-end" class="timeline-block absolute right-[12px] w-[64px] h-[52px] rounded-sm bg-dark-amethyst text-on-sidebar px-sm py-xs flex flex-col justify-between text-left hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender-purple">
+                      <div class="flex items-center justify-between gap-xs w-full">
+                        <span class="font-label text-label-sm truncate">Fin</span>
+                        <span class="material-symbols-outlined text-[13px] shrink-0" aria-hidden="true">lock</span>
+                      </div>
+                      <span class="font-mono text-mono-sm text-sidebar-muted tabular-nums">01:30</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Piste 2 : VOIX -->
+                <div class="flex border-b border-border-soft min-h-[84px]">
+                  <div class="w-[144px] shrink-0 px-md py-md border-r border-border-soft bg-surface-subtle flex flex-col justify-center gap-xs">
+                    <div class="flex items-center gap-xs">
+                      <span class="material-symbols-outlined text-[16px] text-indigo-velvet" aria-hidden="true">mic</span>
+                      <span class="font-label text-label-md text-on-surface">VOIX</span>
+                    </div>
+                    <span class="font-label text-label-sm text-text-muted">Ordre éditorial</span>
+                  </div>
+                  <div class="flex-1 relative timeline-grid-bg p-sm flex items-center">
+                    <!-- Voix 1 -->
+                    <button type="button" data-block-id="voix-1" class="timeline-block absolute left-[72px] w-[96px] h-[56px] rounded-sm bg-indigo-velvet text-on-primary px-sm py-xs flex flex-col justify-between text-left hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender-purple">
+                      <div class="flex items-center justify-between w-full">
+                        <span class="font-label text-label-sm">Voix 1</span>
+                        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">mic</span>
+                      </div>
+                      <span class="font-mono text-mono-sm opacity-90 tabular-nums">08:20</span>
+                    </button>
+
+                    <!-- Voix 2 -->
+                    <button type="button" data-block-id="voix-2" class="timeline-block absolute left-[208px] w-[116px] h-[56px] rounded-sm bg-indigo-velvet text-on-primary px-sm py-xs flex flex-col justify-between text-left hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender-purple">
+                      <div class="flex items-center justify-between w-full">
+                        <span class="font-label text-label-sm">Voix 2</span>
+                        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">mic</span>
+                      </div>
+                      <span class="font-mono text-mono-sm opacity-90 tabular-nums">12:10</span>
+                    </button>
+
+                    <!-- Voix 3 (commence après 42s de chant seul de Chant 2) -->
+                    <button type="button" data-block-id="voix-3" class="timeline-block absolute left-[384px] w-[124px] h-[56px] rounded-sm bg-indigo-velvet text-on-primary px-sm py-xs flex flex-col justify-between text-left hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender-purple">
+                      <div class="flex items-center justify-between w-full">
+                        <span class="font-label text-label-sm">Voix 3</span>
+                        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">mic</span>
+                      </div>
+                      <span class="font-mono text-mono-sm opacity-90 tabular-nums">14:05</span>
+                    </button>
+
+                    <!-- Voix 4 (Dernière) -->
+                    <button type="button" data-block-id="voix-4" class="timeline-block absolute right-[76px] w-[96px] h-[56px] rounded-sm bg-indigo-velvet text-on-primary px-sm py-xs flex flex-col justify-between text-left hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender-purple">
+                      <div class="flex items-center justify-between w-full">
+                        <span class="font-label text-label-sm">Voix 4</span>
+                        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">mic</span>
+                      </div>
+                      <span class="font-mono text-mono-sm opacity-90 tabular-nums">09:15</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Piste 3 : CHANTS -->
+                <div class="flex border-b border-border-soft min-h-[96px]">
+                  <div class="w-[144px] shrink-0 px-md py-md border-r border-border-soft bg-surface-subtle flex flex-col justify-center gap-xs">
+                    <div class="flex items-center gap-xs">
+                      <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">music_note</span>
+                      <span class="font-label text-label-md text-on-surface">CHANTS</span>
+                    </div>
+                    <span class="font-label text-label-sm text-text-muted">Sans chevauchement</span>
+                  </div>
+                  <div class="flex-1 relative timeline-grid-bg p-sm flex items-center">
+                    <!-- Chant 1 -->
+                    <button type="button" data-block-id="chant-1" class="timeline-block absolute left-[144px] w-[96px] h-[64px] rounded-sm bg-wisteria border border-lavender-purple text-dark-amethyst px-sm py-xs flex flex-col justify-between text-left hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-velvet">
+                      <div class="flex items-center justify-between w-full">
+                        <span class="font-label text-label-sm">Chant 1</span>
+                        <span class="font-mono text-mono-sm tabular-nums">03:50</span>
+                      </div>
+                      <span class="font-label text-label-sm text-primary">Seul 38 s</span>
+                    </button>
+
+                    <!-- Chant 2 (Sélectionné par défaut — montre ducking + 42s seul + ducking sous Voix 3) -->
+                    <button type="button" data-block-id="chant-2" class="timeline-block absolute left-[292px] w-[132px] h-[68px] rounded-sm bg-wisteria border-2 border-indigo-velvet ring-2 ring-lavender-purple text-dark-amethyst px-sm py-xs flex flex-col justify-between text-left">
+                      <div class="flex items-center justify-between w-full">
+                        <span class="font-label text-label-sm">Chant 2</span>
+                        <span class="font-mono text-mono-sm tabular-nums">04:18</span>
+                      </div>
+                      <!-- Enveloppe de volume ducking -> remontée -> ducking -->
+                      <svg viewBox="0 0 120 18" class="w-full h-4" aria-hidden="true">
+                        <path d="M0,14 L26,14 L34,3 L86,3 L94,14 L120,14" fill="none" stroke="#532B88" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                      </svg>
+                      <div class="flex items-center justify-between w-full">
+                        <span class="font-label text-label-sm text-indigo-velvet">Seul 42 s</span>
+                        <span class="font-label text-label-sm text-dark-amethyst">-14 dB</span>
+                      </div>
+                    </button>
+
+                    <!-- Chant 3 -->
+                    <button type="button" data-block-id="chant-3" class="timeline-block absolute left-[484px] w-[108px] h-[64px] rounded-sm bg-wisteria border border-lavender-purple text-dark-amethyst px-sm py-xs flex flex-col justify-between text-left hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-velvet">
+                      <div class="flex items-center justify-between w-full">
+                        <span class="font-label text-label-sm">Chant 3</span>
+                        <span class="font-mono text-mono-sm tabular-nums">04:40</span>
+                      </div>
+                      <span class="font-label text-label-sm text-primary">Seul 46 s</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Piste 4 : FOND DÉDIÉ -->
+                <div class="flex min-h-[76px]">
+                  <div class="w-[144px] shrink-0 px-md py-md border-r border-border-soft bg-surface-subtle flex flex-col justify-center gap-xs">
+                    <div class="flex items-center gap-xs">
+                      <span class="material-symbols-outlined text-[16px] text-lavender-purple" aria-hidden="true">waves</span>
+                      <span class="font-label text-label-md text-on-surface">FOND DÉDIÉ</span>
+                    </div>
+                    <span class="font-label text-label-sm text-text-muted">Marge max. 5 s</span>
+                  </div>
+                  <div class="flex-1 relative timeline-grid-bg p-sm flex items-center">
+                    <!-- Fond sous Voix 1 -->
+                    <button type="button" data-block-id="fond-1" class="timeline-block absolute left-[64px] w-[80px] h-[48px] rounded-sm bg-lavender-mist fond-pattern border border-lavender-purple text-dark-amethyst px-sm py-xs flex flex-col justify-between text-left hover:bg-surface-subtle">
+                      <span class="font-label text-label-sm truncate">Fond · V1</span>
+                      <span class="font-mono text-mono-sm text-text-muted tabular-nums">Marge -4s</span>
+                    </button>
+
+                    <!-- Relais Fond sous Voix 2 (entre fin Chant 1 et début Chant 2) -->
+                    <button type="button" data-block-id="fond-2" class="timeline-block absolute left-[240px] w-[64px] h-[48px] rounded-sm bg-lavender-mist fond-pattern border border-lavender-purple text-dark-amethyst px-sm py-xs flex flex-col justify-between text-left hover:bg-surface-subtle">
+                      <span class="font-label text-label-sm truncate">Relais V2</span>
+                      <span class="font-mono text-mono-sm text-text-muted tabular-nums">02:40</span>
+                    </button>
+
+                    <!-- Relais Fond sous Voix 3 (après fin Chant 2) -->
+                    <button type="button" data-block-id="fond-3" class="timeline-block absolute left-[424px] w-[72px] h-[48px] rounded-sm bg-lavender-mist fond-pattern border border-lavender-purple text-dark-amethyst px-sm py-xs flex flex-col justify-between text-left hover:bg-surface-subtle">
+                      <span class="font-label text-label-sm truncate">Relais V3</span>
+                      <span class="font-mono text-mono-sm text-text-muted tabular-nums">Marge 4,8s</span>
+                    </button>
+
+                    <!-- Fond sous Dernière Voix -->
+                    <button type="button" data-block-id="fond-4" class="timeline-block absolute right-[72px] w-[104px] h-[48px] rounded-sm bg-lavender-mist fond-pattern border border-lavender-purple text-dark-amethyst px-sm py-xs flex flex-col justify-between text-left hover:bg-surface-subtle">
+                      <span class="font-label text-label-sm truncate">Fond · V4</span>
+                      <span class="font-mono text-mono-sm text-text-muted tabular-nums">Marge +5s</span>
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </section>
+
+          <!-- Zone de validation des contraintes du profil -->
+          <section aria-label="Validation des contraintes du profil" class="bg-surface border border-border-soft rounded-md p-lg flex flex-col gap-md">
+            <div class="flex flex-wrap items-center justify-between gap-md">
+              <div class="flex items-center gap-sm">
+                <h2 class="font-headline text-title-md text-on-surface">Validation du profil — Alternance voix / chants</h2>
+              </div>
+              <div class="flex items-center gap-sm">
+                <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check_circle</span>
+                  <span>7 valides</span>
+                </span>
+                <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">warning</span>
+                  <span>1 avertissement</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-sm">
+              <div class="p-md rounded bg-surface-subtle border border-border-soft flex items-center gap-sm">
+                <span class="material-symbols-outlined text-[18px] text-success shrink-0" aria-hidden="true">check_circle</span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-surface">Génériques protégés</span>
+                  <span class="font-body text-label-sm text-text-muted">Aucune coupe appliquée</span>
+                </div>
+              </div>
+
+              <div class="p-md rounded bg-surface-subtle border border-border-soft flex items-center gap-sm">
+                <span class="material-symbols-outlined text-[18px] text-success shrink-0" aria-hidden="true">check_circle</span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-surface">Ordre voix &amp; chants</span>
+                  <span class="font-body text-label-sm text-text-muted">Séquence 1 → 4 respectée</span>
+                </div>
+              </div>
+
+              <div class="p-md rounded bg-surface-subtle border border-border-soft flex items-center gap-sm">
+                <span class="material-symbols-outlined text-[18px] text-success shrink-0" aria-hidden="true">check_circle</span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-surface">Chant seul ≥ 30 s</span>
+                  <span class="font-body text-label-sm text-text-muted">Minimum mesuré : 38 s</span>
+                </div>
+              </div>
+
+              <div class="p-md rounded bg-warning-container border border-border-soft flex items-center gap-sm">
+                <span class="material-symbols-outlined text-[18px] text-warning shrink-0" aria-hidden="true">warning</span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-warning-container">Marge fond dédié</span>
+                  <span class="font-body text-label-sm text-on-warning-container">Relais V3 à 4,8 s (max 5 s)</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- D. Panneau latéral d'inspection contextuel -->
+        <aside aria-label="Panneau d&#39;inspection" data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-border-soft rounded-md p-xl flex flex-col gap-lg">
+          <header class="flex items-start justify-between gap-md pb-md border-b border-border-soft">
+            <div class="flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-text-muted">Inspecteur de segment</span>
+              <h2 id="inspector-title" data-design-text-token="title-md" class="font-headline text-headline-md text-on-surface">Chant 2</h2>
+            </div>
+            <span id="inspector-role-badge" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">music_note</span>
+              <span id="inspector-role-text">Chant</span>
+            </span>
+          </header>
+
+          <!-- Propriétés du segment sélectionné -->
+          <dl class="flex flex-col gap-md">
+            <div class="flex flex-col gap-xs">
+              <dt class="font-label text-label-sm text-text-muted">Fichier source</dt>
+              <dd id="inspector-source" class="font-mono text-mono-md text-on-surface bg-surface-subtle border border-border-soft rounded px-md py-sm break-all">
+                chant_02_lumiere_matin.wav
+              </dd>
+            </div>
+
+            <div class="grid grid-cols-2 gap-md">
+              <div class="flex flex-col gap-xs p-md rounded bg-surface-subtle border border-border-soft">
+                <dt class="font-label text-label-sm text-text-muted">Durée</dt>
+                <dd id="inspector-duration" class="font-mono text-mono-md text-on-surface tabular-nums">00:04:18</dd>
+              </div>
+              <div class="flex flex-col gap-xs p-md rounded bg-surface-subtle border border-border-soft">
+                <dt class="font-label text-label-sm text-text-muted">Position</dt>
+                <dd id="inspector-position" class="font-mono text-mono-md text-on-surface tabular-nums">00:22:40</dd>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs p-md rounded bg-surface-subtle border border-border-soft">
+              <dt class="font-label text-label-sm text-text-muted">Volume et atténuation</dt>
+              <dd id="inspector-volume" class="font-body text-body-md text-on-surface">
+                0 dB en chant seul · -14 dB sous Voix 2 et Voix 3
+              </dd>
+            </div>
+          </dl>
+
+          <!-- Règles associées -->
+          <div class="flex flex-col gap-sm pt-md border-t border-border-soft">
+            <h3 class="font-label text-label-lg text-on-surface">Règles associées</h3>
+            <ul id="inspector-rules" class="flex flex-col gap-sm">
+              <li class="flex items-start gap-sm font-body text-body-md text-on-surface">
+                <span class="material-symbols-outlined text-[18px] text-success shrink-0 mt-xs" aria-hidden="true">check_circle</span>
+                <span>Débute après le lancement de Voix 2</span>
+              </li>
+              <li class="flex items-start gap-sm font-body text-body-md text-on-surface">
+                <span class="material-symbols-outlined text-[18px] text-success shrink-0 mt-xs" aria-hidden="true">check_circle</span>
+                <span>Joue seul pendant 42 s (seuil ≥ 30 s)</span>
+              </li>
+              <li class="flex items-start gap-sm font-body text-body-md text-on-surface">
+                <span class="material-symbols-outlined text-[18px] text-success shrink-0 mt-xs" aria-hidden="true">check_circle</span>
+                <span>Se termine avant la fin de Voix 3</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Explication claire -->
+          <div class="p-md rounded bg-lavender-mist border border-border-soft">
+            <p id="inspector-note" class="font-body text-body-md text-on-surface text-pretty">
+              Le moteur abaisse le niveau de ce chant pendant la fin de Voix 2, remonte le son durant la pause vocale de 42 s, puis passe le relais au fond dédié sous Voix 3.
+            </p>
+          </div>
+        </aside>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const blocksData = {
+        "gen-open": {
+          title: "Générique d'ouverture",
+          role: "Protégé",
+          source: "generique_ouverture_studio.wav",
+          duration: "00:01:45",
+          position: "00:00:00",
+          volume: "0 dB nominal · Aucune modification autorisée",
+          rules: [
+            "Élément protégé : aucune coupe interne",
+            "Positionné en tête d'épisode avant Voix 1"
+          ],
+          note: "Ce générique est verrouillé par le profil. Il reste intact du début à la fin."
+        },
+        "gen-end": {
+          title: "Générique de fin",
+          role: "Protégé",
+          source: "generique_cloture_studio.wav",
+          duration: "00:01:30",
+          position: "01:28:12",
+          volume: "0 dB nominal · Aucune modification autorisée",
+          rules: [
+            "Élément protégé : aucune coupe interne",
+            "Clôture l'épisode après la dernière voix"
+          ],
+          note: "Ce générique est verrouillé par le profil et termine l'émission sans chevauchement."
+        },
+        "voix-1": {
+          title: "Voix 1",
+          role: "Voix",
+          source: "voix_01_introduction.wav",
+          duration: "00:08:20",
+          position: "00:01:45",
+          volume: "0 dB · Prioritaire sur le fond dédié",
+          rules: [
+            "Première intervention : accompagnée par le fond dédié",
+            "Ordre éditorial strict respecté"
+          ],
+          note: "La voix d'ouverture démarre avec le fond dédié, puis laisse place à Chant 1."
+        },
+        "voix-2": {
+          title: "Voix 2",
+          role: "Voix",
+          source: "voix_02_entretien_invite.wav",
+          duration: "00:12:10",
+          position: "00:11:30",
+          volume: "0 dB · Prioritaire sur le fond et le chant",
+          rules: [
+            "Commence au moins 30 s après la fin de Voix 1",
+            "Se termine avant la fin de Chant 2"
+          ],
+          note: "Chant 1 se termine pendant Voix 2, le fond dédié prend le relais, puis Chant 2 démarre avant la fin de Voix 2."
+        },
+        "voix-3": {
+          title: "Voix 3",
+          role: "Voix",
+          source: "voix_03_chronique.wav",
+          duration: "00:14:05",
+          position: "00:24:22",
+          volume: "0 dB · Prioritaire sur le fond et le chant",
+          rules: [
+            "Commence après 42 s de Chant 2 seul",
+            "Chant 2 se termine avant la fin de Voix 3"
+          ],
+          note: "Voix 3 démarre alors que Chant 2 est encore en cours à niveau abaissé (-14 dB)."
+        },
+        "voix-4": {
+          title: "Voix 4 (Dernière)",
+          role: "Voix",
+          source: "voix_04_conclusion.wav",
+          duration: "00:09:15",
+          position: "01:18:57",
+          volume: "0 dB · Accompagnée par le fond dédié",
+          rules: [
+            "Dernière intervention : utilise le fond dédié",
+            "Précède directement le générique de fin"
+          ],
+          note: "Dernière prise de parole de l'épisode, accompagnée du fond dédié jusqu'au générique de fin."
+        },
+        "chant-1": {
+          title: "Chant 1",
+          role: "Chant",
+          source: "chant_01_aube_calme.wav",
+          duration: "00:03:50",
+          position: "00:09:20",
+          volume: "0 dB seul · -14 dB sous Voix 1 et Voix 2",
+          rules: [
+            "Joue seul pendant 38 s (seuil ≥ 30 s)",
+            "Aucun chevauchement avec Chant 2"
+          ],
+          note: "Chant 1 assure la transition musicale entre Voix 1 et Voix 2 sans aucune coupure."
+        },
+        "chant-2": {
+          title: "Chant 2",
+          role: "Chant",
+          source: "chant_02_lumiere_matin.wav",
+          duration: "00:04:18",
+          position: "00:22:40",
+          volume: "0 dB en chant seul · -14 dB sous Voix 2 et Voix 3",
+          rules: [
+            "Débute après le lancement de Voix 2",
+            "Joue seul pendant 42 s (seuil ≥ 30 s)",
+            "Se termine avant la fin de Voix 3"
+          ],
+          note: "Le moteur abaisse le niveau de ce chant pendant la fin de Voix 2, remonte le son durant la pause vocale de 42 secondes, puis passe le relais au fond dédié sous Voix 3."
+        },
+        "chant-3": {
+          title: "Chant 3",
+          role: "Chant",
+          source: "chant_03_horizon.wav",
+          duration: "00:04:40",
+          position: "00:39:10",
+          volume: "0 dB seul · -14 dB sous Voix 3",
+          rules: [
+            "Démarre uniquement après la fin de Chant 2",
+            "Joue seul pendant 46 s (seuil ≥ 30 s)"
+          ],
+          note: "Chant 3 est intégralement conservé et démarre après la fin de Chant 2."
+        },
+        "fond-1": {
+          title: "Fond dédié · Voix 1",
+          role: "Fond dédié",
+          source: "fond_dedie_principal.wav",
+          duration: "00:07:35",
+          position: "00:01:41",
+          volume: "-16 dB sous Voix 1 · Tempo inchangé",
+          rules: [
+            "Démarre 4 s avant Voix 1 (marge max. 5 s)",
+            "Passe le relais à Chant 1"
+          ],
+          note: "Accompagne la première intervention vocale avec une marge d'entrée de 4 secondes."
+        },
+        "fond-2": {
+          title: "Relais fond · Voix 2",
+          role: "Fond dédié",
+          source: "fond_dedie_principal.wav",
+          duration: "00:02:40",
+          position: "00:13:10",
+          volume: "-16 dB sous Voix 2 · Tempo inchangé",
+          rules: [
+            "Prend le relais après la fin de Chant 1",
+            "S'efface à l'entrée de Chant 2"
+          ],
+          note: "Comble l'espace vocal entre la fin de Chant 1 et le début de Chant 2."
+        },
+        "fond-3": {
+          title: "Relais fond · Voix 3",
+          role: "Fond dédié",
+          source: "fond_dedie_principal.wav",
+          duration: "00:03:15",
+          position: "00:26:58",
+          volume: "-16 dB sous Voix 3 · Tempo inchangé",
+          rules: [
+            "Prend le relais après la fin de Chant 2",
+            "Marge de fin à 4,8 s (proche du maximum de 5 s)"
+          ],
+          note: "Relais automatique après Chant 2. La marge de sortie est de 4,8 secondes, proche de la limite de 5 secondes."
+        },
+        "fond-4": {
+          title: "Fond dédié · Voix 4",
+          role: "Fond dédié",
+          source: "fond_dedie_principal.wav",
+          duration: "00:09:20",
+          position: "01:18:57",
+          volume: "-16 dB sous Voix 4 · Tempo inchangé",
+          rules: [
+            "Obligatoire pour la dernière voix",
+            "Marge de fin : +5 s"
+          ],
+          note: "Accompagne la dernière intervention vocale avant le générique de fin."
+        }
+      };
+
+      const blocks = document.querySelectorAll(".timeline-block");
+      const titleEl = document.getElementById("inspector-title");
+      const roleEl = document.getElementById("inspector-role-text");
+      const sourceEl = document.getElementById("inspector-source");
+      const durationEl = document.getElementById("inspector-duration");
+      const positionEl = document.getElementById("inspector-position");
+      const volumeEl = document.getElementById("inspector-volume");
+      const rulesEl = document.getElementById("inspector-rules");
+      const noteEl = document.getElementById("inspector-note");
+
+      blocks.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          blocks.forEach((b) => b.classList.remove("ring-2", "ring-lavender-purple"));
+          btn.classList.add("ring-2", "ring-lavender-purple");
+
+          const data = blocksData[btn.dataset.blockId];
+          if (!data) return;
+
+          titleEl.textContent = data.title;
+          roleEl.textContent = data.role;
+          sourceEl.textContent = data.source;
+          durationEl.textContent = data.duration;
+          positionEl.textContent = data.position;
+          volumeEl.textContent = data.volume;
+          noteEl.textContent = data.note;
+
+          rulesEl.innerHTML = data.rules
+            .map(
+              (r) =>
+                '<li class="flex items-start gap-sm font-body text-body-md text-on-surface">' +
+                '<span class="material-symbols-outlined text-[18px] text-success shrink-0 mt-xs" aria-hidden="true">check_circle</span>' +
+                "<span>" +
+                r +
+                "</span></li>"
+            )
+            .join("");
+        });
+      });
+
+      // Play/pause toggle
+      let isPlaying = false;
+      const playBtn = document.getElementById("play-pause-btn");
+      const playIcon = document.getElementById("play-pause-icon");
+      playBtn.addEventListener("click", () => {
+        isPlaying = !isPlaying;
+        playIcon.textContent = isPlaying ? "pause" : "play_arrow";
+        playBtn.setAttribute("aria-label", isPlaying ? "Mettre en pause" : "Lire l'épisode");
+      });
+
+      // Zoom toggle
+      let zoom = 100;
+      const zoomLabel = document.getElementById("zoom-label");
+      const canvas = document.getElementById("timeline-canvas");
+      document.getElementById("zoom-in-btn").addEventListener("click", () => {
+        if (zoom < 150) {
+          zoom += 25;
+          zoomLabel.textContent = zoom + "%";
+          canvas.style.minWidth = Math.round(960 * (zoom / 100)) + "px";
+        }
+      });
+      document.getElementById("zoom-out-btn").addEventListener("click", () => {
+        if (zoom > 100) {
+          zoom -= 25;
+          zoomLabel.textContent = zoom + "%";
+          canvas.style.minWidth = Math.round(960 * (zoom / 100)) + "px";
+        }
+      });
+
+      // Mobile nav toggle
+      const mobileToggle = document.getElementById("mobile-nav-toggle");
+      const sidebarNav = document.getElementById("sidebar-nav");
+      mobileToggle.addEventListener("click", () => {
+        sidebarNav.classList.toggle("hidden");
+        sidebarNav.classList.toggle("flex");
+      });
+    })();
+  </script>
+
+
+</body></html>
