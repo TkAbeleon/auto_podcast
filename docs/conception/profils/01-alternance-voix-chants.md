@@ -65,14 +65,18 @@ Ce schéma est illustratif : le placement exact dépend de la durée des voix et
 
 Le fond dédié et le chant ne sont pas deux modes exclusifs pour toute une voix. Ils peuvent se relayer au cours de la même intervention.
 
-### Fonds dédiés obligatoires
+### Fonds dédiés obligatoires et marge autour des voix
 
 - La première intervention vocale doit explicitement utiliser le fond dédié.
 - La dernière intervention vocale doit explicitement utiliser le fond dédié.
+- Pour chaque intervention accompagnée par le fond dédié, celui-ci peut commencer **au maximum 5 secondes avant** le début de la voix et se terminer **au maximum 5 secondes après** la fin de la voix.
+- Cette marge de 5 secondes est le comportement classique du fond dédié ; elle ne doit pas être étendue automatiquement.
 - Le fond dédié peut être coupé à différents endroits, à condition de préserver son tempo : pas d'accélération ou de ralentissement pour ajuster sa durée.
 - Le niveau du fond dédié doit pouvoir être abaissé d'une valeur explicitement exprimée en décibels. Cette valeur devra être configurable.
 
 ### Voix intermédiaires : stratégie souple
+
+Le moteur choisit automatiquement le placement en fonction de la disponibilité temporelle, tout en respectant toutes les règles absolues du profil.
 
 Quand le temps disponible le permet, une voix intermédiaire peut être accompagnée par le fond dédié pendant toute sa durée, puis le chant associé commence après la voix.
 
@@ -95,16 +99,17 @@ Les exemples ci-dessous illustrent des possibilités, pas une durée fixe ni une
 1. La voix 2 commence avec le fond dédié.
 2. Pendant que la voix 2 est encore en cours, le chant 2 commence.
 3. Lorsque la voix 2 se termine, le niveau du chant 2 remonte.
-4. La voix 3 commence alors que le chant 2 est toujours en cours ; le chant 2 accompagne donc le début de la voix 3.
-5. Le chant 2 se termine avant la fin de la voix 3.
-6. Le chant 3 commence pendant que la voix 3 est encore en cours.
-7. La voix 3 se termine ; le niveau du chant 3 remonte s'il est toujours en cours.
-8. Le chant 3 se termine avant le début du chant suivant. La voix 4 commence avec le fond dédié, selon le placement disponible.
+4. Le chant 2 joue seul pendant au moins 30 secondes.
+5. La voix 3 commence alors que le chant 2 est toujours en cours ; le chant 2 accompagne donc le début de la voix 3.
+6. Le chant 2 se termine avant la fin de la voix 3.
+7. Le fond dédié peut éventuellement reprendre dans l'espace laissé par la fin du chant 2.
+8. Le chant 3 commence pendant que la voix 3 est encore en cours.
+9. La voix 3 se termine ; le niveau du chant 3 remonte s'il est toujours en cours.
 
 ### Exemple B — le chant 2 est déjà terminé au début de la voix 3
 
-1. Le chant 2 se termine.
-2. La voix 3 commence avec le fond dédié.
+1. Le chant 2 se termine après avoir bénéficié d'au moins 30 secondes de lecture sans voix.
+2. La voix 3 commence avec le fond dédié, dans le respect du décalage minimal entre les voix.
 3. Après un certain temps, le chant 3 commence pendant que la voix 3 est toujours en cours.
 4. La voix 3 se termine ; le niveau du chant 3 remonte s'il est toujours en cours.
 
@@ -119,45 +124,56 @@ Ces deux exemples montrent que la voix suivante peut commencer pendant le chant 
 - Aucun crossfade superposant deux chants.
 - Le contenu intégral de chaque chant doit être conservé.
 
-### B. Limite du chant N par rapport à la voix N+1
+### B. Au moins 30 secondes de chant sans voix
+
+- **Chaque chant doit comporter au moins une période continue de 30 secondes pendant laquelle il est joué sans aucune voix.**
+- Le chant doit donc explicitement bénéficier d'un passage musical seul ; une simple présence en arrière-plan sous la voix ne suffit pas.
+- Pour garantir ce passage entre deux interventions, la voix N+1 doit être décalée d'au moins 30 secondes par rapport à la voix N. Interprétation de travail à confirmer : ce décalage est mesuré à partir de la fin de la voix N, et l'intervalle doit permettre au chant concerné de jouer seul.
+- Les 30 secondes sans voix ne dispensent pas de respecter les autres contraintes temporelles.
+
+### C. Limite du chant N par rapport à la voix N+1
 
 - Le chant N peut continuer pendant le début de la voix N+1.
 - **Le chant N doit impérativement se terminer avant la fin de la voix N+1.**
 - Le chant N+1 ne peut commencer qu'après la fin du chant N ; il peut commencer pendant la voix N+1 si celle-ci est toujours en cours.
 
-### C. Ordre éditorial
+### D. Ordre éditorial
 
 - Respecter strictement l'ordre des voix : voix 1, voix 2, voix 3, etc.
 - Respecter strictement l'ordre des chants : chant 1, chant 2, chant 3, etc.
 - Ne jamais permuter, réordonner ou inverser les voix et les chants.
 - Les chevauchements autorisés ne changent pas cet ordre.
 
-### D. Chevauchement voix–chant
+### E. Chevauchement voix–chant et automation de volume
 
 - Le chevauchement voix–chant est autorisé et fait partie du montage attendu.
 - Le chant présent sous une voix peut être traité comme un fond : son niveau doit pouvoir être abaissé pendant la voix et remonter lorsque la voix se termine. Les paramètres précis de cette automation restent à définir.
 - Cette souplesse ne permet jamais un chevauchement chant–chant.
 
-## 8. Contraintes de planification à respecter
+## 8. Placement automatique et contraintes de planification
 
-Le moteur de timeline de ce profil devra représenter séparément :
+Le moteur doit calculer automatiquement le placement des chants et des voix en fonction des disponibilités temporelles, sans demander à l'utilisateur de fixer manuellement chaque départ.
+
+Il devra représenter séparément :
 - les génériques protégés ;
 - les interventions vocales dans leur ordre ;
 - les chants dans leur ordre et avec leurs bornes temporelles ;
-- les fonds dédiés ;
+- les fonds dédiés et leur marge maximale de 5 secondes avant/après les voix ;
 - les périodes où un chant sert de fond sous une voix ;
 - les périodes de relais entre fond dédié et chant ;
+- les périodes d'au moins 30 secondes où chaque chant est joué sans voix ;
 - les espaces sans chant pouvant accueillir le fond dédié ;
 - l'interdiction absolue de chevauchement entre chants ;
-- la contrainte de fin du chant N avant la fin de la voix N+1.
+- la contrainte de fin du chant N avant la fin de la voix N+1 ;
+- le décalage minimal entre les interventions vocales.
 
 Le calcul de durée doit prendre en compte les chevauchements réels. Il ne suffit donc pas d'additionner la durée de tous les fichiers.
 
-Aucune règle de coupe, de déplacement ou de superposition non confirmée ne doit être inventée par l'algorithme.
+Aucune règle de coupe, de déplacement ou de superposition non confirmée ne doit être inventée par l'algorithme. Si toutes les contraintes ne peuvent pas être satisfaites, le moteur doit signaler un conflit plutôt que de violer une règle absolue.
 
 ## 9. Points restant à confirmer
 
-1. La plage 1 h 25–1 h 35 représente-t-elle une plage acceptable, ou l'utilisateur choisira-t-il une durée cible exacte pour chaque épisode ?
+1. Le décalage minimal de 30 secondes entre deux voix est-il bien mesuré **à partir de la fin de la voix N jusqu'au début de la voix N+1** ?
 2. Les génériques protégés doivent-ils également être exclus de toute modification de gain par le mastering global de sortie ?
 3. Le niveau en décibels du fond dédié s'applique-t-il aussi au chant lorsqu'il sert de fond sous une voix, ou faut-il des réglages distincts ?
 4. Le relèvement du volume d'un chant à la fin d'une voix doit-il toujours être automatique, avec une valeur et une durée de transition configurables ?
