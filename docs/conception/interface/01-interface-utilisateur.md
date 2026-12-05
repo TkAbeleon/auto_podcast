@@ -3,6 +3,12 @@
 > **Statut : proposition complète d'interface — à valider.**
 > HTML, CSS et JavaScript sont retenus pour l'interface. L'application est utilisée depuis un navigateur Web. Les écrans et choix visuels ci-dessous constituent une proposition détaillée, pas encore une maquette définitive.
 
+## Maquettes HTML de référence
+
+Sept maquettes HTML ont été ajoutées dans le dossier `Maquette/` : tableau de bord, liste des épisodes, création, bibliothèque audio, profils, éditeur multipiste et export.
+
+L'inventaire, les liens, les limites des données de démonstration et les consignes de réutilisation sont documentés dans [l'index des maquettes](README.md). Les maquettes sont des références visuelles ; les règles métier restent définies dans les documents communs et les documents des profils.
+
 ## 1. Vision du produit
 
 L'application doit donner l'impression d'un **studio audio Web**, spécialisé dans la préparation et le montage automatique d'émissions radio/podcast.

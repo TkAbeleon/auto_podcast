@@ -1,0 +1,195 @@
+# Instructions permanentes pour Claude Code — Auto Podcast
+
+## 1. Mission
+
+Tu travailles sur le dépôt public `TkAbeleon/auto_podcast`, une application Web de montage automatique de podcasts et d'émissions radio.
+
+Ton rôle est de poursuivre le développement en respectant les décisions fonctionnelles et techniques du propriétaire du projet. Le produit n'est pas un simple concaténateur audio : il construit une timeline multipiste sous contraintes.
+
+## 2. Lecture obligatoire avant toute modification
+
+Commence chaque nouvelle tâche en vérifiant l'état du dépôt et en lisant, dans cet ordre :
+
+1. `README.md` — état général, installation et structure.
+2. `docs/conception/README.md` — index des décisions.
+3. `docs/conception/interface/01-interface-utilisateur.md` — conception globale de l'interface.
+4. `docs/conception/interface/README.md` — inventaire des maquettes.
+5. `docs/conception/regles-communes/01-voix-off.md` — règle transversale de voix off.
+6. Le document du profil de podcast concerné, notamment `docs/conception/profils/01-alternance-voix-chants.md`.
+7. `docs/conception/backend/01-architecture-backend.md` et `backend/README.md` avant de modifier le backend.
+8. Les fichiers de code et les tests existants avant de créer ou remplacer un module.
+
+Inspecte également `git status`, la branche active et les derniers commits. Ne supprime ni n'écrase jamais des modifications préexistantes non liées à la tâche.
+
+## 3. Hiérarchie des sources de vérité
+
+En cas de différence ou de contradiction, applique cet ordre :
+
+1. Instructions explicites les plus récentes du propriétaire du projet.
+2. Règles métier communes validées.
+3. Règles du profil de podcast concerné.
+4. Architecture et spécification de l'interface.
+5. Maquettes HTML, utilisées comme références visuelles et ergonomiques.
+6. Données d'exemple présentes dans le code des maquettes.
+
+**Les maquettes ne sont pas la source de vérité des règles métier.** Elles contiennent des données fictives, des réglages de démonstration et certains textes provisoires. Ne transforme pas ces valeurs en constantes ou en comportements définitifs si les documents métier ne les confirment pas.
+
+Si une contradiction métier importante subsiste, ne choisis pas arbitrairement : isole le comportement, documente la contradiction et demande une décision avant de l'implémenter.
+
+## 4. Contraintes techniques non négociables
+
+### Python et audio
+
+- Python 3.11+.
+- Utiliser exclusivement les bibliothèques Python tierces déjà autorisées dans le `requirements.txt` racine.
+- Les lignes commentées du fichier requirements ne sont pas des dépendances actives.
+- Ne pas ajouter Flask, FastAPI, Django, Pydantic ou une autre bibliothèque Python sans autorisation explicite et modification validée du cahier des charges.
+- Les modules de la bibliothèque standard Python sont autorisés.
+- Pas d'IA, de machine learning ni de service de transcription automatique.
+- Les traitements audio doivent rester déterministes et testables.
+
+### Frontend
+
+- Application Web utilisant HTML, CSS et JavaScript.
+- Aucun framework frontend n'a encore été approuvé.
+- Par défaut, privilégier HTML/CSS/JavaScript natifs et éviter d'ajouter un framework ou une dépendance de build sans validation.
+- Respecter la palette officielle :
+  - Lavender Mist : `#f4effaff`
+  - Dark Amethyst : `#2f184bff`
+  - Indigo Velvet : `#532b88ff`
+  - Lavender Purple : `#9b72cfff`
+  - Wisteria : `#c8b1e4ff`
+- Reproduire la direction Clean Studio / Soft Professional : lumineuse, aérée, claire, hiérarchie stable et éditeur multipiste prioritaire.
+
+### Architecture
+
+- Garder frontend, API, services applicatifs, domaine et infrastructure séparés.
+- Les handlers HTTP ne contiennent aucune règle métier ni opération DSP.
+- Le domaine ne dépend ni du serveur HTTP, ni du navigateur, ni du stockage concret.
+- Une fonction et un module doivent avoir une responsabilité claire.
+- Utiliser l'injection de dépendances lorsque cela évite un couplage inutile.
+- Distinguer les erreurs métier, les erreurs techniques et les erreurs HTTP.
+- Ne pas ajouter une base de données ou un système de stockage sans documenter le choix et les migrations nécessaires.
+
+## 5. Règles métier communes — voix off
+
+Chaque épisode possède une seule source d'enregistrement de voix off et le même narrateur pendant toute l'émission.
+
+- Les interventions sont enregistrées dans leur ordre éditorial.
+- Un silence continu d'au moins 20 secondes est laissé entre deux interventions dans l'enregistrement source.
+- Ces 20 secondes sont un **marqueur d'enregistrement**, pas une pause du programme.
+- Le moteur détecte les marqueurs, segmente la source, puis supprime ces intervalles.
+- Les interventions sont conservées et transmises dans leur ordre d'origine.
+- Les pauses internes de moins de 20 secondes ne sont pas des séparateurs selon cette convention.
+- Les marqueurs de 20 secondes ne doivent ni apparaître dans le rendu final ni être ajoutés à la durée de l'épisode.
+
+Le seuil d'amplitude/RMS en dBFS n'est pas encore calibré sur des prises réelles. Ne choisis pas un seuil arbitraire comme valeur officielle. Rends-le explicite/configurable et documente tout essai.
+
+## 6. Règles propres au profil 01 — Alternance voix / chants
+
+Lire intégralement `docs/conception/profils/01-alternance-voix-chants.md` avant d'écrire l'algorithme de montage.
+
+Points structurants à préserver :
+
+- Génériques d'ouverture et de fin protégés.
+- Première et dernière intervention avec fond dédié.
+- Chants conservés intégralement.
+- Aucun chevauchement entre deux chants, même bref ; aucun crossfade chant/chant.
+- Ordre des voix et ordre des chants strictement respectés.
+- Le chant N commence après le début de la voix N : soit pendant la voix, soit après sa fin.
+- La voix N se termine avant la fin du chant N.
+- Chaque chant doit avoir au moins 30 secondes continues où il joue sans aucune voix.
+- Le chant N doit se terminer avant la fin de la voix N+1.
+- Le fond dédié peut se relayer avec les chants ; son tempo ne doit pas être modifié.
+- Marge maximale du fond dédié : jusqu'à 5 secondes avant ou après la voix, selon les règles du profil.
+- Le niveau du chant doit baisser lorsqu'il accompagne une voix et remonter lorsque la voix se termine, si le chant continue.
+
+Ne confonds jamais le marqueur source de 20 secondes (règle commune) et les 30 secondes de chant seul / d'espacement sur la timeline finale (règles du profil 01).
+
+Les valeurs d'atténuation, d'attaque, de relâchement et plusieurs paramètres de niveau restent à confirmer. Ne traite pas les nombres montrés dans la maquette comme des décisions validées.
+
+## 7. Les maquettes de l'interface
+
+Les sept fichiers de référence sont dans `docs/conception/interface/Maquette/`. L'index se trouve dans `docs/conception/interface/README.md`.
+
+Les maquettes sont des prototypes HTML autonomes. Certaines chargent Tailwind CSS depuis un CDN, Google Fonts et Material Symbols. Elles présentent des données de démonstration et des interactions locales.
+
+Quand tu construis le frontend de production :
+
+- conserve la structure et les intentions UX des maquettes ;
+- ne suppose pas que les données affichées existent dans le backend ;
+- ne conserve pas les données d'exemple comme données réelles ;
+- ne simule pas une réussite de sauvegarde, d'analyse, de génération ou d'export sans action backend réelle ;
+- adapte l'import aux formats réellement pris en charge ;
+- ne lie pas un bouton à une action fictive ;
+- utilise les couleurs et composants communs plutôt que de recopier sept applications indépendantes ;
+- garde l'éditeur multipiste optimisé pour un grand écran ;
+- dans l'éditeur, représente la voix off comme une source unique avec ses interventions ordonnées, pas comme plusieurs narrateurs ou sources indépendantes.
+
+La maquette du profil montre plusieurs profils à titre illustratif. Seul le profil 01 dispose actuellement d'une spécification fonctionnelle détaillée. Les autres profils ne doivent pas recevoir de règles inventées.
+
+## 8. Contrats API et intégration
+
+Le backend actuel expose seulement les routes de base :
+
+- `GET /api/v1`
+- `GET /api/v1/health`
+
+Avant de connecter un écran métier :
+
+1. définir la ressource et le cas d'utilisation ;
+2. définir le contrat JSON (entrée, sortie, erreurs, statuts) ;
+3. définir les validations et règles métier concernées ;
+4. ajouter les tests de service et d'API ;
+5. connecter le frontend à ce contrat.
+
+Ne suppose pas que des routes Episodes, Media, Profiles, Timeline ou Export existent déjà.
+
+Pour les tâches longues d'analyse et de rendu, ne bloque pas une requête HTTP durant tout le traitement sans avoir conçu le suivi, le statut et la gestion des erreurs.
+
+## 9. Qualité, tests et sécurité
+
+- Ajouter ou mettre à jour les tests pour chaque nouvelle fonctionnalité.
+- Tester les cas limites et les conflits métier, pas seulement les cas nominaux.
+- Exécuter les tests disponibles et rapporter les commandes et résultats réels.
+- Ne prétends jamais qu'un test a réussi s'il n'a pas été exécuté.
+- Ne jamais écraser la source audio ; produire des fichiers de travail distincts.
+- Éviter de charger un épisode entier en RAM ; traiter par blocs lorsque c'est adapté.
+- Valider les chemins de fichiers reçus de l'interface.
+- Ne pas exposer le serveur local sur toutes les interfaces réseau sans décision explicite.
+- Ne pas exposer les chemins absolus, secrets ou traces internes dans les réponses HTTP.
+- Conserver les logs utiles sans y enregistrer de secrets.
+
+## 10. Méthode de travail attendue
+
+Pour chaque tâche :
+
+1. Comprendre la demande et lire les documents/fichiers concernés.
+2. Faire un plan court avant une modification importante.
+3. Implémenter par petites unités cohérentes.
+4. Ajouter des tests.
+5. Exécuter les tests et vérifier le diff.
+6. Mettre à jour la documentation correspondante.
+7. Résumer ce qui a été modifié, ce qui a été vérifié et ce qui reste à décider.
+
+Sur GitHub :
+
+- travailler sur une branche dédiée, jamais directement sur `main` ;
+- choisir un nom explicite, par exemple `feat/frontend-shell` ou `feat/episode-api` ;
+- créer des commits ciblés ;
+- ouvrir une pull request vers `main` lorsque le changement est prêt ;
+- ne jamais fusionner la PR sans demande explicite du propriétaire.
+
+## 11. Ordre de continuation recommandé
+
+Le projet n'est pas encore au stade du moteur complet. Avance de façon incrémentale :
+
+1. Examiner les sept maquettes et établir les composants/écrans communs.
+2. Créer le squelette frontend de production sans inventer de backend.
+3. Définir les contrats API nécessaires à chaque écran.
+4. Implémenter progressivement les cas d'utilisation backend : épisodes, médias, profils.
+5. Finaliser la segmentation de voix off après calibration sur de vrais enregistrements.
+6. Concevoir puis tester le planificateur temporel du profil 01.
+7. Ajouter mixage, traitements DSP et export après validation du plan.
+
+Ne commence pas par implémenter tout le montage audio dans un seul module. Ne transforme pas l'ensemble des profils montrés dans les maquettes en fonctionnalités supposées déjà spécifiées.

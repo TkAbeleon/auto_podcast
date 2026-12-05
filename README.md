@@ -1,211 +1,228 @@
 # Auto Podcast
 
-**Auto Podcast** est un projet de montage automatique d'émissions radio et de podcasts. Il vise à construire une timeline audio cohérente à partir de voix off, de chants, de génériques et de fonds musicaux, en respectant les règles propres à chaque format d'émission.
+**Auto Podcast** est une application Web de montage automatique d'émissions radio et de podcasts. Elle construit des timelines audio à partir de voix off, de chants, de génériques et de fonds musicaux, en respectant les contraintes définies par chaque profil de podcast.
 
-Le projet privilégie un traitement audio déterministe par DSP, sans IA ni machine learning.
+Le projet utilise des traitements audio déterministes par **DSP**, sans intelligence artificielle ni machine learning.
 
-> **État du projet : développement initial.** Le backend possède son premier socle HTTP et les premiers composants de segmentation de la voix off. Le moteur complet de montage et l'interface Web de production ne sont pas encore terminés.
+> **État du projet : développement initial.** Le socle backend Python, l'API de santé et une première segmentation de la voix off sont présents. Sept maquettes HTML décrivent l'interface cible. Le frontend de production, la gestion des épisodes, la bibliothèque réelle de médias et le moteur complet de montage restent à développer.
 
-## Objectifs
+## 1. Objectifs
 
-- Automatiser le montage d'épisodes selon des profils configurables.
-- Préserver l'ordre éditorial des interventions et des éléments musicaux.
-- Appliquer des contraintes temporelles propres à chaque profil.
-- Contrôler les chevauchements, les transitions et les durées.
-- Produire un rendu audio vérifiable et exportable.
-- Séparer clairement l'interface, les services applicatifs, les règles métier et les traitements DSP.
+- Automatiser le montage de podcasts selon des profils configurables.
+- Préserver l'ordre éditorial des voix et des éléments musicaux.
+- Respecter les contraintes temporelles propres à chaque profil.
+- Contrôler les chevauchements, les transitions, les niveaux audio et la durée finale.
+- Signaler les conflits plutôt que violer silencieusement une règle.
+- Séparer l'interface Web, les services applicatifs, le domaine métier et les traitements DSP.
 
-## Principes du projet
+## 2. Règles générales du projet
 
-1. **Pas d'IA/ML :** les analyses et décisions audio s'appuient sur des méthodes DSP déterministes.
-2. **Dépendances maîtrisées :** ne pas ajouter de bibliothèque Python tierce en dehors de la liste autorisée dans le fichier requirements.txt.
-3. **Architecture modulaire :** chaque fonction appartient à un module spécialisé ; les routes HTTP ne contiennent pas de logique audio.
-4. **Profils indépendants :** une règle propre à un podcast ne devient pas automatiquement une règle globale.
-5. **Pas de violation silencieuse :** si les contraintes d'un épisode sont incompatibles, le moteur doit signaler le conflit.
+1. **Pas d'IA/ML.** Les analyses et décisions audio reposent sur des méthodes DSP déterministes.
+2. **Dépendances Python strictes.** Utiliser uniquement les bibliothèques tierces déjà autorisées dans [requirements.txt](requirements.txt). Les lignes commentées de ce fichier ne sont pas actives. Ne pas ajouter de dépendance sans validation explicite.
+3. **Architecture modulaire.** Une responsabilité par module. Les routes HTTP ne contiennent ni règles de montage ni code DSP.
+4. **Profils indépendants.** Une règle propre à un podcast ne devient pas automatiquement une règle générale.
+5. **Pas de modification silencieuse du contenu protégé.** Si les contraintes sont incompatibles, le moteur doit signaler le conflit.
+6. **Interface Web.** Le produit utilise HTML, CSS et JavaScript dans le navigateur ; Python assure l'orchestration et le traitement audio.
 
-## Architecture actuelle
+## 3. Documents à lire en premier
 
-    auto_podcast/
-    ├── backend/
-    │   ├── src/autopodcast/
-    │   │   ├── api/                 # Serveur HTTP, routeur et réponses JSON
-    │   │   ├── application/         # Cas d'utilisation et orchestration
-    │   │   ├── config/              # Configuration
-    │   │   ├── domain/              # Modèles et règles métier
-    │   │   └── infrastructure/     # Adaptateurs audio et techniques
-    │   ├── tests/                   # Tests unitaires et d'intégration
-    │   └── README.md
-    ├── docs/
-    │   └── conception/
-    │       ├── backend/
-    │       ├── interface/
-    │       ├── profils/
-    │       └── regles-communes/
-    ├── requirements.txt
-    ├── README.md
-    └── .gitignore
+- [Instructions pour Claude Code](CLAUDE.md) — contexte persistant, contraintes de développement et règles de contribution.
+- [Index de conception](docs/conception/README.md) — décisions fonctionnelles et techniques.
+- [Conception de l'interface Web](docs/conception/interface/01-interface-utilisateur.md) — identité visuelle, navigation et écrans.
+- [Index des maquettes](docs/conception/interface/README.md) — sept maquettes HTML de référence.
+- [Architecture backend](docs/conception/backend/01-architecture-backend.md) — couches et responsabilités Python.
+- [Règle commune de voix off](docs/conception/regles-communes/01-voix-off.md) — enregistrement unique et silences-marqueurs de 20 secondes.
+- [Profil 01 — Alternance voix / chants](docs/conception/profils/01-alternance-voix-chants.md) — contraintes propres au premier format étudié.
 
-L'interface de référence actuelle se trouve dans le fichier docs/conception/interface/code.html. Il s'agit d'une maquette de conception, pas encore du frontend de production.
+## 4. Maquettes de l'interface
 
-## Technologies
+Les maquettes sont conservées dans `docs/conception/interface/Maquette/`. Elles servent de **référence visuelle et ergonomique**, pas de frontend déjà fonctionnel ni de contrat API.
+
+| Écran | Maquette |
+|---|---|
+| Tableau de bord | [Ouvrir la maquette](docs/conception/interface/Maquette/tableau_de_bord_auto_podcast/code.html) |
+| Épisodes | [Ouvrir la maquette](docs/conception/interface/Maquette/pisodes_auto_podcast/code.html) |
+| Création d'un épisode | [Ouvrir la maquette](docs/conception/interface/Maquette/cr_ation_d_un_pisode_auto_podcast/code.html) |
+| Bibliothèque audio | [Ouvrir la maquette](docs/conception/interface/Maquette/biblioth_que_audio_auto_podcast/code.html) |
+| Profils et règles | [Ouvrir la maquette](docs/conception/interface/Maquette/profils_et_r_gles_de_podcast_auto_podcast/code.html) |
+| Éditeur de montage | [Ouvrir la maquette](docs/conception/interface/Maquette/diteur_de_montage_auto_podcast/code.html) |
+| Export d'un épisode | [Ouvrir la maquette](docs/conception/interface/Maquette/export_de_l_pisode_auto_podcast/code.html) |
+
+Les maquettes utilisent actuellement des données d'exemple, Tailwind chargé par CDN, des polices Google et Material Symbols. Ne pas recopier automatiquement ces dépendances ou ces données dans la version de production. Les valeurs affichées dans les maquettes ne constituent pas nécessairement des paramètres métier validés.
+
+Voir [docs/conception/interface/README.md](docs/conception/interface/README.md) pour l'inventaire et les limites détaillées.
+
+## 5. Architecture actuelle du dépôt
+
+```text
+auto_podcast/
+├── CLAUDE.md
+├── README.md
+├── .gitignore
+├── requirements.txt
+│
+├── backend/
+│   ├── README.md
+│   ├── src/autopodcast/
+│   │   ├── api/                 # HTTP, routeur et réponses JSON
+│   │   ├── application/         # Cas d'utilisation
+│   │   ├── config/              # Configuration
+│   │   ├── domain/              # Entités et règles métier
+│   │   └── infrastructure/      # Adaptateurs techniques et audio
+│   └── tests/
+│
+└── docs/
+    └── conception/
+        ├── backend/
+        ├── interface/
+        │   └── Maquette/
+        ├── profils/
+        └── regles-communes/
+```
+
+Le dossier `frontend/` de production n'est pas encore créé. Les maquettes HTML restent dans la documentation.
+
+## 6. Technologies et environnement
 
 ### Backend
 
-- Python 3.11+
-- Bibliothèques audio/DSP autorisées dans requirements.txt
-- Serveur HTTP minimal basé sur la bibliothèque standard Python pour le socle actuel
+- Python 3.11+.
+- Serveur HTTP de base basé sur la bibliothèque standard.
+- `soundfile` et `numpy` pour la première implémentation de segmentation vocale.
+- Autres traitements à réaliser uniquement avec les dépendances autorisées dans `requirements.txt`.
 
-### Interface prévue
+### Frontend prévu
 
-- HTML
-- CSS
-- JavaScript
-- Application Web accessible depuis un navigateur
+- HTML.
+- CSS.
+- JavaScript.
+- Application Web accessible depuis un navigateur.
 
-Aucun framework frontend ou backend supplémentaire n'est imposé à ce stade.
+Aucun framework frontend n'est encore retenu. Privilégier les technologies natives tant qu'une décision différente n'a pas été validée.
 
-## Prérequis
+### Dépendances système
 
-- Python 3.11 ou supérieur.
-- Linux recommandé pour l'environnement de développement actuel.
-- Les dépendances audio système nécessaires aux bibliothèques de requirements.txt (par exemple libsndfile pour SoundFile).
-- Git.
+Certaines bibliothèques audio peuvent nécessiter des composants système, par exemple `libsndfile` pour SoundFile. Ces composants ne sont pas des bibliothèques Python supplémentaires.
 
-## Installation
+## 7. Installation du backend
 
 Depuis la racine du dépôt :
 
-    python3 --version
-    python3 -m venv .venv
-    source .venv/bin/activate
-    python -m pip install --upgrade pip
-    python -m pip install -r requirements.txt
+```bash
+python3 --version
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
 
-Sur les distributions Linux, installe au préalable les paquets système requis par les bibliothèques audio de l'environnement.
+Installe au préalable les dépendances système audio nécessaires à ta distribution Linux.
 
-## Démarrer le backend
-
-Depuis la racine du dépôt :
-
-    cd backend
-    PYTHONPATH=src python -m autopodcast
-
-Le serveur écoute par défaut sur http://127.0.0.1:8765.
-
-Vérifier que le backend répond :
-
-    curl http://127.0.0.1:8765/api/v1/health
-
-Réponse indicative :
-
-    {
-      "status": "ok",
-      "service": "auto-podcast-backend",
-      "version": "0.1.0"
-    }
-
-Configuration par variables d'environnement :
-
-| Variable | Valeur par défaut | Description |
-|---|---|---|
-| AUTO_PODCAST_HOST | 127.0.0.1 | Adresse d'écoute |
-| AUTO_PODCAST_PORT | 8765 | Port HTTP |
-| AUTO_PODCAST_LOG_LEVEL | INFO | Niveau des journaux |
-
-Le serveur écoute volontairement sur l'interface locale par défaut. L'accès réseau, l'authentification, le déploiement et le service des fichiers frontend ne sont pas encore configurés.
-
-## Lancer les tests
+## 8. Démarrer l'API
 
 Depuis la racine :
 
-    cd backend
-    PYTHONPATH=src python -m unittest discover -s tests -v
+```bash
+cd backend
+PYTHONPATH=src python -m autopodcast
+```
+
+Adresse locale par défaut :
+
+`http://127.0.0.1:8765`
+
+Vérifier l'état du backend :
+
+```bash
+curl http://127.0.0.1:8765/api/v1/health
+```
+
+Réponse indicative :
+
+```json
+{
+  "status": "ok",
+  "service": "auto-podcast-backend",
+  "version": "0.1.0"
+}
+```
+
+Variables d'environnement :
+
+| Variable | Défaut | Description |
+|---|---|---|
+| `AUTO_PODCAST_HOST` | `127.0.0.1` | Adresse d'écoute |
+| `AUTO_PODCAST_PORT` | `8765` | Port HTTP |
+| `AUTO_PODCAST_LOG_LEVEL` | `INFO` | Niveau de journalisation |
+
+Le serveur écoute volontairement sur l'interface locale par défaut. L'accès réseau, l'authentification, le déploiement et le service des fichiers frontend ne sont pas encore configurés.
+
+## 9. Tests
+
+Depuis la racine :
+
+```bash
+cd backend
+PYTHONPATH=src python -m unittest discover -s tests -v
+```
 
 Ou avec pytest :
 
-    PYTHONPATH=src pytest -q
+```bash
+PYTHONPATH=src pytest -q
+```
 
-Les tests utilisent des fichiers audio temporaires générés pendant leur exécution ; aucun média réel n'est nécessaire.
+Les tests de segmentation génèrent des fichiers audio temporaires. Aucun fichier audio réel n'est nécessaire pour les tests synthétiques.
 
-## Segmentation de la voix off
+**Important :** la présence de tests dans le dépôt ne signifie pas qu'ils ont été exécutés dans tous les environnements. Toujours exécuter les tests après une modification et rapporter leur résultat réel.
 
-La règle générale de la voix off est la suivante :
+## 10. Voix off : règle commune à tous les profils
 
-- un seul enregistrement source par épisode ;
-- le même narrateur pour toutes les interventions ;
-- les interventions sont déjà dans leur ordre éditorial ;
-- pendant l'enregistrement, un silence continu d'au moins 20 secondes est laissé entre deux interventions ;
-- ce silence est un **marqueur technique** : il est détecté, puis retiré ;
-- le marqueur ne doit jamais apparaître dans la timeline finale ;
-- les pauses plus courtes restent dans l'intervention, sauf règle explicitement définie par le profil.
+Chaque épisode possède une seule source d'enregistrement de voix off, avec le même narrateur et les interventions déjà dans leur ordre éditorial.
 
-Le backend comporte un premier service de segmentation basé sur soundfile et numpy, déjà présents dans requirements.txt. Il lit l'enregistrement par blocs, détecte les marqueurs internes et écrit les interventions bout à bout dans un fichier WAV float32.
+Pendant l'enregistrement, un silence continu d'au moins **20 secondes** est laissé entre deux interventions. Ce silence est un marqueur technique :
+- il sert à repérer les frontières des interventions ;
+- il est supprimé après segmentation ;
+- il ne doit jamais être diffusé ni apparaître comme une pause dans la timeline finale ;
+- les pauses plus courtes restent à l'intérieur de l'intervention, sauf règle explicitement définie par le profil.
 
-### Seuil de silence
+Le backend contient une première implémentation dans :
+- `backend/src/autopodcast/domain/voice_off.py` ;
+- `backend/src/autopodcast/infrastructure/audio/voice_off_segmenter.py` ;
+- `backend/src/autopodcast/application/segment_voice_off.py`.
 
-Le seuil de niveau audio en dBFS n'a pas encore été validé. Il est donc **obligatoire et explicite** dans SilenceMarkerSettings : aucun seuil par défaut n'est appliqué.
+Le service analyse les fichiers par blocs, détecte les silences internes selon un seuil RMS/dBFS configuré, puis écrit les interventions bout à bout dans un nouveau WAV float32. Le fichier source n'est pas modifié.
 
-Avant une utilisation réelle, il faudra mesurer plusieurs enregistrements représentatifs et choisir le seuil qui sépare correctement la voix, le bruit de fond et les marqueurs. Le service accepte aussi une durée de fenêtre d'analyse, avec une valeur technique initiale de 10 ms, ajustable.
+Le seuil dBFS n'est pas encore calibré avec des enregistrements réels : il est donc obligatoire dans `SilenceMarkerSettings`. La fenêtre de 10 ms est un réglage technique initial ajustable, pas une règle métier définitive.
 
-### Exemple d'utilisation Python
-
-Depuis backend/ avec PYTHONPATH=src, construire explicitement les paramètres puis appeler le cas d'utilisation :
-
-    from autopodcast.application.segment_voice_off import segment_voice_off
-    from autopodcast.infrastructure.audio.voice_off_segmenter import SilenceMarkerSettings
-
-    settings = SilenceMarkerSettings(
-        silence_threshold_dbfs=threshold_dbfs,  # Valeur à définir après calibration
-        frame_duration_ms=10.0,
-    )
-
-    result = segment_voice_off(
-        source_path="media/voix_off_originale.wav",
-        output_path="work/voix_off_sans_marqueurs.wav",
-        settings=settings,
-    )
-
-    print("Interventions :", len(result.track.segments))
-    print("Marqueurs retirés :", result.marker_silences_ms)
-    print("Durée source (ms) :", result.source_duration_ms)
-    print("Durée nettoyée (ms) :", result.cleaned_duration_ms)
-    print("Fichier nettoyé :", result.cleaned_file)
-
-Le fichier nettoyé est en WAV float32. Le service ne modifie pas le fichier source. Il ne positionne pas encore les interventions sur la timeline finale : cette responsabilité appartient au moteur de planification des profils.
-
-## Documentation de conception
-
-Les décisions importantes sont documentées dans docs/conception/README.md.
-
-- docs/conception/interface/01-interface-utilisateur.md
-- docs/conception/backend/01-architecture-backend.md
-- docs/conception/regles-communes/01-voix-off.md
-- docs/conception/profils/01-alternance-voix-chants.md
-
-## État des fonctionnalités
+## 11. État des fonctionnalités
 
 | Fonctionnalité | État |
 |---|---|
-| Squelette backend modulaire | Initialisé |
-| API de santé | Disponible |
-| Modèle métier de voix off unique | Disponible |
-| Segmentation par marqueur de 20 secondes | Première implémentation |
-| Détection DSP avec seuil validé sur des prises réelles | À valider |
-| Gestion des épisodes | À développer |
-| Bibliothèque de médias | À développer |
-| Moteur de timeline | À développer |
-| Traitements DSP complets | À développer |
-| Interface Web de production | À développer |
-| Export final des épisodes | À développer |
+| Architecture backend modulaire initiale | Présente |
+| API de santé | Présente |
+| Modèle métier de voix off unique | Présent |
+| Détection et retrait des marqueurs de 20 secondes | Première implémentation |
+| Calibration du seuil sur des voix réelles | À faire |
+| Gestion et persistance des épisodes | À développer |
+| Bibliothèque réelle de médias | À développer |
+| API métier pour les écrans Web | À concevoir |
+| Frontend Web de production | À développer |
+| Planificateur de timeline par profil | À développer |
+| Traitements DSP complets et export final | À développer |
 
-## Contribution et règles de développement
+## 12. Règles de contribution
 
-- Garder les modules courts et spécialisés.
-- Ajouter des tests pour chaque règle métier ou traitement audio.
-- Ne pas mettre de logique métier dans les routes HTTP.
-- Ne pas ajouter de dépendance Python sans mise à jour autorisée de requirements.txt.
-- Mettre à jour les documents de conception quand une règle fonctionnelle est confirmée.
-- Ne jamais remplacer une règle confirmée par une hypothèse non validée.
+- Lire `CLAUDE.md` avant de modifier le code.
+- Lire les documents de conception qui concernent la fonctionnalité.
+- Créer une branche de travail ; ne pas pousser directement sur `main`.
+- Garder les modules spécialisés et les fonctions courtes.
+- Ajouter des tests pour les nouvelles règles métier et les traitements audio.
+- Définir les contrats API avant de relier un écran à un endpoint.
+- Ne pas introduire de dépendance Python non autorisée.
+- Ne pas inventer de règle métier à partir d'une valeur d'exemple des maquettes.
+- Mettre à jour le README et les documents de conception lorsque le comportement du projet évolue.
+- Ouvrir une pull request avec un résumé, les tests exécutés et les points restant à valider.
 
 ## Licence
 

@@ -8,7 +8,8 @@ Ce dossier regroupe les décisions importantes et les documents de conception de
 
 ### Interface utilisateur
 
-- [Interface Web](interface/01-interface-utilisateur.md) — direction visuelle, navigation, écrans, éditeur multipiste et parcours utilisateur.
+- [Conception de l'interface Web](interface/01-interface-utilisateur.md) — direction visuelle, navigation, écrans, éditeur multipiste et parcours utilisateur.
+- [Index des sept maquettes](interface/README.md) — tableau de bord, épisodes, création, bibliothèque, profils, éditeur et export.
 
 ### Backend
 
@@ -30,3 +31,4 @@ Ce dossier regroupe les décisions importantes et les documents de conception de
 - Le backend et le frontend communiquent par une API dont les contrats sont documentés.
 - Les règles communes s'appliquent à tous les profils ; un profil peut ajouter des contraintes plus spécifiques.
 - Les règles propres à un profil de podcast restent séparées des règles générales de l'application.
+- Les maquettes servent de référence visuelle et ne remplacent pas les spécifications métier.
