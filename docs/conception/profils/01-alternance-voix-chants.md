@@ -235,16 +235,24 @@ durée. Toute erreur bloquante empêche le rendu ; les avertissements ne concern
 qui ne violent aucune règle (par exemple une durée hors plage). Des tests d'injection de fautes
 vérifient que le validateur attrape des géométries invalides indépendamment du planificateur.
 
-### Ducking (règle G) — conventions configurables
+### Ducking (règle G) — ducking adaptatif DSP
 
-- atténuation actuelle du chant sous une voix : `song_duck_attenuation_db` (défaut −12 dB), appliquée de façon fixe pendant les chevauchements voix/chant ; ce réglage ne tient pas encore compte du niveau réel de chaque source ;
-- atténuation constante du fond dédié : `bed_attenuation_db` (défaut −18 dB), appliquée au fond dédié ;
-- attaque/relâchement linéaires : `duck_attack_s` (0,5 s) et `duck_release_s` (1,5 s), appliquées à chaque entrée et sortie de ducking ;
-- fondu de 20 ms aux bornes des chants et du fond dédié, uniquement pour éviter les clics (aucune coupure de contenu).
+Le moteur mesure le niveau RMS de chaque intervention vocale directement sur sa plage d'origine, ainsi que le RMS de chaque chant complet. Les mesures sont déterministes et effectuées par blocs ; les fichiers sources ne sont pas modifiés.
 
-Les valeurs exprimées en dB sont des gains relatifs appliqués aux sources, pas des niveaux absolus en dBFS ni des mesures de sonie intégrée en LUFS. Cette correction ne modifie pas arbitrairement les gains existants.
+Pour chaque chevauchement voix/chant, le gain est calculé séparément :
+`gain_dB = min(atténuation_minimale, RMS_voix_dBFS − marge_cible_dB − RMS_chant_dBFS)`.
 
-Les réglages d'atténuation du chant et du fond dédié restent des gains relatifs en dB. **Le ducking adaptatif selon le niveau réel des sources reste à faire** : le moteur devra mesurer le niveau propre de chaque chant et de chaque intervention vocale, calculer une atténuation adaptée pour que la voix reste clairement intelligible, puis appliquer cette atténuation au chant pendant les chevauchements. La marge cible et sa méthode de calibration restent à définir ; le ducking fixe actuel ne doit pas être présenté comme adaptatif. La référence radio EBU R 128 concerne la sonie du programme complet, pas l'atténuation individuelle des fonds. La v1 ne réalise pas encore de mastering EBU R 128.
+Le gain est borné entre −60 dB et 0 dB. Le chant n'est jamais amplifié pour atteindre la marge. Une atténuation minimale stricte reste appliquée même lorsqu'un chant est déjà faible. Si une mesure est indisponible ou non finie, le moteur utilise l'atténuation de secours configurée.
+
+Réglages configurables par épisode :
+- `voice_background_margin_db` (défaut 10 dB) : écart RMS visé entre la voix et le chant pendant le chevauchement ;
+- `song_duck_min_attenuation_db` (défaut −1 dB) : atténuation minimale stricte ;
+- `song_duck_attenuation_db` (défaut −12 dB) : gain de secours si les niveaux ne peuvent pas être mesurés ;
+- `duck_attack_s` (défaut 0,5 s) et `duck_release_s` (défaut 1,5 s) : rampes linéaires appliquées à chaque entrée/sortie de voix.
+
+Un chant qui chevauche deux interventions peut recevoir deux gains différents, chacun calculé avec le niveau RMS de la voix concernée. La timeline conserve ces gains et le mixeur les applique avec leurs rampes d'attaque et de relâchement. Le chant retrouve son niveau nominal après la voix. Le fond dédié conserve son atténuation fixe (`bed_attenuation_db`, défaut −18 dB) et n'est pas traité par ce ducking adaptatif.
+
+Les valeurs RMS mesurent le niveau moyen d'une plage audio ; elles ne remplacent pas une mesure de sonie intégrée LUFS ni une analyse fréquentielle de masquage. La marge par défaut de 10 dB et l'atténuation minimale de 1 dB sont des conventions initiales, configurables et à calibrer sur des enregistrements réels. La référence radio EBU R 128 concerne la sonie du programme complet, pas l'atténuation individuelle des fonds. La v1 ne réalise pas de mastering EBU R 128.
 
 ### Entrée des chants
 
