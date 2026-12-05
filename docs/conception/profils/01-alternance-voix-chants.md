@@ -79,25 +79,27 @@ Le choix doit être fait sans réordonner les chants. Les chants doivent conserv
 
 ## 7. Chevauchements et continuité musicale
 
-### Règle confirmée : aucun chevauchement entre chants
+### Règle absolue : aucun chevauchement entre chants
 
 - Deux chants ne peuvent jamais se chevaucher, même brièvement.
 - Le chant 2 doit être terminé avant que le chant 3 commence.
 - L'ordre des chants doit être conservé.
 - Cette interdiction est absolue, y compris pour les transitions : pas de crossfade entre deux chants.
 
-### Chevauchement voix–chant
+### Chevauchement voix–chant autorisé
 
-Le chevauchement entre une voix et un chant est autorisé en général. Un chant peut être en cours lorsqu'une voix commence, et une voix peut être en cours lorsqu'un chant commence.
+Le chevauchement entre une voix et un chant est autorisé. Un chant peut être en cours lorsqu'une voix commence, et une voix peut être en cours lorsqu'un chant commence.
 
-### Ambiguïté à résoudre pour la voix 3 et le chant 2
+### Règle confirmée : voix 3 et chant 2
 
-La précision donnée comporte deux indications incompatibles si « avant voix 3 » désigne le début de la voix 3 :
+La voix 3 peut commencer pendant que le chant 2 est encore en cours. Le chant 2 continue donc pendant une partie de la voix 3, mais il doit impérativement se terminer **avant la fin de la voix 3**.
 
-- la voix 3 peut commencer pendant que le chant 2 est encore en cours ;
-- le chant 2 doit terminer avant la voix 3.
+En notant les instants de début et de fin :
+- début de la voix 3 < fin du chant 2 ;
+- fin du chant 2 < fin de la voix 3 ;
+- le chant 3 ne peut commencer qu'après la fin du chant 2.
 
-Ces deux conditions ne peuvent pas être vraies simultanément sur une même timeline. Il faut préciser le repère visé par « avant voix 3 ». Aucune des deux interprétations n'est considérée comme validée pour le moment.
+Donc : chevauchement voix 3–chant 2 autorisé ; chevauchement chant 2–chant 3 interdit.
 
 ### Espaces entre les chants
 
@@ -121,11 +123,10 @@ Aucune règle de coupe, de déplacement ou de superposition non confirmée ne do
 
 ## 9. Points restant à confirmer
 
-1. Pour la voix 3 et le chant 2, « le chant 2 doit terminer avant voix 3 » signifie-t-il avant le **début** de la voix 3, avant sa **fin**, ou avant le **chant 3** ?
-2. La plage 1 h 25–1 h 35 représente-t-elle une plage acceptable, ou l'utilisateur choisira-t-il une durée cible exacte pour chaque épisode ?
-3. Les génériques protégés doivent-ils également être exclus de toute modification de gain par le mastering global de sortie ?
-4. Le niveau en décibels du fond dédié s'applique-t-il aussi aux chants lorsqu'ils servent de fond sous une voix, ou faut-il un réglage distinct ?
-5. Lorsqu'une voix commence pendant un chant, existe-t-il une règle de durée maximale pendant laquelle ce chant peut continuer sous cette voix ?
+1. La plage 1 h 25–1 h 35 représente-t-elle une plage acceptable, ou l'utilisateur choisira-t-il une durée cible exacte pour chaque épisode ?
+2. Les génériques protégés doivent-ils également être exclus de toute modification de gain par le mastering global de sortie ?
+3. Le niveau en décibels du fond dédié s'applique-t-il aussi aux chants lorsqu'ils servent de fond sous une voix, ou faut-il un réglage distinct ?
+4. Lorsqu'une voix commence pendant un chant, existe-t-il une règle de durée maximale pendant laquelle ce chant peut continuer sous cette voix ?
 
 ---
 
