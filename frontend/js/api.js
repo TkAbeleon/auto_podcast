@@ -75,6 +75,7 @@ export const listEpisodeTasks = (episodeId) => request(`/episodes/${episodeId}/t
 // URLs audio directes (lecture et téléchargement dans le navigateur).
 export const audioUrl = {
   montage: (episodeId) => `${API_BASE}/episodes/${episodeId}/audio/montage`,
+  generatedOutput: (episodeId, filename) => `${API_BASE}/episodes/${episodeId}/audio/outputs/${encodeURIComponent(filename)}`,
   voiceOffClean: (episodeId) => `${API_BASE}/episodes/${episodeId}/audio/voice-off-clean`,
   media: (episodeId, mediaId) => `${API_BASE}/episodes/${episodeId}/audio/media/${mediaId}`,
 };
