@@ -117,8 +117,8 @@ class PlannerHappyPathTests(unittest.TestCase):
         self.assertTrue(any(b.start_ms < last.end_ms and b.end_ms >= last.end_ms for b in self.beds))
 
     def test_adaptive_ducking_uses_each_overlapping_voice_level(self) -> None:
-        inputs = full_inputs(voices=(30_000, 120_000), songs=(100_000,))
-        inputs = replace(inputs, voice_rms_dbfs=(-18.0, -27.0), song_rms_dbfs=(-12.0,))
+        inputs = full_inputs(voices=(30_000, 120_000, 60_000), songs=(100_000, 80_000))
+        inputs = replace(inputs, voice_rms_dbfs=(-18.0, -27.0, -16.0), song_rms_dbfs=(-12.0, -20.0))
         plan = plan_alternance_timeline(
             inputs, MontageSettings(song_entry_delay_s=1.0, voice_background_margin_db=10.0)
         )
