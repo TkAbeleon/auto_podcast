@@ -68,6 +68,8 @@ class VoiceOffProcessingService:
 
         payload = {
             "silence_threshold_dbfs": settings.silence_threshold_dbfs,
+            "minimum_marker_duration_ms": settings.minimum_marker_duration_ms,
+            "cleaned_duration_ms": result.cleaned_duration_ms,
             "segments": [
                 {"start_ms": segment.start_ms, "end_ms": segment.end_ms}
                 for segment in result.track.segments
