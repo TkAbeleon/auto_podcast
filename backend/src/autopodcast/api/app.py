@@ -1,6 +1,7 @@
 """Fabrique de l'application FastAPI."""
 
 from fastapi import FastAPI
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from autopodcast import __version__
 from autopodcast.api.errors import register_error_handlers
@@ -9,6 +10,20 @@ from autopodcast.api.schemas import ErrorResponse
 from autopodcast.config.settings import Settings
 
 API_PREFIX = "/api/v1"
+
+
+class TrailingSlashMiddleware:
+    """Traite `/chemin/` comme `/chemin` (comportement de l'ancien routeur)."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            path = scope["path"]
+            if len(path) > 1 and path.endswith("/"):
+                scope = {**scope, "path": path.rstrip("/") or "/"}
+        await self.app(scope, receive, send)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -28,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         },
     )
     app.state.settings = settings
+    app.add_middleware(TrailingSlashMiddleware)
 
     app.include_router(meta.router, prefix=API_PREFIX)
     app.include_router(health.router, prefix=API_PREFIX)

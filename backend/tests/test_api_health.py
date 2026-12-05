@@ -94,6 +94,11 @@ class HealthApiTests(unittest.TestCase):
         self.assertIn("/api/v1/health", schema.json()["paths"])
         self.assertEqual(self.client.get(f"{API_PREFIX}/docs").status_code, 200)
 
+    def test_trailing_slash_is_accepted_without_redirect(self) -> None:
+        for path in ("/api/v1/", "/api/v1/health/"):
+            response = self.client.get(path, follow_redirects=False)
+            self.assertEqual(response.status_code, 200, path)
+
     def test_default_settings_listen_locally(self) -> None:
         settings = Settings()
         self.assertEqual((settings.host, settings.port), ("127.0.0.1", 8765))
