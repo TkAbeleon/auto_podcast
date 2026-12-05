@@ -365,7 +365,7 @@ export async function renderEditor(container, params = {}) {
     const saveButton = el("button", { className: "btn btn-primary", type: "submit" }, "Enregistrer les réglages");
     const message = el("p", { className: "muted", role: "status" });
     form.append(el("p", { className: "muted" },
-      "Le ducking adaptatif mesure le RMS de chaque voix et de chaque chant. Pendant chaque chevauchement, il vise l’écart configuré en dB sans amplifier le chant. L’atténuation fixe est utilisée seulement si une mesure est indisponible. Le fond dédié garde son gain fixe."));
+      "Le ducking adaptatif mesure le RMS de chaque voix et de chaque chant. Pendant chaque chevauchement, il vise l’écart configuré en dB, sans jamais amplifier le chant, et applique toujours une petite atténuation minimale. L’atténuation de secours sert uniquement si une mesure est indisponible. Le fond dédié garde son gain fixe."));
     const fields = [
       ["silence_threshold_dbfs", "Seuil des silences-marqueurs (dBFS)", -120, 0, 1],
       ["song_entry_delay_s", "Délai minimal du chant après le début de la voix N (s)", 0.1, 600, 0.1],
@@ -373,6 +373,7 @@ export async function renderEditor(container, params = {}) {
       ["bed_tail_out_s", "Fond dédié : prolongation après la voix (s, max 5)", 0, 5, 0.1],
       ["bed_attenuation_db", "Fond dédié : atténuation relative (dB)", -60, -0.1, 0.5],
       ["song_duck_attenuation_db", "Atténuation de secours si mesure indisponible (dB)", -60, -0.1, 0.5],
+      ["song_duck_min_attenuation_db", "Atténuation minimale du chant sous une voix (dB)", -60, -0.1, 0.5],
       ["voice_background_margin_db", "Écart RMS voix–chant visé pendant le ducking (dB)", 0.1, 40, 0.5],
       ["duck_attack_s", "Ducking : attaque (s)", 0.01, 10, 0.05],
       ["duck_release_s", "Ducking : relâchement (s)", 0.01, 10, 0.05],
@@ -420,7 +421,7 @@ export async function renderEditor(container, params = {}) {
     const settings = state.settings;
     if (!settings || !form) return;
     for (const [name] of [["silence_threshold_dbfs"], ["song_entry_delay_s"], ["bed_lead_in_s"],
-      ["bed_tail_out_s"], ["bed_attenuation_db"], ["song_duck_attenuation_db"], ["voice_background_margin_db"], ["duck_attack_s"],
+      ["bed_tail_out_s"], ["bed_attenuation_db"], ["song_duck_attenuation_db"], ["song_duck_min_attenuation_db"], ["voice_background_margin_db"], ["duck_attack_s"],
       ["duck_release_s"], ["target_duration_min_s"], ["target_duration_max_s"],
       ["target_duration_ideal_s"]]) {
       form.elements[name].value = settings[name];
