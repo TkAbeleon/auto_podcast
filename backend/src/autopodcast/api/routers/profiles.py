@@ -1,8 +1,4 @@
-"""Profils de podcast activés (lecture seule).
-
-Le profil 01 est disponible. Le profil 02 est spécifié dans la documentation,
-mais reste masqué de l'API tant que la génération multi-sorties n'est pas implémentée.
-"""
+"""Profils de podcast disponibles (lecture seule)."""
 
 from fastapi import APIRouter
 
@@ -14,9 +10,12 @@ router = APIRouter(prefix="/profiles", tags=["profiles"])
 
 _PROFILE_DESCRIPTIONS = {
     "alternance-voix-chants": (
-        "Générique d'ouverture, interventions vocales alternées avec des chants "
-        "intégralement conservés, fond dédié sous la première et la dernière voix, "
-        "générique de fin. Durée annoncée : 1 h 25 – 1 h 35."
+        "Générique d’ouverture, voix et chants intégraux avec fond dédié en relais, "
+        "puis générique de fin. Durée cible : 1 h 25 – 1 h 35."
+    ),
+    "sessions-voix-off": (
+        "Un seul enregistrement est segmenté par des silences internes d’au moins "
+        "7 secondes. Chaque section devient un podcast autonome."
     ),
 }
 
@@ -36,6 +35,11 @@ _PROFILE_EXPECTED_MEDIA = {
          "detail": "Fond musical des première et dernière voix, en relais avec les chants ; "
                    "marges de 5 secondes maximum, tempo inchangé."},
     ],
+    "sessions-voix-off": [
+        {"role": "voice_off", "label": "Voix off (source du lot)", "required": "oui", "detail": "Sections séparées par des silences continus d’au moins 7 secondes."},
+        {"role": "opening_jingle", "label": "Générique d’ouverture", "required": "oui", "detail": "Fichier protégé commun à toutes les sorties."},
+        {"role": "ending_jingle", "label": "Générique de fermeture", "required": "oui", "detail": "Fichier distinct, protégé et commun à toutes les sorties."},
+    ],
 }
 
 _PROFILE_CONSTRAINTS = {
@@ -49,6 +53,14 @@ _PROFILE_CONSTRAINTS = {
         "La voix N+1 commence au moins 30 secondes après la fin de la voix N.",
         "Le fond dédié se limite à 5 secondes de marge avant/après la voix, tempo inchangé.",
         "Le chant sous une voix est atténué puis remonte quand la voix se termine.",
+    ],
+    "sessions-voix-off": [
+        "Un silence continu d’au moins 7 secondes sépare deux sessions ; le marqueur est supprimé.",
+        "Chaque session produit un podcast indépendant, dans l’ordre source.",
+        "Structure : générique d’ouverture → voix off complète → générique de fermeture.",
+        "Les deux génériques sont des fichiers distincts, protégés et réutilisés à l’identique.",
+        "Aucune durée cible ni limite de durée.",
+        "Nommage : nom_source_1.wav, nom_source_2.wav, etc.",
     ],
 }
 
