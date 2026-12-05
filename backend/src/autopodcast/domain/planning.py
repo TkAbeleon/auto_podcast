@@ -505,8 +505,6 @@ def _split_bed_interval(
     return pieces
 
 
-def _kind_rank(
-
 def _kind_rank(kind: SegmentKind) -> int:
     """Ordre de rendu à position égale : génériques, fond, voix, chants."""
     return {SegmentKind.JINGLE_IN: 0, SegmentKind.JINGLE_OUT: 1, SegmentKind.BED: 2,
