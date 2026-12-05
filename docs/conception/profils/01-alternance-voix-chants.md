@@ -1,11 +1,11 @@
 # Profil de podcast 01 — Alternance voix / chants avec fonds superposés
 
 > **Statut : brouillon de compréhension — à valider par l'utilisateur.**  
-> Ce document consigne la première conception d'un profil de podcast. Il ne constitue pas encore une spécification définitive ni une décision d'implémentation.
+> Ce document consigne la conception provisoire d'un profil de podcast. Il ne constitue pas encore une spécification définitive ni une décision d'implémentation.
 
 ## 1. Objectif du profil
 
-Traiter en priorité un format jugé particulièrement difficile : une émission composée d'un générique d'ouverture, d'interventions vocales et de chants qui peuvent se chevaucher avec les voix, puis d'une voix de clôture et d'un générique de fin.
+Traiter en priorité un format jugé particulièrement difficile : une émission composée d'un générique d'ouverture, d'interventions vocales et de chants dont le placement peut se chevaucher avec les voix, puis d'une voix de clôture et d'un générique de fin.
 
 Le projet doit pouvoir accueillir plusieurs profils de podcast. Les règles décrites ici sont propres à ce premier profil et ne doivent pas être imposées automatiquement aux autres formats.
 
@@ -15,7 +15,7 @@ Séquence éditoriale attendue :
 
 1. Générique d'ouverture.
 2. Première intervention vocale.
-3. Alternance d'interventions vocales et de chants, avec chevauchements possibles.
+3. Alternance d'interventions vocales et de chants, avec chevauchements voix–chant possibles.
 4. Dernière intervention vocale.
 5. Générique de fin.
 
@@ -54,7 +54,10 @@ Ce schéma décrit les éléments et leur ordre général ; le placement exact d
 
 ### Chants
 
-La règle générale du projet reste de préserver les chants dans leur intégralité : aucune coupe arbitraire du contenu d'une chanson pour faire rentrer l'émission dans la durée.
+- Les chants doivent être préservés dans leur intégralité : aucune coupe arbitraire de leur contenu pour faire rentrer l'émission dans la durée.
+- **Deux chants ne doivent jamais être audibles en même temps. Le chevauchement chant–chant est strictement interdit.**
+- En conséquence, un chant doit être terminé avant le début du chant suivant. Aucun crossfade qui superpose deux chants n'est autorisé dans ce profil.
+- Cette interdiction ne concerne pas le chevauchement entre une voix et un chant.
 
 ## 5. Fonds dédiés
 
@@ -75,11 +78,26 @@ Le choix doit être fait sans réordonner les chants. Les chants doivent conserv
 
 ## 7. Chevauchements et continuité musicale
 
-- Un chant peut commencer alors qu'une intervention vocale est déjà en cours.
-- Les chants doivent conserver leur ordre d'apparition ; le chevauchement ne doit pas inverser leur succession.
-- Un chant peut encore être en cours au moment où la voix suivante commence.
-- Si un espace sans chant apparaît entre deux chants alors que la voix est toujours en cours, le fond dédié peut être ajouté dans cet espace.
-- Le point exact auquel le chant précédent doit se terminer par rapport à la voix suivante reste à clarifier : la description actuelle mentionne à la fois que la voix suivante est déjà présente et que le chant doit se terminer « avant la voix suivante ».
+### Chevauchements autorisés
+
+- Une voix peut commencer alors qu'un chant est déjà en cours.
+- Un chant peut commencer alors qu'une voix est déjà en cours.
+- Une voix et un chant peuvent donc être présents simultanément.
+
+### Chevauchements interdits
+
+- Deux chants ne peuvent jamais se chevaucher, même brièvement.
+- Le chant 2 doit être terminé avant que le chant 3 commence.
+- L'ordre des chants doit être conservé.
+
+### Espaces entre les chants
+
+- Si un espace sans chant apparaît entre deux chants alors qu'une voix est toujours en cours, le fond dédié peut être ajouté dans cet espace.
+- L'ajout du fond dédié ne doit pas provoquer de chevauchement entre deux chants.
+
+### Exemple de principe
+
+La voix 3 peut commencer pendant que le chant 2 est encore en cours. Le chant 2 se termine ensuite ; le chant 3 ne peut commencer qu'après cette fin. La voix 3 peut continuer pendant cet intervalle et pendant le chant 3.
 
 ## 8. Contraintes de planification à respecter
 
@@ -88,7 +106,8 @@ Le moteur de timeline de ce profil devra au minimum représenter séparément :
 - les interventions vocales ;
 - les chants, avec leur ordre et leurs bornes temporelles ;
 - les fonds dédiés ;
-- les chevauchements entre voix et chants ;
+- les chevauchements autorisés entre voix et chants ;
+- l'interdiction absolue de chevauchement entre chants ;
 - les espaces éventuels entre deux chants.
 
 Le calcul de durée devra prendre en compte les chevauchements réels. Il ne suffit donc pas d'additionner la durée de tous les fichiers.
@@ -97,10 +116,10 @@ Aucune règle de coupe, de déplacement ou de superposition non confirmée ne do
 
 ## 9. Points restant à confirmer
 
-1. Quand un chant se poursuit pendant que la voix suivante a commencé, doit-il se terminer **avant la fin de cette voix**, ou doit-il se terminer avant un autre repère ?
-2. La plage 1 h 25–1 h 35 représente-t-elle une plage acceptable, ou l'utilisateur choisira-t-il une durée cible exacte pour chaque épisode ?
-3. Les génériques protégés doivent-ils également être exclus de toute modification de gain par le mastering global de sortie ?
-4. Le niveau en décibels du fond dédié s'applique-t-il aussi aux chants lorsqu'ils servent de fond sous une voix, ou faut-il un réglage distinct ?
+1. La plage 1 h 25–1 h 35 représente-t-elle une plage acceptable, ou l'utilisateur choisira-t-il une durée cible exacte pour chaque épisode ?
+2. Les génériques protégés doivent-ils également être exclus de toute modification de gain par le mastering global de sortie ?
+3. Le niveau en décibels du fond dédié s'applique-t-il aussi aux chants lorsqu'ils servent de fond sous une voix, ou faut-il un réglage distinct ?
+4. Lorsqu'une voix commence pendant un chant, existe-t-il une règle de durée maximale pendant laquelle ce chant peut continuer sous cette voix ?
 
 ---
 
