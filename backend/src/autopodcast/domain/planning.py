@@ -42,7 +42,6 @@ BED_MAX_MARGIN_MS = 5_000      # Profil 01 section 3 : marge maximale du fond d�
 
 # Marges d'implémentation (conventions documentées, non spécifiées).
 SONG_GAP_MS = 1_000            # Règle E : espace net entre la fin d'un chant et le suivant.
-NEXT_VOICE_MARGIN_MS = 1_000   # Règle D : la voix N+1 se termine après la fin du chant N.
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,24 +171,24 @@ def _place_segments(inputs: PlanningInputs, settings: MontageSettings) -> list[T
 
         if song_available:
             song_duration = song_durations[voice_number - 1]
-            # Règle A : strictement après le début de la voix.
-            # Règle C : se termine au moins 30 s après la fin de la voix,
-            # garantissant 30 s continues de chant seul.
-            # Règle E : commence après la fin du chant précédent.
+            # Politique « musique prioritaire » : le chant commence après
+            # la fin de la voix N, puis est joué intégralement et seul.
+            # Le délai configuré reste un délai minimal depuis le début de la voix.
+            # Aucun chant ne chevauche le précédent.
             song_start = max(
                 voice_start + entry_delay_ms,
-                voice_end + MIN_SONG_SOLO_MS - song_duration,
+                voice_end + 1,
                 (prev_song_end + SONG_GAP_MS) if prev_song_end is not None else 0,
             )
             song_end = song_start + song_duration
             songs.append((song_start, song_end))
             prev_song_end = song_end
 
-            # Règle D : la voix suivante doit se terminer après la fin de ce chant.
-            next_duration = voice_durations[voice_number]
+            # La voix N+1 entre après la fin du chant, tout en respectant
+            # l'espacement minimal de 30 s entre deux interventions vocales.
             pending_next_start = max(
                 voice_end + MIN_VOICE_GAP_MS,
-                song_end - next_duration + NEXT_VOICE_MARGIN_MS,
+                song_end,
             )
 
     # 3. Fond dédié : première et dernière voix obligatoires, relais ensuite.
@@ -278,9 +277,10 @@ def _plan_bed_segments(
 
         if voice_number == 1:
             bed_start = voice_start - bed_lead_ms
-        elif previous_song_end is not None and previous_song_end > voice_start:
-            # La voix démarre pendant un chant : le fond prend le relais à sa fin.
-            bed_start = previous_song_end
+        elif previous_song_end is not None:
+            # Le fond ne démarre qu'après le chant précédent : pas de
+            # superposition involontaire entre chant et fond dédié.
+            bed_start = max(previous_song_end, voice_start - bed_lead_ms, last_bed_end)
         else:
             available = voice_start - last_bed_end
             bed_start = voice_start - min(bed_lead_ms, max(available, 0))
@@ -366,6 +366,7 @@ def check_timeline_constraints(segments: list[TimelineSegment]) -> list[Validati
     checks.append(_check_song_ends_before_next_voice_end(songs, voices))
     checks.append(_check_no_song_overlap(songs))
     checks.append(_check_bed_margins(beds, voices))
+    checks.append(_check_boundary_voice_bed(beds, voices))
     return checks
 
 
@@ -515,4 +516,33 @@ def _check_bed_margins(
     return ValidationCheck(
         "bed_margins", "Marges du fond dédié", CheckState.PASS,
         "Le fond dédié respecte la marge maximale de 5 secondes autour des voix.",
+    )
+
+
+
+def _check_boundary_voice_bed(
+    beds: list[TimelineSegment], voices: list[TimelineSegment],
+) -> ValidationCheck:
+    """Vérifie que le fond dédié accompagne la première et la dernière voix."""
+    if not voices:
+        return ValidationCheck(
+            "boundary_voice_bed", "Fonds dédiés des voix de début et de fin",
+            CheckState.BLOCKED, "Aucune intervention vocale ne peut être accompagnée.",
+        )
+
+    for number, voice in ((1, voices[0]), (len(voices), voices[-1])):
+        if not any(
+            bed.start_ms < voice.end_ms and bed.end_ms > voice.start_ms
+            for bed in beds
+        ):
+            return ValidationCheck(
+                "boundary_voice_bed", "Fonds dédiés des voix de début et de fin",
+                CheckState.BLOCKED,
+                f"La voix {number} n'est pas accompagnée par le fond dédié.",
+            )
+
+    return ValidationCheck(
+        "boundary_voice_bed", "Fonds dédiés des voix de début et de fin",
+        CheckState.PASS,
+        "La première et la dernière intervention utilisent réellement le fond dédié.",
     )

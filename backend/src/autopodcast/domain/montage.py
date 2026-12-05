@@ -39,10 +39,11 @@ class MontageSettings:
     # Sortie audio.
     sample_rate: int = 48_000
     output_format: str = "wav_16"  # wav_16 | wav_24 | wav_float
-    # Durée cible annoncée par le profil 01 : 1 h 25 – 1 h 35 (avertissement
-    # hors plage ; la plage reste souple tant que le choix exact n'est pas tranché).
+    # Durée cible du profil 01 : 1 h 25 – 1 h 30.
+    # Si les médias ne suffisent pas, le moteur avertit sans ajouter de silence
+    # artificiel, de boucle ou de répétition de contenu.
     target_duration_min_s: float = 5_100.0
-    target_duration_max_s: float = 5_700.0
+    target_duration_max_s: float = 5_400.0
 
     def __post_init__(self) -> None:
         self._check_range("silence_threshold_dbfs", self.silence_threshold_dbfs, -120.0, 0.0,

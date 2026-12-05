@@ -103,7 +103,7 @@ function episodeRow(episode, onChange) {
 
   const actions = el("div", { className: "row-actions" });
   actions.append(el("a", { className: "btn btn-secondary", href: `#editeur/${episode.id}` }, "Ouvrir"));
-  actions.append(el("a", { className: "btn btn-secondary", href: `#export/${episode.id}` }, "Export"));
+  actions.append(el("a", { className: "btn btn-secondary", href: `#export/${episode.id}` }, "Exporter"));
 
   const renameButton = el("button", { className: "btn btn-ghost", type: "button" }, "Renommer");
   renameButton.addEventListener("click", async () => {

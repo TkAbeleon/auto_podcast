@@ -108,7 +108,7 @@ class MontageFlowApiTests(unittest.TestCase):
         for check in result["validation"]:
             self.assertNotEqual(check["state"], "blocked", check["check_id"])
             if check["check_id"] != "duration_target":
-                # Durée cible : plage 1 h 25–1 h 35 inatteignable avec des
+                # Durée cible : plage 1 h 25–1 h 30 inatteignable avec des
                 # fichiers d'essai → avertissement attendu, jamais bloquant.
                 self.assertEqual(check["state"], "pass", check["check_id"])
 

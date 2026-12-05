@@ -51,7 +51,8 @@ class PlannerHappyPathTests(unittest.TestCase):
         states = {check.check_id: check.state for check in self.plan.checks}
         for check_id in ("voice_order", "voice_gap_30s", "song_starts_after_voice_start",
                          "voice_ends_before_song_end", "song_solo_30s",
-                         "song_ends_before_next_voice_end", "no_song_overlap", "bed_margins"):
+                         "song_ends_before_next_voice_end", "no_song_overlap", "bed_margins",
+                         "boundary_voice_bed"):
             self.assertEqual(states[check_id], CheckState.PASS, check_id)
 
     def test_editorial_structure_is_complete(self) -> None:
@@ -180,13 +181,16 @@ class PlannerPlacementVariants(unittest.TestCase):
         self.assertEqual(song_count.state, CheckState.WARNING)
         self.assertFalse(plan.has_blocking_conflicts)
 
-    def test_settings_change_song_entry_delay(self) -> None:
+    def test_song_is_kept_whole_and_plays_solo_before_next_voice(self) -> None:
         inputs = full_inputs(voices=(120_000, 60_000), songs=(240_000,),
                              jingle_in=10_000, jingle_out=10_000, bed=200_000)
         plan = plan_alternance_timeline(inputs, MontageSettings(song_entry_delay_s=2.0))
-        voice = next(s for s in plan.segments if s.kind is SegmentKind.VOICE)
+        voices = [s for s in plan.segments if s.kind is SegmentKind.VOICE]
         song = next(s for s in plan.segments if s.kind is SegmentKind.SONG)
-        self.assertEqual(song.start_ms, voice.start_ms + 2_000)
+        self.assertGreater(song.start_ms, voices[0].end_ms)
+        self.assertEqual(song.start_ms, voices[0].end_ms + 1)
+        self.assertEqual(song.duration_ms, 240_000)
+        self.assertEqual(voices[1].start_ms, song.end_ms)
 
 
 class PlannerConflictTests(unittest.TestCase):
@@ -295,6 +299,15 @@ class ValidatorFaultInjectionTests(unittest.TestCase):
         ]
         checks = {c.check_id: c.state for c in check_timeline_constraints(segments)}
         self.assertEqual(checks["song_solo_30s"], CheckState.BLOCKED)
+
+    def test_validator_detects_missing_boundary_dedicated_bed(self) -> None:
+        segments = [
+            TimelineSegment(kind=SegmentKind.VOICE, start_ms=10_000, end_ms=20_000, label="Voix 1"),
+            TimelineSegment(kind=SegmentKind.SONG, start_ms=20_001, end_ms=80_001, label="Chant 1"),
+            TimelineSegment(kind=SegmentKind.VOICE, start_ms=80_001, end_ms=100_001, label="Voix 2"),
+        ]
+        checks = {c.check_id: c.state for c in check_timeline_constraints(segments)}
+        self.assertEqual(checks["boundary_voice_bed"], CheckState.BLOCKED)
 
     def test_detects_voice_overlap(self) -> None:
         segments = self._base_segments()

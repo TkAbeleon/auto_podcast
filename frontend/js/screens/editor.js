@@ -44,8 +44,12 @@ export async function renderEditor(container, params = {}) {
   header.append(titleBlock);
   const actions = el("div", { className: "editor-actions" });
   const generateButton = el("button", { className: "btn btn-primary", type: "button" }, "Générer le montage");
+  const exportButton = el("a", {
+    className: "btn btn-secondary",
+    href: `#export/${state.episode.id}`,
+  }, "Exporter");
   const settingsToggle = el("button", { className: "btn btn-secondary", type: "button" }, "Réglages de montage");
-  actions.append(generateButton, settingsToggle);
+  actions.append(generateButton, exportButton, settingsToggle);
   header.append(actions);
   container.append(header);
 
@@ -320,7 +324,7 @@ export async function renderEditor(container, params = {}) {
       ["Type", typeLabel(segment.kind)],
       ["Position", `${formatClock(segment.start_ms / 1000)} → ${formatClock(segment.end_ms / 1000)}`],
       ["Durée", formatDuration(segment.duration_ms)],
-      ["Niveau", segment.kind === "bed" ? formatDb(segment.gain_db) : "0.0 dBFS (référence)"],
+      ["Gain relatif appliqué", segment.kind === "bed" ? formatDb(segment.gain_db) : "0 dB (neutre)"],
     ];
     if (segment.kind === "song") {
       rows.push(["Niveau sous une voix", formatDb(segment.duck_gain_db)]);
@@ -358,7 +362,7 @@ export async function renderEditor(container, params = {}) {
     const message = el("p", { className: "muted", role: "status" });
     const fields = [
       ["silence_threshold_dbfs", "Seuil des silences-marqueurs (dBFS)", -120, 0, 1],
-      ["song_entry_delay_s", "Entrée du chant N après le début de la voix N (s)", 0.1, 600, 0.1],
+      ["song_entry_delay_s", "Délai minimal du chant après le début de la voix N (s)", 0.1, 600, 0.1],
       ["bed_lead_in_s", "Fond dédié : avance avant la voix (s, max 5)", 0, 5, 0.1],
       ["bed_tail_out_s", "Fond dédié : prolongation après la voix (s, max 5)", 0, 5, 0.1],
       ["bed_attenuation_db", "Fond dédié : atténuation (dB)", -60, -0.1, 0.5],
