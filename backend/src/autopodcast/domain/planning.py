@@ -305,8 +305,16 @@ def _place_segments(
         segments.append(TimelineSegment(
             kind=SegmentKind.SONG, start_ms=start, end_ms=end,
             label=f"Chant {number}", media_id=None, source_end_ms=end - start,
-            duck_gain_db=_song_duck_gain_db(number, start, end, voices, inputs, settings),
+            duck_gain_db=min(
+                (gain for _, _, gain in _song_duck_gain_intervals_db(
+                    number, start, end, voices, inputs, settings
+                )),
+                default=settings.song_duck_attenuation_db,
+            ),
             duck_intervals_ms=tuple(_duck_intervals(start, end, voices, number)),
+            duck_gain_intervals_db=_song_duck_gain_intervals_db(
+                number, start, end, voices, inputs, settings
+            ),
         ))
 
     if inputs.jingle_out_ms:
@@ -346,51 +354,60 @@ def _duck_intervals(
 def _adaptive_background_gain_db(
     background_rms_dbfs: float | None,
     voice_rms_dbfs: float | None,
-    configured_attenuation_db: float,
+    fallback_attenuation_db: float,
     margin_db: float,
 ) -> float:
-    """Adapte le gain du fond pour le maintenir sous le niveau RMS de la voix."""
+    """Calcule le gain pour viser une voix plus forte que le fond de margin_db."""
     if (
         background_rms_dbfs is None
         or voice_rms_dbfs is None
         or not math.isfinite(background_rms_dbfs)
         or not math.isfinite(voice_rms_dbfs)
     ):
-        return configured_attenuation_db
-    required_db = voice_rms_dbfs - margin_db - background_rms_dbfs
-    # L'atténuation configurée est un minimum ; un fond fort est abaissé davantage.
-    return min(configured_attenuation_db, required_db)
+        return fallback_attenuation_db
+    # RMS après gain = RMS du fond + gain. On limite le gain à [−60, 0] dB :
+    # le moteur n'amplifie jamais le chant pour atteindre la marge cible.
+    required_gain_db = voice_rms_dbfs - margin_db - background_rms_dbfs
+    return max(-60.0, min(0.0, required_gain_db))
 
 
-def _song_duck_gain_db(
+def _song_duck_gain_intervals_db(
     song_number: int,
     song_start: int,
     song_end: int,
     voices: list[tuple[int, int]],
     inputs: PlanningInputs,
     settings: MontageSettings,
-) -> float:
-    """Calcule un ducking propre à chaque chant à partir des mesures RMS réelles."""
+) -> tuple[tuple[int, int, float], ...]:
+    """Calcule un gain adapté pour chaque portion de chant sous une intervention."""
     song_index = song_number - 1
-    if song_index >= len(inputs.song_rms_dbfs):
-        return settings.song_duck_attenuation_db
-    overlapping_voice_levels = [
-        inputs.voice_rms_dbfs[index]
-        for index in (song_index, song_index + 1)
-        if index < len(voices)
-        and index < len(inputs.voice_rms_dbfs)
-        and max(song_start, voices[index][0]) < min(song_end, voices[index][1])
-    ]
-    if not overlapping_voice_levels:
-        return settings.song_duck_attenuation_db
-    # La voix la plus faible parmi les chevauchements reste la référence d'intelligibilité.
-    reference_voice = min(overlapping_voice_levels)
-    return _adaptive_background_gain_db(
-        inputs.song_rms_dbfs[song_index],
-        reference_voice,
-        settings.song_duck_attenuation_db,
-        settings.voice_background_margin_db,
+    song_level = (
+        inputs.song_rms_dbfs[song_index]
+        if song_index < len(inputs.song_rms_dbfs)
+        else None
     )
+    intervals: list[tuple[int, int, float]] = []
+    for voice_index in (song_index, song_index + 1):
+        if voice_index >= len(voices):
+            break
+        voice_start, voice_end = voices[voice_index]
+        overlap_start = max(song_start, voice_start)
+        overlap_end = min(song_end, voice_end)
+        if overlap_start >= overlap_end:
+            continue
+        voice_level = (
+            inputs.voice_rms_dbfs[voice_index]
+            if voice_index < len(inputs.voice_rms_dbfs)
+            else None
+        )
+        gain_db = _adaptive_background_gain_db(
+            song_level,
+            voice_level,
+            settings.song_duck_attenuation_db,
+            settings.voice_background_margin_db,
+        )
+        intervals.append((overlap_start, overlap_end, gain_db))
+    return tuple(intervals)
 
 
 def _bed_gain_for_interval(
