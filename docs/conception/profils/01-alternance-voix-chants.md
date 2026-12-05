@@ -55,14 +55,20 @@ Le fond dédié et le chant peuvent se relayer au cours d'une même intervention
 
 Pour les voix intermédiaires, le moteur choisit automatiquement le placement selon la disponibilité temporelle et dans le respect de toutes les règles absolues.
 
+Le chant associé à la voix N commence **après le début de la voix N**. Deux placements sont possibles :
+- il commence pendant que la voix N est encore en cours ;
+- il commence après la fin de la voix N.
+
+Le chant continue ensuite après la fin de la voix N. Il peut donc fournir un passage musical seul avant l'entrée de la voix N+1.
+
 Un montage mixte peut fonctionner ainsi :
 1. La voix commence avec le fond dédié.
-2. Le chant associé commence pendant que cette voix est déjà en cours.
-3. Pendant la voix, le niveau du chant est abaissé.
-4. À la fin de la voix, le niveau du chant remonte.
+2. Le chant associé commence pendant la voix ou après sa fin, selon la disponibilité temporelle.
+3. Si la voix est encore en cours, le niveau du chant est abaissé pour qu'il serve de fond.
+4. À la fin de la voix, le niveau du chant remonte s'il est toujours en cours.
 5. Le chant continue seul pendant la durée requise.
 6. Si le chant se termine pendant que la voix suivante est encore en cours, le fond dédié peut reprendre dans l'espace laissé libre.
-7. Le chant suivant ne commence qu'après la fin du chant précédent, et selon les règles de placement du chant associé à sa propre voix.
+7. Le chant suivant ne commence qu'après la fin du chant précédent.
 
 Le chant peut donc servir de fond sous une voix, puis redevenir le son principal lorsque la voix se termine. Le fond dédié peut prendre le relais lorsqu'aucun chant n'est en cours.
 
@@ -70,17 +76,17 @@ Le chant peut donc servir de fond sous une voix, puis redevenir le son principal
 
 ### A. Début du chant N par rapport à la voix N
 
-- **Le chant N ne doit pas commencer exactement au même instant que le début de la voix N.**
+- **Le chant N ne doit pas commencer au même instant que la voix N, ni avant elle.**
 - La voix N commence d'abord.
-- Le chant N peut ensuite commencer **pendant que la voix N est toujours en cours**.
-- Le placement est donc décalé : le moteur ne doit pas lancer la voix N et le chant N simultanément.
-- La position exacte du départ du chant dans la voix est déterminée automatiquement selon les disponibilités et les autres contraintes.
+- Le chant N peut ensuite commencer **pendant que la voix N est encore en cours, ou après la fin de la voix N**.
+- Le moteur choisit entre ces deux placements selon les disponibilités temporelles et les autres contraintes.
+- Il n'est donc pas obligatoire que le chant N commence pendant la voix N.
 
 ### B. Fin de la voix N par rapport au chant N
 
 - **La voix N doit se terminer avant la fin du chant N.**
 - Le chant N doit donc continuer après la fin de la voix N.
-- Cette règle est obligatoire, quelle que soit la position exacte du début du chant dans la voix.
+- Cette règle s'applique que le chant commence pendant la voix N ou après sa fin.
 
 ### C. Au moins 30 secondes de chant sans voix
 
@@ -130,14 +136,14 @@ Le chant peut donc servir de fond sous une voix, puis redevenir le son principal
 8. Après le début de la voix 3, le chant 3 peut commencer pendant que cette voix est toujours en cours, mais seulement après la fin du chant 2.
 9. La voix 3 se termine avant la fin du chant 3.
 
-### Exemple B — chant 2 se termine avant le début de voix 3
+### Exemple B — chant 2 commence après la fin de voix 2
 
-1. La voix 2 commence avec le fond dédié.
-2. Le chant 2 commence après le début de la voix 2 et avant sa fin.
-3. La voix 2 se termine avant la fin du chant 2.
-4. Le chant 2 joue seul pendant au moins 30 secondes continues, puis se termine.
-5. La voix 3 commence après le chant 2.
-6. Le chant 3 commence après le début de la voix 3, pendant que celle-ci est encore en cours.
+1. La voix 2 commence avec le fond dédié et se termine.
+2. Le chant 2 commence après la fin de la voix 2.
+3. Le chant 2 joue seul pendant au moins 30 secondes continues.
+4. La voix 3 commence ensuite ; elle peut commencer pendant que le chant 2 est toujours en cours.
+5. Le chant 2 se termine avant la fin de la voix 3.
+6. Le chant 3 peut commencer après le début de la voix 3, pendant que celle-ci est encore en cours, mais seulement après la fin du chant 2.
 
 ## 7. Placement automatique et vérification des contraintes
 
