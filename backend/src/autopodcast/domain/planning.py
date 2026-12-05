@@ -33,6 +33,7 @@ ici : le planificateur reçoit uniquement les interventions déjà extraites.
 """
 
 from dataclasses import dataclass
+import math
 
 from autopodcast.domain.montage import MontageSettings
 from autopodcast.domain.timeline import (
@@ -65,6 +66,9 @@ class PlanningInputs:
     jingle_in_ms: int | None
     jingle_out_ms: int | None
     bed_ms: int | None
+    voice_rms_dbfs: tuple[float, ...] = ()
+    song_rms_dbfs: tuple[float, ...] = ()
+    bed_rms_dbfs: float | None = None
 
 
 def _ms(seconds: float) -> int:
@@ -203,7 +207,11 @@ def _schedule(inputs: PlanningInputs, settings: MontageSettings, rho: int) -> _S
         if index < len(song_ms):
             length = song_ms[index]
             after_previous = previous_song_end + SONG_GAP_MS if previous_song_end is not None else 0
-            floor_start = max(start + entry_ms, after_previous)
+            entry_floor = start + entry_ms
+            # Première voix : le fond dédié occupe au moins la moitié avant le relais au chant.
+            if index == 0:
+                entry_floor = max(entry_floor, start + (duration + 1) // 2)
+            floor_start = max(entry_floor, after_previous)
             earliest = max(floor_start, end + MIN_SONG_SOLO_MS - length, end - length + 1)
             latest = max(floor_start, end + 1)
             song_start = earliest + (latest - earliest) * rho // RHO_SCALE
@@ -215,6 +223,9 @@ def _schedule(inputs: PlanningInputs, settings: MontageSettings, rho: int) -> _S
                 "voice_gap_30s": end + MIN_VOICE_GAP_MS,
             }
             low = max(candidates.values())
+            # Dernière transition : la dernière voix est exclusivement sur fond dédié.
+            if index == len(voice_ms) - 2:
+                low = max(low, song_end)
             high = max(low, song_end)
             next_start = low + (high - low) * rho // RHO_SCALE
             if rho == 0:
@@ -294,7 +305,7 @@ def _place_segments(
         segments.append(TimelineSegment(
             kind=SegmentKind.SONG, start_ms=start, end_ms=end,
             label=f"Chant {number}", media_id=None, source_end_ms=end - start,
-            duck_gain_db=settings.song_duck_attenuation_db,
+            duck_gain_db=_song_duck_gain_db(number, start, end, voices, inputs, settings),
             duck_intervals_ms=tuple(_duck_intervals(start, end, voices, number)),
         ))
 
@@ -332,58 +343,122 @@ def _duck_intervals(
     return intervals
 
 
+def _adaptive_background_gain_db(
+    background_rms_dbfs: float | None,
+    voice_rms_dbfs: float | None,
+    configured_attenuation_db: float,
+    margin_db: float,
+) -> float:
+    """Adapte le gain du fond pour le maintenir sous le niveau RMS de la voix."""
+    if (
+        background_rms_dbfs is None
+        or voice_rms_dbfs is None
+        or not math.isfinite(background_rms_dbfs)
+        or not math.isfinite(voice_rms_dbfs)
+    ):
+        return configured_attenuation_db
+    required_db = voice_rms_dbfs - margin_db - background_rms_dbfs
+    # L'atténuation configurée est un minimum ; un fond fort est abaissé davantage.
+    return min(configured_attenuation_db, required_db)
+
+
+def _song_duck_gain_db(
+    song_number: int,
+    song_start: int,
+    song_end: int,
+    voices: list[tuple[int, int]],
+    inputs: PlanningInputs,
+    settings: MontageSettings,
+) -> float:
+    """Calcule un ducking propre à chaque chant à partir des mesures RMS réelles."""
+    song_index = song_number - 1
+    if song_index >= len(inputs.song_rms_dbfs):
+        return settings.song_duck_attenuation_db
+    overlapping_voice_levels = [
+        inputs.voice_rms_dbfs[index]
+        for index in (song_index, song_index + 1)
+        if index < len(voices)
+        and index < len(inputs.voice_rms_dbfs)
+        and max(song_start, voices[index][0]) < min(song_end, voices[index][1])
+    ]
+    if not overlapping_voice_levels:
+        return settings.song_duck_attenuation_db
+    # La voix la plus faible parmi les chevauchements reste la référence d'intelligibilité.
+    reference_voice = min(overlapping_voice_levels)
+    return _adaptive_background_gain_db(
+        inputs.song_rms_dbfs[song_index],
+        reference_voice,
+        settings.song_duck_attenuation_db,
+        settings.voice_background_margin_db,
+    )
+
+
+def _bed_gain_for_interval(
+    voice_index: int,
+    inputs: PlanningInputs,
+    settings: MontageSettings,
+) -> float:
+    voice_level = (
+        inputs.voice_rms_dbfs[voice_index]
+        if voice_index < len(inputs.voice_rms_dbfs)
+        else None
+    )
+    return _adaptive_background_gain_db(
+        inputs.bed_rms_dbfs,
+        voice_level,
+        settings.bed_attenuation_db,
+        settings.voice_background_margin_db,
+    )
+
+
 def _plan_bed_segments(
     voices: list[tuple[int, int]],
     songs: list[tuple[int, int]],
     inputs: PlanningInputs,
     settings: MontageSettings,
 ) -> list[TimelineSegment]:
-    """Segments du fond dédié, avec duplication si la source est trop courte.
-
-    - première et dernière voix : couverture intégrale imposée, marges ≤ 5 s
-      (réduites pour ne jamais empiéter sur un chant hors de la voix) ;
-    - voix intermédiaires : le fond comble uniquement les espaces laissés sans chant.
-    Les intervalles de fond ne se chevauchent jamais ; une répétition est une
-    portion consécutive (bord à bord) du même fichier, jamais superposée.
-    """
+    """Relais exclusif du fond dédié et des chants ; aucune superposition."""
     lead_ms = min(_ms(settings.bed_lead_in_s), BED_MAX_MARGIN_MS)
     tail_ms = min(_ms(settings.bed_tail_out_s), BED_MAX_MARGIN_MS)
     last_number = len(voices)
     floor = inputs.jingle_in_ms or 0
-    intervals: list[tuple[int, int]] = []
+    intervals: list[tuple[int, int, int]] = []
 
     for number, (v_start, v_end) in enumerate(voices, start=1):
-        if number in (1, last_number):
-            begin = max(v_start - lead_ms, floor)
-            for song_start, song_end in songs:
-                if song_start < v_start and song_end > begin:
-                    begin = min(max(begin, song_end), v_start)
-            end = v_end + tail_ms
-            for song_start, song_end in songs:
-                if song_start < v_end < song_end:
-                    end = v_end          # chant encore en cours : pas de marge de fin
-                elif v_end <= song_start < end:
-                    end = song_start
-            intervals.append((begin, end))
+        if number == 1 and number == last_number:
+            intervals.append((max(v_start - lead_ms, floor), v_end + tail_ms, number - 1))
             continue
-        # Voix intermédiaire : fenêtre [début - marge, fin] privée des chants.
+        if number == 1:
+            begin = max(v_start - lead_ms, floor)
+            first_song_start = songs[0][0] if songs else v_end + tail_ms
+            end = min(v_end + tail_ms, first_song_start)
+            intervals.append((begin, end, number - 1))
+            continue
+        if number == last_number:
+            # La dernière voix ne commence qu'après la fin du dernier chant.
+            last_song_end = max((song_end for _, song_end in songs), default=0)
+            begin = max(v_start - lead_ms, floor, last_song_end)
+            intervals.append((begin, v_end + tail_ms, number - 1))
+            continue
+
         cursor = max(v_start - lead_ms, floor)
         for song_start, song_end in sorted(songs):
             if song_end <= cursor or song_start >= v_end:
                 continue
             if song_start > cursor:
-                intervals.append((cursor, song_start))
+                intervals.append((cursor, song_start, number - 1))
             cursor = max(cursor, song_end)
         if cursor < v_end:
-            intervals.append((cursor, v_end))
+            intervals.append((cursor, v_end, number - 1))
 
     segments: list[TimelineSegment] = []
     previous_end = 0
-    for begin, end in intervals:
+    for begin, end, voice_index in intervals:
         begin = max(begin, previous_end)
         if end - begin < BED_MIN_SEGMENT_MS and not _is_boundary_interval(begin, end, voices):
             continue
-        segments.extend(_split_bed_interval(begin, end, inputs.bed_ms or 0, settings))
+        gain_db = _bed_gain_for_interval(voice_index, inputs, settings)
+        segments.extend(_split_bed_interval(begin, end, inputs.bed_ms or 0, gain_db))
         previous_end = end
     return segments
 
@@ -397,7 +472,7 @@ def _is_boundary_interval(begin: int, end: int, voices: list[tuple[int, int]]) -
 
 
 def _split_bed_interval(
-    begin: int, end: int, bed_ms: int, settings: MontageSettings,
+    begin: int, end: int, bed_ms: int, gain_db: float,
 ) -> list[TimelineSegment]:
     """Découpe un intervalle de fond en portions consécutives de la source."""
     pieces: list[TimelineSegment] = []
@@ -408,12 +483,14 @@ def _split_bed_interval(
         label = "Fond dédié" if repeat == 1 else f"Fond dédié (répétition {repeat})"
         pieces.append(TimelineSegment(
             kind=SegmentKind.BED, start_ms=cursor, end_ms=cursor + length, label=label,
-            gain_db=settings.bed_attenuation_db, source_start_ms=0, source_end_ms=length,
+            gain_db=gain_db, source_start_ms=0, source_end_ms=length,
         ))
         cursor += length
         repeat += 1
     return pieces
 
+
+def _kind_rank(
 
 def _kind_rank(kind: SegmentKind) -> int:
     """Ordre de rendu à position égale : génériques, fond, voix, chants."""
@@ -675,20 +752,30 @@ def _check_song_ends_before_next_voice_end(
             return ValidationCheck(
                 "song_ends_before_next_voice_end", f"Chant {number} sans voix suivante",
                 CheckState.BLOCKED,
-                f"Le chant {number} doit se terminer avant la fin d'une voix suivante : "
-                "aucune n'existe.",
+                f"Le chant {number} doit se terminer avant une voix suivante : aucune n'existe.",
             )
         next_voice = voices[number]
-        if song.end_ms >= next_voice.end_ms:
+        if number == len(voices) - 1:
+            if song.end_ms > next_voice.start_ms:
+                return ValidationCheck(
+                    "song_ends_before_next_voice_end", f"Fin du chant {number}",
+                    CheckState.BLOCKED,
+                    "Le dernier chant doit être terminé avant le début de la dernière voix : "
+                    "cette voix est accompagnée exclusivement par le fond dédié.",
+                )
+        elif song.end_ms >= next_voice.end_ms:
             return ValidationCheck(
                 "song_ends_before_next_voice_end", f"Fin du chant {number}", CheckState.BLOCKED,
                 f"Le chant {number} doit se terminer avant la fin de la voix {number + 1}.",
             )
     return ValidationCheck(
         "song_ends_before_next_voice_end", "Fin des chants", CheckState.PASS,
-        "Chaque chant se termine avant la fin de la voix suivante.",
+        "Les chants intermédiaires se terminent avant la fin de la voix suivante ; "
+        "le dernier chant se termine avant le début de la dernière voix.",
     )
 
+
+def _check_no_song_overlap(
 
 def _check_no_song_overlap(songs: list[TimelineSegment]) -> ValidationCheck:
     for previous, current in zip(songs, songs[1:]):
@@ -733,40 +820,50 @@ def _check_bed_margins(
 def _check_boundary_voice_bed(
     beds: list[TimelineSegment], voices: list[TimelineSegment],
 ) -> ValidationCheck:
-    """Vérifie que le fond dédié couvre toute la première et la dernière voix."""
+    """Première voix : première moitié sous fond ; dernière : voix entière sous fond."""
     if not voices:
         return ValidationCheck(
             "boundary_voice_bed", "Fonds dédiés des voix de début et de fin",
             CheckState.BLOCKED, "Aucune intervention vocale ne peut être accompagnée.",
         )
 
-    boundary_voices = [(1, voices[0])]
-    if len(voices) > 1:
-        boundary_voices.append((len(voices), voices[-1]))
-
-    for number, voice in boundary_voices:
-        cursor = voice.start_ms
+    def covered_until(start: int, end: int) -> int:
+        cursor = start
         for bed in sorted(beds, key=lambda segment: segment.start_ms):
             if bed.end_ms <= cursor:
                 continue
             if bed.start_ms > cursor:
                 break
             cursor = max(cursor, bed.end_ms)
-            if cursor >= voice.end_ms:
+            if cursor >= end:
                 break
-        if cursor < voice.end_ms:
-            return ValidationCheck(
-                "boundary_voice_bed", "Fonds dédiés des voix de début et de fin",
-                CheckState.BLOCKED,
-                f"Le fond dédié ne couvre pas toute la voix {number}. La première et la dernière intervention doivent rester accompagnées par ce fond pendant toute leur durée.",
-            )
+        return cursor
+
+    first = voices[0]
+    first_half_end = first.start_ms + (first.duration_ms + 1) // 2
+    if covered_until(first.start_ms, first_half_end) < first_half_end:
+        return ValidationCheck(
+            "boundary_voice_bed", "Fond dédié de la première voix", CheckState.BLOCKED,
+            "Le fond dédié doit couvrir au minimum la première moitié de la première voix "
+            "avant le relais éventuel au chant.",
+        )
+
+    last = voices[-1]
+    if covered_until(last.start_ms, last.end_ms) < last.end_ms:
+        return ValidationCheck(
+            "boundary_voice_bed", "Fond dédié de la dernière voix", CheckState.BLOCKED,
+            "La dernière voix doit être couverte intégralement par le fond dédié, sans chant.",
+        )
 
     return ValidationCheck(
         "boundary_voice_bed", "Fonds dédiés des voix de début et de fin",
         CheckState.PASS,
-        "Le fond dédié couvre toute la première et toute la dernière intervention.",
+        "La première moitié de la première voix est sous fond dédié ; la dernière voix est "
+        "couverte intégralement par le fond dédié.",
     )
 
+
+def _check_song_entry_delay(
 
 def _check_song_entry_delay(
     songs: list[TimelineSegment], voices: list[TimelineSegment], delay_ms: int,
@@ -801,25 +898,24 @@ def _check_bed_no_overlap(beds: list[TimelineSegment]) -> ValidationCheck:
 def _check_bed_song_exclusivity(
     beds: list[TimelineSegment], songs: list[TimelineSegment], voices: list[TimelineSegment],
 ) -> ValidationCheck:
-    """Le fond ne double un chant que sous la première ou la dernière voix (couverture imposée)."""
-    boundary = [voices[0], voices[-1]] if voices else []
+    """Interdit toute superposition temporelle entre le fond dédié et un chant."""
     for bed in beds:
         for song in songs:
             overlap_start = max(bed.start_ms, song.start_ms)
             overlap_end = min(bed.end_ms, song.end_ms)
-            if overlap_start >= overlap_end:
-                continue
-            if not any(v.start_ms <= overlap_start and overlap_end <= v.end_ms for v in boundary):
+            if overlap_start < overlap_end:
                 return ValidationCheck(
-                    "bed_song_exclusivity", "Relais fond dédié / chant", CheckState.BLOCKED,
-                    "Le fond dédié se superpose à un chant en dehors de la première ou de la "
-                    "dernière voix : il ne doit que combler les espaces sans chant.",
+                    "bed_song_exclusivity", "Exclusivité fond dédié / chant", CheckState.BLOCKED,
+                    "Le fond dédié et un chant se chevauchent. Ils doivent se relayer sans "
+                    "aucun instant de superposition, y compris pendant la première et la dernière voix.",
                 )
     return ValidationCheck(
-        "bed_song_exclusivity", "Relais fond dédié / chant", CheckState.PASS,
-        "Le fond dédié ne double un chant que sous la première ou la dernière voix.",
+        "bed_song_exclusivity", "Exclusivité fond dédié / chant", CheckState.PASS,
+        "Le fond dédié et les chants ne se chevauchent jamais.",
     )
 
+
+def _check_bed_duplication(
 
 def _check_bed_duplication(beds: list[TimelineSegment], bed_source_ms: int) -> ValidationCheck:
     """Chaque portion lit la source depuis son début, sans étirement ni silence ajouté."""
