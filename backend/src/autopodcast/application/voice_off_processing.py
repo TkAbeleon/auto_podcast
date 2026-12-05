@@ -15,6 +15,7 @@ from autopodcast.application.media import MediaService
 from autopodcast.application.segment_voice_off import segment_voice_off
 from autopodcast.application.tasks import TaskManager
 from autopodcast.domain.media import MediaRole
+from autopodcast.domain.profiles import SESSIONS_VOIX_OFF
 from autopodcast.domain.tasks import Task
 from autopodcast.infrastructure.audio.voice_off_segmenter import SilenceMarkerSettings
 
@@ -32,10 +33,11 @@ class VoiceOffProcessingService:
         self._default_threshold = default_threshold_dbfs
 
     def start_segmentation(self, episode_id: str, threshold_dbfs: float | None) -> Task:
-        self._episodes.get_episode(episode_id)
+        episode = self._episodes.get_episode(episode_id)
         threshold = self._default_threshold if threshold_dbfs is None else threshold_dbfs
+        minimum_marker_ms = 7_000 if episode.profile_id == SESSIONS_VOIX_OFF.id else 20_000
         try:
-            settings = SilenceMarkerSettings(silence_threshold_dbfs=threshold)
+            settings = SilenceMarkerSettings(silence_threshold_dbfs=threshold, minimum_marker_duration_ms=minimum_marker_ms)
         except ValueError as exc:
             raise ApplicationError("invalid_threshold", str(exc)) from exc
 
