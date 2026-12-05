@@ -327,7 +327,11 @@ export async function renderEditor(container, params = {}) {
       ["Gain relatif appliqué", segment.kind === "bed" ? formatDb(segment.gain_db) : "0 dB (neutre)"],
     ];
     if (segment.kind === "song") {
-      rows.push(["Niveau sous une voix", formatDb(segment.duck_gain_db)]);
+      rows.push(["Gain adaptatif appliqué", formatDb(segment.duck_gain_db)]);
+      const adaptiveGains = segment.duck_gain_intervals_db ?? [];
+      if (adaptiveGains.length) {
+        rows.push(["Cibles par voix", adaptiveGains.map(([a, b, gain]) => `${formatClock(a / 1000)}–${formatClock(b / 1000)} : ${formatDb(gain)}`).join(" · ")]);
+      }
       rows.push(["Sous une voix pendant",
         (segment.duck_intervals_ms ?? []).map(([a, b]) => `${formatClock(a / 1000)}–${formatClock(b / 1000)}`).join(", ") || "jamais"]);
     }
