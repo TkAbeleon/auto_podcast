@@ -1,0 +1,449 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Épisodes — Auto Podcast</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'lavender-mist': '#F4EFFA',
+        'dark-amethyst': '#2F184B',
+        'indigo-velvet': '#532B88',
+        'lavender-purple': '#9B72CF',
+        'wisteria': '#C8B1E4',
+        'surface': '#FFFFFF',
+        'on-surface': '#2F184B',
+        'surface-subtle': '#FBF9FD',
+        'on-surface-subtle': '#2F184B',
+        'surface-container': '#F4EFFA',
+        'on-surface-container': '#2F184B',
+        'border-soft': '#E7DEEF',
+        'text-muted': '#655A72',
+        'primary': '#532B88',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#411676',
+        'on-primary-hover': '#FFFFFF',
+        'secondary-container': '#C8B1E4',
+        'on-secondary-container': '#2F184B',
+        'sidebar': '#2F184B',
+        'on-sidebar': '#F4EFFA',
+        'sidebar-active': '#532B88',
+        'on-sidebar-active': '#FFFFFF',
+        'sidebar-border': '#3C2558',
+        'sidebar-muted': '#D8BBF9',
+        'success': '#006D3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#C3FFD0',
+        'on-success-container': '#00210D',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#331200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'section': '48px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-lavender-mist text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Sidebar gauche fixe (identique aux autres écrans, seul l'élément actif change) -->
+    <aside class="w-full lg:w-[248px] lg:min-h-[1024px] bg-sidebar text-on-sidebar border-b lg:border-b-0 lg:border-r border-sidebar-border flex flex-col justify-between shrink-0" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div class="flex flex-col">
+        <!-- Logo Auto Podcast -->
+        <div class="px-xl py-lg border-b border-sidebar-border flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <div class="w-9 h-9 rounded bg-sidebar-active flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" class="text-on-sidebar-active">
+                <line x1="4" y1="10" x2="4" y2="14"></line>
+                <line x1="8" y1="6" x2="8" y2="18"></line>
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+                <line x1="16" y1="7" x2="16" y2="17"></line>
+                <line x1="20" y1="10" x2="20" y2="14"></line>
+              </svg>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-on-sidebar leading-tight">Auto Podcast</span>
+              <span class="font-label text-label-sm text-sidebar-muted">Your audio studio</span>
+            </div>
+          </div>
+          <button type="button" id="mobile-nav-toggle" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-sidebar-border text-on-sidebar" aria-label="Afficher la navigation">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+
+        <!-- Navigation principale -->
+        <nav id="sidebar-nav" aria-label="Navigation principale" class="hidden lg:flex flex-col gap-xs p-md">
+          <a href="#tableau-de-bord" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">dashboard</span>
+            <span class="font-label text-label-md">Tableau de bord</span>
+          </a>
+          <a href="#episodes" aria-current="page" class="flex items-center gap-md px-md py-sm rounded bg-sidebar-active text-on-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">podcasts</span>
+            <span class="font-label text-label-md">Épisodes</span>
+          </a>
+          <a href="#bibliotheque" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">library_music</span>
+            <span class="font-label text-label-md">Bibliothèque audio</span>
+          </a>
+          <a href="#profils" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">tune</span>
+            <span class="font-label text-label-md">Profils de podcast</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Pied de sidebar : Paramètres & Moteur -->
+      <div class="hidden lg:flex flex-col gap-sm p-md border-t border-sidebar-border">
+        <a href="#parametres" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">settings</span>
+          <span class="font-label text-label-md">Paramètres</span>
+        </a>
+        <div class="px-md py-sm rounded bg-sidebar-border flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-sm">
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Moteur connecté" class="inline-block w-2 h-2 rounded-full bg-success shrink-0"></span>
+            <span class="font-label text-label-sm text-on-sidebar">Moteur connecté</span>
+          </div>
+          <span class="font-mono text-mono-sm text-sidebar-muted">v1.4</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Zone principale -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+      <!-- Barre supérieure -->
+      <header class="bg-surface border-b border-border-soft px-xl py-md flex flex-wrap items-center justify-between gap-lg">
+        <div class="flex flex-col gap-xs">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">
+            Épisodes
+          </h1>
+          <p class="font-body text-body-md text-text-muted text-pretty">
+            Retrouvez, filtrez et gérez vos projets de production audio.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-md">
+          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="label-sm">Moteur disponible</span>
+          </span>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-sm h-10 px-lg bg-primary text-on-primary rounded font-label text-label-lg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender-purple focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">Créer un épisode</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Contenu principal -->
+      <main class="flex-1 w-full max-w-[1160px] mx-auto p-xl flex flex-col gap-lg">
+
+        <!-- Recherche & Filtres -->
+        <section aria-label="Recherche et filtres des épisodes" class="bg-surface border border-border-soft rounded-md p-md flex flex-wrap items-center gap-md">
+          <div class="flex-1 min-w-[240px] relative">
+            <span class="material-symbols-outlined text-[18px] text-text-muted absolute left-md top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input id="episode-search" type="search" placeholder="Rechercher un épisode par nom…" aria-label="Rechercher un épisode" class="w-full h-10 pl-10 pr-md rounded border border-border-soft bg-surface-subtle font-body text-body-md text-on-surface placeholder:text-text-muted focus:border-lavender-purple focus:ring-lavender-purple">
+          </div>
+
+          <select id="profile-filter" aria-label="Filtrer par profil" class="h-10 px-md rounded border border-border-soft bg-surface-subtle font-label text-label-md text-on-surface focus:border-lavender-purple focus:ring-lavender-purple">
+            <option value="all">Tous les profils</option>
+            <option value="alternance">Alternance voix / chants</option>
+            <option value="entretien">Entretien continu</option>
+            <option value="chronique">Chronique musicale courte</option>
+          </select>
+
+          <select id="status-filter" aria-label="Filtrer par statut" class="h-10 px-md rounded border border-border-soft bg-surface-subtle font-label text-label-md text-on-surface focus:border-lavender-purple focus:ring-lavender-purple">
+            <option value="all">Tous les statuts</option>
+            <option value="pret">Prêt à vérifier</option>
+            <option value="encours">Analyse en cours</option>
+            <option value="conflit">Conflit détecté</option>
+            <option value="termine">Terminé</option>
+            <option value="brouillon">Brouillon</option>
+          </select>
+        </section>
+
+        <!-- Liste des épisodes -->
+        <section aria-label="Liste des épisodes" class="bg-surface border border-border-soft rounded-md overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-subtle border-b border-border-soft font-label text-label-sm text-text-muted">
+                  <th class="py-md px-xl font-medium">Épisode</th>
+                  <th class="py-md px-lg font-medium">Profil</th>
+                  <th class="py-md px-lg font-medium">Durée cible</th>
+                  <th class="py-md px-lg font-medium">Durée calculée</th>
+                  <th class="py-md px-lg font-medium">Modifié</th>
+                  <th class="py-md px-lg font-medium">Statut</th>
+                  <th class="py-md px-xl font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="episodes-tbody" class="divide-y divide-border-soft font-body text-body-md">
+
+                <tr data-profile="alternance" data-status="pret" class="episode-row hover:bg-surface-subtle transition-colors duration-state-change">
+                  <td class="py-md px-xl font-label text-label-lg text-on-surface">Épisode 42 — Les voix du soir</td>
+                  <td class="py-md px-lg text-text-muted">Alternance voix / chants</td>
+                  <td class="py-md px-lg font-mono text-mono-sm text-on-surface tabular-nums">01:25:00 – 01:35:00</td>
+                  <td class="py-md px-lg font-mono text-mono-sm text-primary tabular-nums">01:29:42</td>
+                  <td class="py-md px-lg text-text-muted">Aujourd&#39;hui, 18:14</td>
+                  <td class="py-md px-lg">
+                    <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">warning</span>
+                      <span>Prêt à vérifier</span>
+                    </span>
+                  </td>
+                  <td class="py-md px-xl text-right">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="inline-flex items-center justify-center h-8 px-md rounded bg-primary text-on-primary font-label text-label-sm hover:bg-primary-hover">
+                        Ouvrir
+                      </button>
+                      <button type="button" aria-label="Autres actions pour Épisode 42" class="inline-flex items-center justify-center w-8 h-8 rounded border border-border-soft bg-surface text-on-surface hover:bg-lavender-mist">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr data-profile="alternance" data-status="encours" class="episode-row hover:bg-surface-subtle transition-colors duration-state-change">
+                  <td class="py-md px-xl font-label text-label-lg text-on-surface">Épisode 44 — Rencontres d&#39;hiver</td>
+                  <td class="py-md px-lg text-text-muted">Alternance voix / chants</td>
+                  <td class="py-md px-lg font-mono text-mono-sm text-on-surface tabular-nums">01:30:00</td>
+                  <td class="py-md px-lg font-mono text-mono-sm text-text-muted tabular-nums">—</td>
+                  <td class="py-md px-lg text-text-muted">Aujourd&#39;hui, 15:20</td>
+                  <td class="py-md px-lg">
+                    <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-lavender-mist border border-lavender-purple text-primary font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">sync</span>
+                      <span>Analyse en cours</span>
+                    </span>
+                  </td>
+                  <td class="py-md px-xl text-right">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="inline-flex items-center justify-center h-8 px-md rounded border border-border-soft bg-surface text-on-surface font-label text-label-sm hover:bg-lavender-mist">
+                        Ouvrir
+                      </button>
+                      <button type="button" aria-label="Autres actions pour Épisode 44" class="inline-flex items-center justify-center w-8 h-8 rounded border border-border-soft bg-surface text-on-surface hover:bg-lavender-mist">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr data-profile="alternance" data-status="conflit" class="episode-row hover:bg-surface-subtle transition-colors duration-state-change">
+                  <td class="py-md px-xl font-label text-label-lg text-on-surface">Épisode 43 — Spéciale acoustique</td>
+                  <td class="py-md px-lg text-text-muted">Alternance voix / chants</td>
+                  <td class="py-md px-lg font-mono text-mono-sm text-on-surface tabular-nums">01:28:00</td>
+                  <td class="py-md px-lg font-mono text-mono-sm text-error tabular-nums">01:22:10</td>
+                  <td class="py-md px-lg text-text-muted">2 déc. 2026</td>
+                  <td class="py-md px-lg">
+                    <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-error-container text-on-error-container font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">error</span>
+                      <span>Conflit détecté</span>
+                    </span>
+                  </td>
+                  <td class="py-md px-xl text-right">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="inline-flex items-center justify-center h-8 px-md rounded border border-border-soft bg-surface text-on-surface font-label text-label-sm hover:bg-lavender-mist">
+                        Ouvrir
+                      </button>
+                      <button type="button" aria-label="Autres actions pour Épisode 43" class="inline-flex items-center justify-center w-8 h-8 rounded border border-border-soft bg-surface text-on-surface hover:bg-lavender-mist">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr data-profile="alternance" data-status="termine" class="episode-row hover:bg-surface-subtle transition-colors duration-state-change">
+                  <td class="py-md px-xl font-label text-label-lg text-on-surface">Épisode 41 — Matinale culturelle</td>
+                  <td class="py-md px-lg text-text-muted">Alternance voix / chants</td>
+                  <td class="py-md px-lg font-mono text-mono-sm text-on-surface tabular-nums">01:30:00</td>
+                  <td class="py-md px-lg font-mono text-mono-sm text-on-surface tabular-nums">01:31:05</td>
+                  <td class="py-md px-lg text-text-muted">Hier, 16:40</td>
+                  <td class="py-md px-lg">
+                    <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check_circle</span>
+                      <span>Terminé</span>
+                    </span>
+                  </td>
+                  <td class="py-md px-xl text-right">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="inline-flex items-center justify-center h-8 px-md rounded border border-border-soft bg-surface text-on-surface font-label text-label-sm hover:bg-lavender-mist">
+                        Ouvrir
+                      </button>
+                      <button type="button" aria-label="Autres actions pour Épisode 41" class="inline-flex items-center justify-center w-8 h-8 rounded border border-border-soft bg-surface text-on-surface hover:bg-lavender-mist">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr data-profile="entretien" data-status="termine" class="episode-row hover:bg-surface-subtle transition-colors duration-state-change">
+                  <td class="py-md px-xl font-label text-label-lg text-on-surface">Épisode 40 — Chroniques d&#39;automne</td>
+                  <td class="py-md px-lg text-text-muted">Entretien continu</td>
+                  <td class="py-md px-lg font-mono text-mono-sm text-on-surface tabular-nums">00:52:00</td>
+                  <td class="py-md px-lg font-mono text-mono-sm text-on-surface tabular-nums">00:51:48</td>
+                  <td class="py-md px-lg text-text-muted">29 nov. 2026</td>
+                  <td class="py-md px-lg">
+                    <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check_circle</span>
+                      <span>Terminé</span>
+                    </span>
+                  </td>
+                  <td class="py-md px-xl text-right">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="inline-flex items-center justify-center h-8 px-md rounded border border-border-soft bg-surface text-on-surface font-label text-label-sm hover:bg-lavender-mist">
+                        Ouvrir
+                      </button>
+                      <button type="button" aria-label="Autres actions pour Épisode 40" class="inline-flex items-center justify-center w-8 h-8 rounded border border-border-soft bg-surface text-on-surface hover:bg-lavender-mist">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr data-profile="chronique" data-status="brouillon" class="episode-row hover:bg-surface-subtle transition-colors duration-state-change">
+                  <td class="py-md px-xl font-label text-label-lg text-on-surface">Épisode 45 — Hors-série studio</td>
+                  <td class="py-md px-lg text-text-muted">Chronique musicale courte</td>
+                  <td class="py-md px-lg font-mono text-mono-sm text-on-surface tabular-nums">00:20:00</td>
+                  <td class="py-md px-lg font-mono text-mono-sm text-text-muted tabular-nums">—</td>
+                  <td class="py-md px-lg text-text-muted">28 nov. 2026</td>
+                  <td class="py-md px-lg">
+                    <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface-subtle border border-border-soft text-text-muted font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[15px]" aria-hidden="true">draft</span>
+                      <span>Brouillon</span>
+                    </span>
+                  </td>
+                  <td class="py-md px-xl text-right">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="inline-flex items-center justify-center h-8 px-md rounded border border-border-soft bg-surface text-on-surface font-label text-label-sm hover:bg-lavender-mist">
+                        Ouvrir
+                      </button>
+                      <button type="button" aria-label="Autres actions pour Épisode 45" class="inline-flex items-center justify-center w-8 h-8 rounded border border-border-soft bg-surface text-on-surface hover:bg-lavender-mist">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const mobileToggle = document.getElementById("mobile-nav-toggle");
+      const sidebarNav = document.getElementById("sidebar-nav");
+      if (mobileToggle && sidebarNav) {
+        mobileToggle.addEventListener("click", () => {
+          sidebarNav.classList.toggle("hidden");
+          sidebarNav.classList.toggle("flex");
+        });
+      }
+
+      const searchInput = document.getElementById("episode-search");
+      const profileFilter = document.getElementById("profile-filter");
+      const statusFilter = document.getElementById("status-filter");
+      const rows = document.querySelectorAll(".episode-row");
+
+      function applyFilters() {
+        const q = searchInput.value.toLowerCase().trim();
+        const p = profileFilter.value;
+        const s = statusFilter.value;
+        rows.forEach((row) => {
+          const text = row.textContent.toLowerCase();
+          const matchQ = !q || text.includes(q);
+          const matchP = p === "all" || row.dataset.profile === p;
+          const matchS = s === "all" || row.dataset.status === s;
+          row.classList.toggle("hidden", !(matchQ && matchP && matchS));
+        });
+      }
+
+      searchInput.addEventListener("input", applyFilters);
+      profileFilter.addEventListener("change", applyFilters);
+      statusFilter.addEventListener("change", applyFilters);
+    })();
+  </script>
+
+
+</body></html>

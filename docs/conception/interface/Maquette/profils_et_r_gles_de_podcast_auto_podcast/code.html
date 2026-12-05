@@ -1,0 +1,491 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profils et règles de podcast — Auto Podcast</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'lavender-mist': '#F4EFFA',
+        'dark-amethyst': '#2F184B',
+        'indigo-velvet': '#532B88',
+        'lavender-purple': '#9B72CF',
+        'wisteria': '#C8B1E4',
+        'surface': '#FFFFFF',
+        'on-surface': '#2F184B',
+        'surface-subtle': '#FBF9FD',
+        'on-surface-subtle': '#2F184B',
+        'surface-container': '#F4EFFA',
+        'on-surface-container': '#2F184B',
+        'border-soft': '#E7DEEF',
+        'text-muted': '#655A72',
+        'primary': '#532B88',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#411676',
+        'on-primary-hover': '#FFFFFF',
+        'secondary-container': '#C8B1E4',
+        'on-secondary-container': '#2F184B',
+        'sidebar': '#2F184B',
+        'on-sidebar': '#F4EFFA',
+        'sidebar-active': '#532B88',
+        'on-sidebar-active': '#FFFFFF',
+        'sidebar-border': '#3C2558',
+        'sidebar-muted': '#D8BBF9',
+        'success': '#006D3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#C3FFD0',
+        'on-success-container': '#00210D',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#331200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'section': '48px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-lavender-mist text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Sidebar gauche fixe (identique aux autres écrans, seul l'élément actif change) -->
+    <aside class="w-full lg:w-[248px] lg:min-h-[1024px] bg-sidebar text-on-sidebar border-b lg:border-b-0 lg:border-r border-sidebar-border flex flex-col justify-between shrink-0" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div class="flex flex-col">
+        <!-- Logo Auto Podcast -->
+        <div class="px-xl py-lg border-b border-sidebar-border flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <div class="w-9 h-9 rounded bg-sidebar-active flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" class="text-on-sidebar-active">
+                <line x1="4" y1="10" x2="4" y2="14"></line>
+                <line x1="8" y1="6" x2="8" y2="18"></line>
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+                <line x1="16" y1="7" x2="16" y2="17"></line>
+                <line x1="20" y1="10" x2="20" y2="14"></line>
+              </svg>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-on-sidebar leading-tight">Auto Podcast</span>
+              <span class="font-label text-label-sm text-sidebar-muted">Your audio studio</span>
+            </div>
+          </div>
+          <button type="button" id="mobile-nav-toggle" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-sidebar-border text-on-sidebar" aria-label="Afficher la navigation">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+
+        <!-- Navigation principale -->
+        <nav id="sidebar-nav" aria-label="Navigation principale" class="hidden lg:flex flex-col gap-xs p-md">
+          <a href="#tableau-de-bord" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">dashboard</span>
+            <span class="font-label text-label-md">Tableau de bord</span>
+          </a>
+          <a href="#episodes" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">podcasts</span>
+            <span class="font-label text-label-md">Épisodes</span>
+          </a>
+          <a href="#bibliotheque" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">library_music</span>
+            <span class="font-label text-label-md">Bibliothèque audio</span>
+          </a>
+          <a href="#profils" aria-current="page" class="flex items-center gap-md px-md py-sm rounded bg-sidebar-active text-on-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+            <span class="font-label text-label-md">Profils de podcast</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Pied de sidebar : Paramètres & Moteur -->
+      <div class="hidden lg:flex flex-col gap-sm p-md border-t border-sidebar-border">
+        <a href="#parametres" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">settings</span>
+          <span class="font-label text-label-md">Paramètres</span>
+        </a>
+        <div class="px-md py-sm rounded bg-sidebar-border flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-sm">
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Moteur connecté" class="inline-block w-2 h-2 rounded-full bg-success shrink-0"></span>
+            <span class="font-label text-label-sm text-on-sidebar">Moteur connecté</span>
+          </div>
+          <span class="font-mono text-mono-sm text-sidebar-muted">v1.4</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Zone principale -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+      <!-- Barre supérieure -->
+      <header class="bg-surface border-b border-border-soft px-xl py-md flex flex-wrap items-center justify-between gap-lg">
+        <div class="flex flex-col gap-xs">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">
+            Profils de podcast
+          </h1>
+          <p class="font-body text-body-md text-text-muted text-pretty">
+            Formats de montage et règles temporelles propres à chaque émission.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-md">
+          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="label-sm">Moteur disponible</span>
+          </span>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-sm h-10 px-lg bg-primary text-on-primary rounded font-label text-label-lg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender-purple focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">Nouveau profil</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Contenu principal -->
+      <main class="flex-1 w-full max-w-[1120px] mx-auto p-xl flex flex-col gap-xl">
+
+        <!-- Liste des profils disponibles -->
+        <section aria-label="Formats disponibles" class="grid grid-cols-1 md:grid-cols-3 gap-lg items-stretch">
+
+          <!-- Profil 1 (Sélectionné) -->
+          <button type="button" data-profile-id="alternance" class="profile-card bg-surface border-2 border-indigo-velvet ring-2 ring-lavender-purple rounded-md p-xl flex flex-col justify-between gap-md text-left h-full">
+            <div class="flex flex-col gap-sm w-full">
+              <div class="flex items-center justify-between gap-sm w-full">
+                <span class="font-label text-label-sm text-primary">Profil 01</span>
+                <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                  <span>Actif</span>
+                </span>
+              </div>
+              <h2 class="font-headline text-title-md text-on-surface">Alternance voix / chants</h2>
+              <p class="font-body text-body-md text-text-muted text-pretty">
+                Alternance ordonnée des voix et des chants intégraux avec relais du fond dédié.
+              </p>
+            </div>
+            <div class="pt-md border-t border-border-soft flex items-center justify-between w-full font-mono text-mono-sm text-on-surface tabular-nums">
+              <span>01:25:00 – 01:35:00</span>
+              <span class="font-label text-label-sm text-text-muted">4 pistes</span>
+            </div>
+          </button>
+
+          <!-- Profil 2 -->
+          <button type="button" data-profile-id="entretien" class="profile-card bg-surface border border-border-soft rounded-md p-xl flex flex-col justify-between gap-md text-left h-full hover:border-lavender-purple transition-colors duration-state-change">
+            <div class="flex flex-col gap-sm w-full">
+              <div class="flex items-center justify-between gap-sm w-full">
+                <span class="font-label text-label-sm text-text-muted">Profil 02</span>
+                <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                  <span>Actif</span>
+                </span>
+              </div>
+              <h2 class="font-headline text-title-md text-on-surface">Entretien continu</h2>
+              <p class="font-body text-body-md text-text-muted text-pretty">
+                Format conversationnel avec génériques protégés et fond musical discret en ouverture.
+              </p>
+            </div>
+            <div class="pt-md border-t border-border-soft flex items-center justify-between w-full font-mono text-mono-sm text-on-surface tabular-nums">
+              <span>00:45:00 – 01:00:00</span>
+              <span class="font-label text-label-sm text-text-muted">3 pistes</span>
+            </div>
+          </button>
+
+          <!-- Profil 3 -->
+          <button type="button" data-profile-id="chronique" class="profile-card bg-surface border border-border-soft rounded-md p-xl flex flex-col justify-between gap-md text-left h-full hover:border-lavender-purple transition-colors duration-state-change">
+            <div class="flex flex-col gap-sm w-full">
+              <div class="flex items-center justify-between gap-sm w-full">
+                <span class="font-label text-label-sm text-text-muted">Profil 03</span>
+                <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">edit_note</span>
+                  <span>À compléter</span>
+                </span>
+              </div>
+              <h2 class="font-headline text-title-md text-on-surface">Chronique musicale courte</h2>
+              <p class="font-body text-body-md text-text-muted text-pretty">
+                Format court autour d&#39;une sélection de deux titres et de commentaires vocaux.
+              </p>
+            </div>
+            <div class="pt-md border-t border-border-soft flex items-center justify-between w-full font-mono text-mono-sm text-on-surface tabular-nums">
+              <span>00:15:00 – 00:25:00</span>
+              <span class="font-label text-label-sm text-text-muted">3 pistes</span>
+            </div>
+          </button>
+
+        </section>
+
+        <!-- Détail complet du profil sélectionné -->
+        <section aria-label="Détail du profil sélectionné" class="bg-surface border border-border-soft rounded-md p-xl flex flex-col gap-xl">
+
+          <header class="flex flex-wrap items-start justify-between gap-md pb-lg border-b border-border-soft">
+            <div class="flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-primary">Règles propres au profil</span>
+              <h2 id="detail-title" class="font-headline text-headline-md text-on-surface">
+                Alternance voix / chants avec fonds superposés
+              </h2>
+              <p id="detail-desc" class="font-body text-body-md text-text-muted text-pretty">
+                Séquence éditoriale stricte garantissant l&#39;intégrité des génériques et des chants, avec placement automatique du fond dédié.
+              </p>
+            </div>
+
+            <div class="flex items-center gap-sm">
+              <button type="button" class="inline-flex items-center justify-center gap-xs h-10 px-lg rounded border border-border-soft bg-surface text-on-surface font-label text-label-lg hover:bg-lavender-mist">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                <span>Modifier les paramètres</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Représentation visuelle de la structure éditoriale -->
+          <div class="flex flex-col gap-md">
+            <h3 class="font-headline text-title-md text-on-surface">Structure éditoriale</h3>
+            <div id="detail-structure" class="grid grid-cols-1 md:grid-cols-5 gap-sm items-stretch">
+              <div class="p-md rounded bg-dark-amethyst text-on-sidebar flex flex-col justify-between gap-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm">1. Ouverture</span>
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
+                </div>
+                <span class="font-label text-label-sm text-sidebar-muted">Générique protégé</span>
+              </div>
+
+              <div class="p-md rounded bg-indigo-velvet text-on-primary flex flex-col justify-between gap-xs">
+                <span class="font-label text-label-sm">2. Voix 1</span>
+                <span class="font-label text-label-sm opacity-90">Avec fond dédié</span>
+              </div>
+
+              <div class="p-md rounded bg-wisteria border border-lavender-purple text-dark-amethyst flex flex-col justify-between gap-xs">
+                <span class="font-label text-label-sm">3. Alternance</span>
+                <span class="font-label text-label-sm">Voix N / Chant N (≥30s seul)</span>
+              </div>
+
+              <div class="p-md rounded bg-indigo-velvet text-on-primary flex flex-col justify-between gap-xs">
+                <span class="font-label text-label-sm">4. Dernière voix</span>
+                <span class="font-label text-label-sm opacity-90">Avec fond dédié</span>
+              </div>
+
+              <div class="p-md rounded bg-dark-amethyst text-on-sidebar flex flex-col justify-between gap-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm">5. Clôture</span>
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
+                </div>
+                <span class="font-label text-label-sm text-sidebar-muted">Générique protégé</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Médias attendus & Paramètres clés -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+            <div class="p-lg rounded bg-surface-subtle border border-border-soft flex flex-col gap-md">
+              <h3 class="font-headline text-title-md text-on-surface">Médias attendus</h3>
+              <ul id="detail-media" class="flex flex-col gap-sm font-body text-body-md text-on-surface">
+                <li class="flex items-center gap-sm">
+                  <span class="material-symbols-outlined text-[18px] text-dark-amethyst" aria-hidden="true">lock</span>
+                  <span>Générique d&#39;ouverture et générique de fin (obligatoires)</span>
+                </li>
+                <li class="flex items-center gap-sm">
+                  <span class="material-symbols-outlined text-[18px] text-indigo-velvet" aria-hidden="true">mic</span>
+                  <span>Interventions vocales numérotées dans l&#39;ordre éditorial</span>
+                </li>
+                <li class="flex items-center gap-sm">
+                  <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">music_note</span>
+                  <span>Chants conservés intégralement sans coupure</span>
+                </li>
+                <li class="flex items-center gap-sm">
+                  <span class="material-symbols-outlined text-[18px] text-lavender-purple" aria-hidden="true">waves</span>
+                  <span>Fond dédié (obligatoire pour Voix 1 et dernière voix)</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="p-lg rounded bg-surface-subtle border border-border-soft flex flex-col gap-md">
+              <h3 class="font-headline text-title-md text-on-surface">Paramètres temporels</h3>
+              <dl id="detail-params" class="flex flex-col gap-sm">
+                <div class="flex items-center justify-between py-xs border-b border-border-soft">
+                  <dt class="font-label text-label-md text-text-muted">Plage de durée cible</dt>
+                  <dd class="font-mono text-mono-md text-on-surface tabular-nums">01:25:00 – 01:35:00</dd>
+                </div>
+                <div class="flex items-center justify-between py-xs border-b border-border-soft">
+                  <dt class="font-label text-label-md text-text-muted">Chant seul minimum</dt>
+                  <dd class="font-mono text-mono-md text-on-surface tabular-nums">30 s continues</dd>
+                </div>
+                <div class="flex items-center justify-between py-xs border-b border-border-soft">
+                  <dt class="font-label text-label-md text-text-muted">Marge fond dédié autour des voix</dt>
+                  <dd class="font-mono text-mono-md text-on-surface tabular-nums">± 5 s max (tempo fixe)</dd>
+                </div>
+                <div class="flex items-center justify-between py-xs">
+                  <dt class="font-label text-label-md text-text-muted">Atténuation sous la voix</dt>
+                  <dd class="font-mono text-mono-md text-on-surface tabular-nums">-14 dB (à préciser)</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <!-- Règles absolues & points à préciser -->
+          <div class="flex flex-col gap-md">
+            <div class="flex flex-wrap items-center justify-between gap-sm">
+              <h3 class="font-headline text-title-md text-on-surface">Contraintes de validation du moteur</h3>
+              <span class="font-label text-label-sm text-text-muted">Tout conflit bloque la génération plutôt que d&#39;enfreindre une règle</span>
+            </div>
+
+            <div id="detail-rules" class="grid grid-cols-1 md:grid-cols-2 gap-sm">
+              <div class="p-md rounded bg-surface-subtle border border-border-soft flex items-center gap-sm">
+                <span class="material-symbols-outlined text-[18px] text-success shrink-0" aria-hidden="true">verified</span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-surface">Aucun chevauchement entre chants</span>
+                  <span class="font-body text-label-sm text-text-muted">Chant N doit se terminer avant le début de Chant N+1.</span>
+                </div>
+              </div>
+
+              <div class="p-md rounded bg-surface-subtle border border-border-soft flex items-center gap-sm">
+                <span class="material-symbols-outlined text-[18px] text-success shrink-0" aria-hidden="true">verified</span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-surface">Début et fin du chant N</span>
+                  <span class="font-body text-label-sm text-text-muted">Démarre après le début de Voix N, finit avant la fin de Voix N+1.</span>
+                </div>
+              </div>
+
+              <div class="p-md rounded bg-surface-subtle border border-border-soft flex items-center gap-sm">
+                <span class="material-symbols-outlined text-[18px] text-success shrink-0" aria-hidden="true">verified</span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-surface">30 secondes de chant seul</span>
+                  <span class="font-body text-label-sm text-text-muted">Période continue sans aucune voix entre Voix N et Voix N+1.</span>
+                </div>
+              </div>
+
+              <div class="p-md rounded bg-warning-container border border-border-soft flex items-center gap-sm">
+                <span class="material-symbols-outlined text-[18px] text-warning shrink-0" aria-hidden="true">help</span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-warning-container">Points en attente de validation</span>
+                  <span class="font-body text-label-sm text-on-warning-container">Gain des génériques protégés et courbes d&#39;atténuation exactes.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const mobileToggle = document.getElementById("mobile-nav-toggle");
+      const sidebarNav = document.getElementById("sidebar-nav");
+      if (mobileToggle && sidebarNav) {
+        mobileToggle.addEventListener("click", () => {
+          sidebarNav.classList.toggle("hidden");
+          sidebarNav.classList.toggle("flex");
+        });
+      }
+
+      const cards = document.querySelectorAll(".profile-card");
+      const detailTitle = document.getElementById("detail-title");
+      const detailDesc = document.getElementById("detail-desc");
+
+      const profiles = {
+        alternance: {
+          title: "Alternance voix / chants avec fonds superposés",
+          desc: "Séquence éditoriale stricte garantissant l'intégrité des génériques et des chants, avec placement automatique du fond dédié."
+        },
+        entretien: {
+          title: "Entretien continu",
+          desc: "Format conversationnel fluide encadré par des génériques protégés et un fond musical discret en ouverture et clôture."
+        },
+        chronique: {
+          title: "Chronique musicale courte",
+          desc: "Format court centré sur deux titres musicaux présentés par des interventions vocales concises."
+        }
+      };
+
+      cards.forEach((card) => {
+        card.addEventListener("click", () => {
+          cards.forEach((c) => {
+            c.classList.remove("border-2", "border-indigo-velvet", "ring-2", "ring-lavender-purple");
+            c.classList.add("border", "border-border-soft");
+          });
+          card.classList.remove("border", "border-border-soft");
+          card.classList.add("border-2", "border-indigo-velvet", "ring-2", "ring-lavender-purple");
+
+          const p = profiles[card.dataset.profileId];
+          if (p) {
+            detailTitle.textContent = p.title;
+            detailDesc.textContent = p.desc;
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

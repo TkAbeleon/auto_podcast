@@ -1,0 +1,517 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bibliothèque audio — Auto Podcast</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'lavender-mist': '#F4EFFA',
+        'dark-amethyst': '#2F184B',
+        'indigo-velvet': '#532B88',
+        'lavender-purple': '#9B72CF',
+        'wisteria': '#C8B1E4',
+        'surface': '#FFFFFF',
+        'on-surface': '#2F184B',
+        'surface-subtle': '#FBF9FD',
+        'on-surface-subtle': '#2F184B',
+        'surface-container': '#F4EFFA',
+        'on-surface-container': '#2F184B',
+        'border-soft': '#E7DEEF',
+        'text-muted': '#655A72',
+        'primary': '#532B88',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#411676',
+        'on-primary-hover': '#FFFFFF',
+        'secondary-container': '#C8B1E4',
+        'on-secondary-container': '#2F184B',
+        'sidebar': '#2F184B',
+        'on-sidebar': '#F4EFFA',
+        'sidebar-active': '#532B88',
+        'on-sidebar-active': '#FFFFFF',
+        'sidebar-border': '#3C2558',
+        'sidebar-muted': '#D8BBF9',
+        'success': '#006D3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#C3FFD0',
+        'on-success-container': '#00210D',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#331200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'section': '48px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-lavender-mist text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Sidebar gauche fixe (identique aux autres écrans, seul l'élément actif change) -->
+    <aside class="w-full lg:w-[248px] lg:min-h-[1024px] bg-sidebar text-on-sidebar border-b lg:border-b-0 lg:border-r border-sidebar-border flex flex-col justify-between shrink-0" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div class="flex flex-col">
+        <!-- Logo Auto Podcast -->
+        <div class="px-xl py-lg border-b border-sidebar-border flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <div class="w-9 h-9 rounded bg-sidebar-active flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" class="text-on-sidebar-active">
+                <line x1="4" y1="10" x2="4" y2="14"></line>
+                <line x1="8" y1="6" x2="8" y2="18"></line>
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+                <line x1="16" y1="7" x2="16" y2="17"></line>
+                <line x1="20" y1="10" x2="20" y2="14"></line>
+              </svg>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-on-sidebar leading-tight">Auto Podcast</span>
+              <span class="font-label text-label-sm text-sidebar-muted">Your audio studio</span>
+            </div>
+          </div>
+          <button type="button" id="mobile-nav-toggle" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-sidebar-border text-on-sidebar" aria-label="Afficher la navigation">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+
+        <!-- Navigation principale -->
+        <nav id="sidebar-nav" aria-label="Navigation principale" class="hidden lg:flex flex-col gap-xs p-md">
+          <a href="#tableau-de-bord" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">dashboard</span>
+            <span class="font-label text-label-md">Tableau de bord</span>
+          </a>
+          <a href="#episodes" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">podcasts</span>
+            <span class="font-label text-label-md">Épisodes</span>
+          </a>
+          <a href="#bibliotheque" aria-current="page" class="flex items-center gap-md px-md py-sm rounded bg-sidebar-active text-on-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">library_music</span>
+            <span class="font-label text-label-md">Bibliothèque audio</span>
+          </a>
+          <a href="#profils" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">tune</span>
+            <span class="font-label text-label-md">Profils de podcast</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Pied de sidebar : Paramètres & Moteur -->
+      <div class="hidden lg:flex flex-col gap-sm p-md border-t border-sidebar-border">
+        <a href="#parametres" class="flex items-center gap-md px-md py-sm rounded text-on-sidebar hover:bg-sidebar-border transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px] text-sidebar-muted" aria-hidden="true">settings</span>
+          <span class="font-label text-label-md">Paramètres</span>
+        </a>
+        <div class="px-md py-sm rounded bg-sidebar-border flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-sm">
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Moteur connecté" class="inline-block w-2 h-2 rounded-full bg-success shrink-0"></span>
+            <span class="font-label text-label-sm text-on-sidebar">Moteur connecté</span>
+          </div>
+          <span class="font-mono text-mono-sm text-sidebar-muted">v1.4</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Zone principale -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+      <!-- Barre supérieure -->
+      <header class="bg-surface border-b border-border-soft px-xl py-md flex flex-wrap items-center justify-between gap-lg">
+        <div class="flex flex-col gap-xs">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">
+            Bibliothèque audio
+          </h1>
+          <p class="font-body text-body-md text-text-muted text-pretty">
+            Retrouvez et réutilisez vos génériques, voix, chants et fonds dédiés.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-md">
+          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="label-sm">Moteur disponible</span>
+          </span>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-sm h-10 px-lg bg-primary text-on-primary rounded font-label text-label-lg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender-purple focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">upload_file</span>
+            <span data-design-text-token="label-lg">Importer des fichiers</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Contenu principal : Liste filtrable à gauche + Aperçu & Métadonnées à droite -->
+      <main class="flex-1 w-full max-w-[1160px] mx-auto p-xl grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-lg items-start">
+
+        <!-- Colonne gauche : Filtres + Liste des médias -->
+        <div class="flex flex-col gap-lg min-w-0">
+
+          <!-- Onglets par type, recherche et tri -->
+          <section aria-label="Filtres de la bibliothèque" class="bg-surface border border-border-soft rounded-md p-md flex flex-col gap-md">
+            <div class="flex flex-wrap items-center justify-between gap-md">
+              <div class="flex flex-wrap items-center gap-xs" role="tablist" aria-label="Filtrer par rôle audio">
+                <button type="button" data-filter="all" class="filter-tab px-md py-sm rounded bg-primary text-on-primary font-label text-label-md">Tous (148)</button>
+                <button type="button" data-filter="generique" class="filter-tab px-md py-sm rounded bg-surface-subtle text-on-surface hover:bg-lavender-mist font-label text-label-md">Génériques</button>
+                <button type="button" data-filter="voix" class="filter-tab px-md py-sm rounded bg-surface-subtle text-on-surface hover:bg-lavender-mist font-label text-label-md">Voix</button>
+                <button type="button" data-filter="chant" class="filter-tab px-md py-sm rounded bg-surface-subtle text-on-surface hover:bg-lavender-mist font-label text-label-md">Chants</button>
+                <button type="button" data-filter="fond" class="filter-tab px-md py-sm rounded bg-surface-subtle text-on-surface hover:bg-lavender-mist font-label text-label-md">Fonds dédiés</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-md">
+              <div class="flex-1 min-w-[220px] relative">
+                <span class="material-symbols-outlined text-[18px] text-text-muted absolute left-md top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input id="search-input" type="search" placeholder="Rechercher un fichier audio…" aria-label="Rechercher un fichier audio" class="w-full h-10 pl-10 pr-md rounded border border-border-soft bg-surface-subtle font-body text-body-md text-on-surface placeholder:text-text-muted focus:border-lavender-purple focus:ring-lavender-purple">
+              </div>
+              <select aria-label="Trier les fichiers" class="h-10 px-md rounded border border-border-soft bg-surface-subtle font-label text-label-md text-on-surface focus:border-lavender-purple focus:ring-lavender-purple">
+                <option>Trier par date d&#39;ajout</option>
+                <option>Trier par nom</option>
+                <option>Trier par durée</option>
+                <option>Trier par type</option>
+              </select>
+            </div>
+          </section>
+
+          <!-- Liste des fichiers audio -->
+          <section aria-label="Fichiers audio" class="bg-surface border border-border-soft rounded-md overflow-hidden">
+            <div class="divide-y divide-border-soft" id="audio-list">
+
+              <!-- Élément 1 (Sélectionné par défaut) -->
+              <button type="button" data-file-id="chant-2" data-role="chant" class="audio-row w-full px-lg py-md flex items-center justify-between gap-md text-left bg-lavender-mist border-l-4 border-indigo-velvet">
+                <div class="flex items-center gap-md min-w-0">
+                  <span class="w-9 h-9 rounded bg-wisteria text-dark-amethyst flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">music_note</span>
+                  </span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-lg text-on-surface truncate">chant_02_lumiere_matin.wav</span>
+                    <span class="font-label text-label-sm text-text-muted">Chant · WAV 48 kHz · 2 déc. 2026</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-lg shrink-0">
+                  <svg width="64" height="20" viewBox="0 0 64 20" class="hidden sm:block text-primary" aria-hidden="true">
+                    <rect x="2" y="6" width="3" height="8" rx="1" fill="currentColor" opacity="0.5"></rect>
+                    <rect x="8" y="3" width="3" height="14" rx="1" fill="currentColor"></rect>
+                    <rect x="14" y="5" width="3" height="10" rx="1" fill="currentColor" opacity="0.7"></rect>
+                    <rect x="20" y="2" width="3" height="16" rx="1" fill="currentColor"></rect>
+                    <rect x="26" y="7" width="3" height="6" rx="1" fill="currentColor" opacity="0.5"></rect>
+                    <rect x="32" y="4" width="3" height="12" rx="1" fill="currentColor"></rect>
+                    <rect x="38" y="6" width="3" height="8" rx="1" fill="currentColor" opacity="0.7"></rect>
+                    <rect x="44" y="3" width="3" height="14" rx="1" fill="currentColor"></rect>
+                    <rect x="50" y="5" width="3" height="10" rx="1" fill="currentColor" opacity="0.6"></rect>
+                    <rect x="56" y="8" width="3" height="4" rx="1" fill="currentColor" opacity="0.4"></rect>
+                  </svg>
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">00:04:18</span>
+                </div>
+              </button>
+
+              <!-- Élément 2 -->
+              <button type="button" data-file-id="gen-open" data-role="generique" class="audio-row w-full px-lg py-md flex items-center justify-between gap-md text-left hover:bg-surface-subtle transition-colors duration-state-change">
+                <div class="flex items-center gap-md min-w-0">
+                  <span class="w-9 h-9 rounded bg-dark-amethyst text-on-sidebar flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">lock</span>
+                  </span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-lg text-on-surface truncate">generique_ouverture_studio.wav</span>
+                    <span class="font-label text-label-sm text-text-muted">Générique · WAV 48 kHz · 14 nov. 2026</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-lg shrink-0">
+                  <svg width="64" height="20" viewBox="0 0 64 20" class="hidden sm:block text-dark-amethyst" aria-hidden="true">
+                    <rect x="2" y="4" width="3" height="12" rx="1" fill="currentColor"></rect>
+                    <rect x="8" y="2" width="3" height="16" rx="1" fill="currentColor"></rect>
+                    <rect x="14" y="5" width="3" height="10" rx="1" fill="currentColor" opacity="0.7"></rect>
+                    <rect x="20" y="4" width="3" height="12" rx="1" fill="currentColor"></rect>
+                    <rect x="26" y="3" width="3" height="14" rx="1" fill="currentColor"></rect>
+                    <rect x="32" y="6" width="3" height="8" rx="1" fill="currentColor" opacity="0.6"></rect>
+                    <rect x="38" y="4" width="3" height="12" rx="1" fill="currentColor"></rect>
+                    <rect x="44" y="5" width="3" height="10" rx="1" fill="currentColor" opacity="0.8"></rect>
+                    <rect x="50" y="7" width="3" height="6" rx="1" fill="currentColor" opacity="0.5"></rect>
+                    <rect x="56" y="8" width="3" height="4" rx="1" fill="currentColor" opacity="0.4"></rect>
+                  </svg>
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">00:01:45</span>
+                </div>
+              </button>
+
+              <!-- Élément 3 -->
+              <button type="button" data-file-id="voix-2" data-role="voix" class="audio-row w-full px-lg py-md flex items-center justify-between gap-md text-left hover:bg-surface-subtle transition-colors duration-state-change">
+                <div class="flex items-center gap-md min-w-0">
+                  <span class="w-9 h-9 rounded bg-indigo-velvet text-on-primary flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic</span>
+                  </span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-lg text-on-surface truncate">voix_02_entretien_invite.wav</span>
+                    <span class="font-label text-label-sm text-text-muted">Voix · WAV 48 kHz · 2 déc. 2026</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-lg shrink-0">
+                  <svg width="64" height="20" viewBox="0 0 64 20" class="hidden sm:block text-indigo-velvet" aria-hidden="true">
+                    <rect x="2" y="7" width="3" height="6" rx="1" fill="currentColor" opacity="0.5"></rect>
+                    <rect x="8" y="4" width="3" height="12" rx="1" fill="currentColor"></rect>
+                    <rect x="14" y="6" width="3" height="8" rx="1" fill="currentColor" opacity="0.7"></rect>
+                    <rect x="20" y="3" width="3" height="14" rx="1" fill="currentColor"></rect>
+                    <rect x="26" y="8" width="3" height="4" rx="1" fill="currentColor" opacity="0.4"></rect>
+                    <rect x="32" y="5" width="3" height="10" rx="1" fill="currentColor"></rect>
+                    <rect x="38" y="4" width="3" height="12" rx="1" fill="currentColor"></rect>
+                    <rect x="44" y="6" width="3" height="8" rx="1" fill="currentColor" opacity="0.7"></rect>
+                    <rect x="50" y="4" width="3" height="12" rx="1" fill="currentColor"></rect>
+                    <rect x="56" y="7" width="3" height="6" rx="1" fill="currentColor" opacity="0.5"></rect>
+                  </svg>
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">00:12:10</span>
+                </div>
+              </button>
+
+              <!-- Élément 4 -->
+              <button type="button" data-file-id="fond-1" data-role="fond" class="audio-row w-full px-lg py-md flex items-center justify-between gap-md text-left hover:bg-surface-subtle transition-colors duration-state-change">
+                <div class="flex items-center gap-md min-w-0">
+                  <span class="w-9 h-9 rounded bg-lavender-mist border border-lavender-purple text-dark-amethyst flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">waves</span>
+                  </span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-lg text-on-surface truncate">fond_dedie_principal.wav</span>
+                    <span class="font-label text-label-sm text-text-muted">Fond dédié · WAV 48 kHz · 10 nov. 2026</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-lg shrink-0">
+                  <svg width="64" height="20" viewBox="0 0 64 20" class="hidden sm:block text-lavender-purple" aria-hidden="true">
+                    <rect x="2" y="8" width="3" height="4" rx="1" fill="currentColor"></rect>
+                    <rect x="8" y="7" width="3" height="6" rx="1" fill="currentColor"></rect>
+                    <rect x="14" y="7" width="3" height="6" rx="1" fill="currentColor"></rect>
+                    <rect x="20" y="6" width="3" height="8" rx="1" fill="currentColor"></rect>
+                    <rect x="26" y="7" width="3" height="6" rx="1" fill="currentColor"></rect>
+                    <rect x="32" y="7" width="3" height="6" rx="1" fill="currentColor"></rect>
+                    <rect x="38" y="6" width="3" height="8" rx="1" fill="currentColor"></rect>
+                    <rect x="44" y="7" width="3" height="6" rx="1" fill="currentColor"></rect>
+                    <rect x="50" y="7" width="3" height="6" rx="1" fill="currentColor"></rect>
+                    <rect x="56" y="8" width="3" height="4" rx="1" fill="currentColor"></rect>
+                  </svg>
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">00:18:00</span>
+                </div>
+              </button>
+
+              <!-- Élément 5 -->
+              <button type="button" data-file-id="chant-1" data-role="chant" class="audio-row w-full px-lg py-md flex items-center justify-between gap-md text-left hover:bg-surface-subtle transition-colors duration-state-change">
+                <div class="flex items-center gap-md min-w-0">
+                  <span class="w-9 h-9 rounded bg-wisteria text-dark-amethyst flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">music_note</span>
+                  </span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-lg text-on-surface truncate">chant_01_aube_calme.wav</span>
+                    <span class="font-label text-label-sm text-text-muted">Chant · FLAC · 1 déc. 2026</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-lg shrink-0">
+                  <svg width="64" height="20" viewBox="0 0 64 20" class="hidden sm:block text-primary" aria-hidden="true">
+                    <rect x="2" y="5" width="3" height="10" rx="1" fill="currentColor" opacity="0.6"></rect>
+                    <rect x="8" y="4" width="3" height="12" rx="1" fill="currentColor"></rect>
+                    <rect x="14" y="3" width="3" height="14" rx="1" fill="currentColor"></rect>
+                    <rect x="20" y="6" width="3" height="8" rx="1" fill="currentColor" opacity="0.7"></rect>
+                    <rect x="26" y="4" width="3" height="12" rx="1" fill="currentColor"></rect>
+                    <rect x="32" y="2" width="3" height="16" rx="1" fill="currentColor"></rect>
+                    <rect x="38" y="5" width="3" height="10" rx="1" fill="currentColor"></rect>
+                    <rect x="44" y="4" width="3" height="12" rx="1" fill="currentColor"></rect>
+                    <rect x="50" y="6" width="3" height="8" rx="1" fill="currentColor" opacity="0.6"></rect>
+                    <rect x="56" y="7" width="3" height="6" rx="1" fill="currentColor" opacity="0.5"></rect>
+                  </svg>
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">00:03:50</span>
+                </div>
+              </button>
+
+            </div>
+          </section>
+        </div>
+
+        <!-- Colonne droite : Aperçu audio & Métadonnées -->
+        <aside aria-label="Aperçu et métadonnées" data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-border-soft rounded-md p-xl flex flex-col gap-lg">
+          <header class="flex flex-col gap-xs pb-md border-b border-border-soft">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-sm text-text-muted">Aperçu du média</span>
+              <span id="meta-role" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">Chant</span>
+            </div>
+            <h2 id="meta-title" class="font-headline text-title-md text-on-surface break-all">chant_02_lumiere_matin.wav</h2>
+          </header>
+
+          <!-- Lecteur d'aperçu -->
+          <div class="p-md rounded bg-surface-subtle border border-border-soft flex flex-col gap-sm">
+            <div class="flex items-center gap-md">
+              <button id="preview-play-btn" type="button" aria-label="Lire l&#39;aperçu" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary hover:bg-primary-hover shrink-0">
+                <span id="preview-play-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">play_arrow</span>
+              </button>
+              <div class="flex-1 flex flex-col gap-xs">
+                <div class="w-full h-2 rounded-full bg-border-soft overflow-hidden">
+                  <div class="w-1/3 h-full bg-lavender-purple rounded-full"></div>
+                </div>
+                <div class="flex items-center justify-between font-mono text-mono-sm text-text-muted tabular-nums">
+                  <span>00:01:12</span>
+                  <span id="meta-duration">00:04:18</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Métadonnées détaillées -->
+          <dl class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between py-xs border-b border-border-soft">
+              <dt class="font-label text-label-sm text-text-muted">Format</dt>
+              <dd id="meta-format" class="font-mono text-mono-sm text-on-surface">WAV PCM 24-bit</dd>
+            </div>
+            <div class="flex items-center justify-between py-xs border-b border-border-soft">
+              <dt class="font-label text-label-sm text-text-muted">Échantillonnage</dt>
+              <dd id="meta-rate" class="font-mono text-mono-sm text-on-surface tabular-nums">48 000 Hz · Stéréo</dd>
+            </div>
+            <div class="flex items-center justify-between py-xs border-b border-border-soft">
+              <dt class="font-label text-label-sm text-text-muted">Niveau mesuré</dt>
+              <dd id="meta-lufs" class="font-mono text-mono-sm text-on-surface tabular-nums">-16,2 LUFS</dd>
+            </div>
+            <div class="flex items-center justify-between py-xs">
+              <dt class="font-label text-label-sm text-text-muted">Utilisé dans</dt>
+              <dd id="meta-usage" class="font-label text-label-sm text-primary">Épisode 42</dd>
+            </div>
+          </dl>
+
+          <button type="button" class="w-full h-10 rounded border border-border-soft bg-surface text-on-surface font-label text-label-lg hover:bg-lavender-mist">
+            Ajouter à un épisode
+          </button>
+        </aside>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const mobileToggle = document.getElementById("mobile-nav-toggle");
+      const sidebarNav = document.getElementById("sidebar-nav");
+      if (mobileToggle && sidebarNav) {
+        mobileToggle.addEventListener("click", () => {
+          sidebarNav.classList.toggle("hidden");
+          sidebarNav.classList.toggle("flex");
+        });
+      }
+
+      const files = {
+        "chant-2": { title: "chant_02_lumiere_matin.wav", role: "Chant", duration: "00:04:18", format: "WAV PCM 24-bit", rate: "48 000 Hz · Stéréo", lufs: "-16,2 LUFS", usage: "Épisode 42" },
+        "gen-open": { title: "generique_ouverture_studio.wav", role: "Générique", duration: "00:01:45", format: "WAV PCM 24-bit", rate: "48 000 Hz · Stéréo", lufs: "-14,0 LUFS", usage: "Épisodes 40, 41, 42" },
+        "voix-2": { title: "voix_02_entretien_invite.wav", role: "Voix", duration: "00:12:10", format: "WAV PCM 24-bit", rate: "48 000 Hz · Mono", lufs: "-18,5 LUFS", usage: "Épisode 42" },
+        "fond-1": { title: "fond_dedie_principal.wav", role: "Fond dédié", duration: "00:18:00", format: "WAV PCM 24-bit", rate: "48 000 Hz · Stéréo", lufs: "-22,0 LUFS", usage: "Épisodes 41, 42" },
+        "chant-1": { title: "chant_01_aube_calme.wav", role: "Chant", duration: "00:03:50", format: "FLAC 24-bit", rate: "48 000 Hz · Stéréo", lufs: "-15,8 LUFS", usage: "Épisode 42" }
+      };
+
+      const rows = document.querySelectorAll(".audio-row");
+      rows.forEach((row) => {
+        row.addEventListener("click", () => {
+          rows.forEach((r) => r.classList.remove("bg-lavender-mist", "border-l-4", "border-indigo-velvet"));
+          row.classList.add("bg-lavender-mist", "border-l-4", "border-indigo-velvet");
+          const f = files[row.dataset.fileId];
+          if (!f) return;
+          document.getElementById("meta-title").textContent = f.title;
+          document.getElementById("meta-role").textContent = f.role;
+          document.getElementById("meta-duration").textContent = f.duration;
+          document.getElementById("meta-format").textContent = f.format;
+          document.getElementById("meta-rate").textContent = f.rate;
+          document.getElementById("meta-lufs").textContent = f.lufs;
+          document.getElementById("meta-usage").textContent = f.usage;
+        });
+      });
+
+      const tabs = document.querySelectorAll(".filter-tab");
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          tabs.forEach((t) => {
+            t.classList.remove("bg-primary", "text-on-primary");
+            t.classList.add("bg-surface-subtle", "text-on-surface");
+          });
+          tab.classList.remove("bg-surface-subtle", "text-on-surface");
+          tab.classList.add("bg-primary", "text-on-primary");
+
+          const filter = tab.dataset.filter;
+          rows.forEach((r) => {
+            r.classList.toggle("hidden", filter !== "all" && r.dataset.role !== filter);
+          });
+        });
+      });
+
+      let playing = false;
+      const playBtn = document.getElementById("preview-play-btn");
+      const playIcon = document.getElementById("preview-play-icon");
+      playBtn.addEventListener("click", () => {
+        playing = !playing;
+        playIcon.textContent = playing ? "pause" : "play_arrow";
+      });
+    })();
+  </script>
+
+
+</body></html>
