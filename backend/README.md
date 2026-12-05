@@ -12,7 +12,7 @@ Cette version pose une base modulaire et exécutable :
 - journalisation ;
 - tests automatisés du contrat HTTP de base.
 
-Le moteur de montage audio, le stockage des épisodes, la bibliothèque de médias et le calcul de timeline ne sont pas encore implémentés.
+Le serveur et le modèle métier initial de la piste unique de voix off sont présents. La détection DSP réelle des segments, le stockage des épisodes, la bibliothèque de médias et le calcul de timeline ne sont pas encore implémentés.
 
 ## Contraintes techniques
 
@@ -88,6 +88,16 @@ backend/
 │       └── infrastructure/  # Adaptateurs techniques et journalisation
 └── tests/                   # Tests du backend
 ```
+
+## Modèle métier initial : voix off
+
+Le domaine contient `VoiceOffTrack` et `VoiceSegment` :
+- un seul enregistrement source de voix off par épisode ;
+- des segments numérotés implicitement par leur ordre dans le tuple ;
+- au moins 20 secondes entre deux segments successifs ;
+- positions stockées en millisecondes depuis le début de la source.
+
+Ce modèle valide les frontières déjà déterminées. Il ne détecte pas encore les silences dans le signal audio. Le seuil DSP de niveau de silence doit être défini avant d'implémenter cette détection.
 
 ## Contrat API initial
 

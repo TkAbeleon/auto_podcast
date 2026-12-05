@@ -305,7 +305,7 @@ La timeline occupe la plus grande partie de l'écran.
 
 Pistes conceptuelles :
 1. **Génériques** — ouverture et fermeture, identifiables comme éléments protégés avec un symbole de verrou.
-2. **Voix** — interventions numérotées dans leur ordre éditorial.
+2. **Voix off** — une seule piste/source par épisode, affichant les interventions détectées et numérotées dans leur ordre d'enregistrement.
 3. **Chants** — chansons numérotées, ordre visible et absence de chevauchement clairement vérifiable.
 4. **Fond dédié** — segments pouvant accompagner les voix et reprendre dans les espaces prévus par le profil.
 
@@ -322,7 +322,8 @@ Pour le profil voix/chants, l'interface doit rendre visibles :
 - les périodes de chant seul ;
 - les relais entre chant et fond dédié ;
 - l'interdiction de chevauchement entre deux chants ;
-- les relations temporelles entre voix N, chant N et voix N+1 ;
+- les relations temporelles entre les segments de voix off N, chant N et voix off N+1 ;
+- les limites des segments détectés dans l'enregistrement unique de voix off et les séparateurs silencieux d'au moins 20 secondes ;
 - les éléments protégés.
 
 Une enveloppe de volume peut représenter le ducking et la remontée du niveau. Les valeurs exactes doivent être affichées dans l'inspecteur ou les détails du bloc, lorsqu'elles sont disponibles.

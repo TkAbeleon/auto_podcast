@@ -7,6 +7,12 @@
 
 Ce profil sera piloté depuis l'interface graphique HTML/CSS/JavaScript de l'application. La CLI n'est pas le mode d'utilisation principal. Les étapes générales de création d'un épisode, l'organisation de la timeline et la direction visuelle sont décrites dans [la conception de l'interface](../interface/01-interface-utilisateur.md).
 
+## Règle commune de voix off
+
+La source vocale de ce profil suit la règle commune à tous les podcasts : un seul enregistrement de voix off contient les interventions du même narrateur dans leur ordre éditorial. Deux interventions successives sont séparées dans la source par un silence continu d'au moins 20 secondes. Le backend segmente cette source sans réordonner les interventions.
+
+Cette séparation source de 20 secondes ne remplace pas la contrainte de ce profil sur la timeline finale : la règle spécifique de 30 secondes entre deux interventions reste applicable au montage de ce profil.
+
 ## 1. Objectif et structure
 
 L'émission est composée d'un générique d'ouverture, d'interventions vocales, de chants, puis d'une dernière intervention vocale et d'un générique de fin.
@@ -155,7 +161,7 @@ Le moteur calcule automatiquement les positions temporelles des voix, chants et 
 
 Le moteur doit représenter séparément :
 - les génériques protégés ;
-- les voix, dans leur ordre ;
+- la piste unique de voix off et ses segments détectés, dans leur ordre source ;
 - les chants intégraux, dans leur ordre ;
 - les fonds dédiés et leurs marges maximales de 5 secondes ;
 - les périodes où un chant sert de fond sous une voix ;
@@ -165,6 +171,13 @@ Le moteur doit représenter séparément :
 Le calcul doit tenir compte des chevauchements réels. Il ne suffit pas d'additionner les durées des fichiers.
 
 Si toutes les contraintes ne peuvent pas être satisfaites, le moteur doit signaler un conflit plutôt que de violer une règle absolue.
+
+### H. Source vocale commune
+
+- Les interventions du profil proviennent de la piste unique de voix off décrite dans [la règle commune](../regles-communes/01-voix-off.md).
+- Le segment N correspond à la Nᵉ intervention détectée dans l'enregistrement source ; le moteur conserve cet ordre.
+- Le séparateur source est un silence continu d'au moins 20 secondes.
+- La contrainte de 30 secondes décrite dans la section F concerne le placement des interventions sur la timeline finale de ce profil et reste distincte du séparateur source.
 
 ## 8. Points restant à préciser
 

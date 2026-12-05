@@ -12,11 +12,15 @@ Ce dossier regroupe les décisions importantes et les documents de conception de
 
 ### Backend
 
-- [Architecture du backend](backend/01-architecture-backend.md) — première brique modulaire, séparation des couches, API initiale et décisions techniques ouvertes.
+- [Architecture du backend](backend/01-architecture-backend.md) — première brique modulaire, séparation des couches, API initiale et règles métier transversales déjà modélisées.
+
+### Règles communes à tous les podcasts
+
+- [Piste unique de voix off](regles-communes/01-voix-off.md) — une source de voix off par épisode, interventions ordonnées et séparées par au moins 20 secondes de silence continu.
 
 ### Profils de podcast
 
-- [Profil 01 — Alternance voix / chants](profils/01-alternance-voix-chants.md) — règles propres au premier format étudié, notamment l'organisation des voix, des chants et des fonds dédiés.
+- [Profil 01 — Alternance voix / chants](profils/01-alternance-voix-chants.md) — règles spécifiques à ce format, notamment l'organisation des voix off, des chants et des fonds dédiés.
 
 ## Principes généraux
 
@@ -24,4 +28,5 @@ Ce dossier regroupe les décisions importantes et les documents de conception de
 - Seules les bibliothèques Python autorisées dans `requirements.txt` peuvent être utilisées.
 - L'interface utilisateur principale est une application Web en HTML, CSS et JavaScript.
 - Le backend et le frontend communiquent par une API dont les contrats sont documentés.
+- Les règles communes s'appliquent à tous les profils ; un profil peut ajouter des contraintes plus spécifiques.
 - Les règles propres à un profil de podcast restent séparées des règles générales de l'application.

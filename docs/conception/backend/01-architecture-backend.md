@@ -70,7 +70,20 @@ Les routes utilisent des réponses JSON cohérentes. Les routes inconnues renvoi
 
 L'écoute locale par défaut évite d'exposer le serveur sur le réseau sans décision explicite. L'accès réseau, l'authentification et le déploiement ne sont pas encore traités.
 
-## 7. Modules métier à ajouter progressivement
+## 7. Première règle métier commune : voix off
+
+Tous les profils utilisent une seule piste/source de voix off par épisode, contenant les interventions du même narrateur dans leur ordre d'origine. Un silence continu d'au moins 20 secondes sépare deux interventions.
+
+Le modèle métier initial est dans `domain/voice_off.py` :
+- `VoiceOffTrack` représente la source unique ;
+- `VoiceSegment` représente une intervention avec début et fin en millisecondes ;
+- le modèle vérifie l'ordre et le silence minimal de 20 secondes.
+
+Ce modèle ne réalise pas encore la détection des silences dans le fichier audio. Le seuil d'amplitude/dBFS et les paramètres de segmentation doivent être définis avant le développement de l'analyse DSP.
+
+La règle commune des 20 secondes décrit la séparation des interventions dans l'enregistrement source. Un profil peut imposer une contrainte temporelle plus stricte dans le montage final. Pour le profil 01, la contrainte de 30 secondes déjà documentée reste donc propre à ce profil.
+
+## 8. Modules métier à ajouter progressivement
 
 Les modules suivants sont des candidats d'organisation, pas encore des engagements fonctionnels :
 
@@ -85,7 +98,7 @@ Les modules suivants sont des candidats d'organisation, pas encore des engagemen
 
 Chaque domaine devra avoir ses propres modèles, services, interfaces et tests. Il ne faut pas créer un fichier unique qui regroupe toutes les fonctions.
 
-## 8. Règles de développement
+## 9. Règles de développement
 
 1. Une fonction = une responsabilité claire.
 2. Les règles temporelles appartiennent au domaine ou aux services de planification, jamais aux handlers HTTP.
@@ -95,7 +108,7 @@ Chaque domaine devra avoir ses propres modèles, services, interfaces et tests. 
 6. Chaque module important possède des tests unitaires.
 7. Aucune règle incertaine ne doit être codée comme si elle était définitive.
 
-## 9. Décisions encore ouvertes
+## 10. Décisions encore ouvertes
 
 - mode d'accès Web : local, LAN ou Internet ;
 - mécanisme de communication et contrats complets frontend/backend ;
