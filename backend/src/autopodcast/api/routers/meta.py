@@ -15,5 +15,9 @@ def get_api_information() -> ApiInformation:
         endpoints=[
             EndpointInfo(method="GET", path="/api/v1"),
             EndpointInfo(method="GET", path="/api/v1/health"),
+            EndpointInfo(method="GET", path="/api/v1/profiles"),
+            EndpointInfo(method="GET", path="/api/v1/episodes"),
+            EndpointInfo(method="POST", path="/api/v1/episodes"),
+            EndpointInfo(method="GET", path="/api/v1/episodes/{episode_id}"),
         ],
     )

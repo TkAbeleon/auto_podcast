@@ -6,9 +6,11 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from autopodcast import __version__
 from autopodcast.api.errors import register_error_handlers
-from autopodcast.api.routers import health, meta
+from autopodcast.api.routers import episodes, health, meta, profiles
 from autopodcast.api.schemas import ErrorResponse
+from autopodcast.application.episodes import EpisodeService
 from autopodcast.config.settings import Settings
+from autopodcast.infrastructure.storage.json_episode_repository import JsonEpisodeRepository
 
 API_PREFIX = "/api/v1"
 
@@ -44,10 +46,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         },
     )
     app.state.settings = settings
+    app.state.episode_service = EpisodeService(JsonEpisodeRepository(settings.data_dir))
     app.add_middleware(TrailingSlashMiddleware)
 
     app.include_router(meta.router, prefix=API_PREFIX)
     app.include_router(health.router, prefix=API_PREFIX)
+    app.include_router(profiles.router, prefix=API_PREFIX)
+    app.include_router(episodes.router, prefix=API_PREFIX)
     register_error_handlers(app)
     if settings.frontend_dir.is_dir():
         # Même origine que l'API : aucune politique CORS nécessaire.

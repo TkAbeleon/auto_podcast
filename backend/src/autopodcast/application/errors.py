@@ -11,3 +11,7 @@ class ApplicationError(Exception):
         super().__init__(message)
         self.code = code
         self.message = message
+
+
+class NotFoundError(ApplicationError):
+    """Ressource inexistante."""

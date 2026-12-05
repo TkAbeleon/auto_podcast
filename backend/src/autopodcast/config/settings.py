@@ -6,6 +6,7 @@ from pathlib import Path
 
 
 _DEFAULT_FRONTEND_DIR = Path(__file__).resolve().parents[4] / "frontend"
+_DEFAULT_DATA_DIR = Path(__file__).resolve().parents[4] / "data"
 _ALLOWED_LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
 
 
@@ -17,6 +18,7 @@ class Settings:
     port: int = 8765
     log_level: str = "INFO"
     frontend_dir: Path = _DEFAULT_FRONTEND_DIR
+    data_dir: Path = _DEFAULT_DATA_DIR
 
     @classmethod
     def from_environment(cls) -> "Settings":
@@ -26,6 +28,8 @@ class Settings:
         log_level = os.getenv("AUTO_PODCAST_LOG_LEVEL", "INFO").strip().upper()
 
         frontend_dir = Path(os.getenv("AUTO_PODCAST_FRONTEND_DIR") or _DEFAULT_FRONTEND_DIR)
+
+        data_dir = Path(os.getenv("AUTO_PODCAST_DATA_DIR") or _DEFAULT_DATA_DIR)
 
         if not host:
             raise ValueError("AUTO_PODCAST_HOST ne peut pas être vide.")
@@ -42,4 +46,4 @@ class Settings:
             allowed = ", ".join(sorted(_ALLOWED_LOG_LEVELS))
             raise ValueError(f"AUTO_PODCAST_LOG_LEVEL doit être parmi : {allowed}.")
 
-        return cls(host=host, port=port, log_level=log_level, frontend_dir=frontend_dir)
+        return cls(host=host, port=port, log_level=log_level, frontend_dir=frontend_dir, data_dir=data_dir)

@@ -64,6 +64,7 @@ Les traitements longs (analyse, rendu) ne doivent pas s'exécuter dans une requ�
 | AUTO_PODCAST_HOST | 127.0.0.1 | Adresse d'écoute |
 | AUTO_PODCAST_PORT | 8765 | Port HTTP |
 | AUTO_PODCAST_LOG_LEVEL | INFO | Niveau de journalisation |
+| AUTO_PODCAST_DATA_DIR | data/ à la racine | Métadonnées des épisodes (voir docs/conception/backend/02-contrat-api-episodes.md) |
 | AUTO_PODCAST_FRONTEND_DIR | frontend/ à la racine | Dossier du frontend servi sous /app |
 
 ## Tests

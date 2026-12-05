@@ -1,5 +1,7 @@
 """Tests du contrat HTTP FastAPI."""
 
+from pathlib import Path
+import tempfile
 import unittest
 
 from fastapi import FastAPI
@@ -11,7 +13,7 @@ from autopodcast.config.settings import Settings
 
 
 def _build_client() -> TestClient:
-    app = create_app(Settings())
+    app = create_app(Settings(data_dir=Path(tempfile.mkdtemp())))
 
     @app.get("/boom")
     def boom() -> None:
@@ -56,6 +58,10 @@ class HealthApiTests(unittest.TestCase):
             [
                 {"method": "GET", "path": "/api/v1"},
                 {"method": "GET", "path": "/api/v1/health"},
+                {"method": "GET", "path": "/api/v1/profiles"},
+                {"method": "GET", "path": "/api/v1/episodes"},
+                {"method": "POST", "path": "/api/v1/episodes"},
+                {"method": "GET", "path": "/api/v1/episodes/{episode_id}"},
             ],
         )
 
