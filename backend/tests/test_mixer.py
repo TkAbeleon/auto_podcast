@@ -167,6 +167,24 @@ class SongEnvelopeTests(unittest.TestCase):
         # Après le relâchement (20 s + 1 s), le chant est au niveau nominal.
         self.assertAlmostEqual(_interpolate(points, 35_000), 1.0, places=4)
 
+    def test_adaptive_envelope_uses_a_different_gain_for_each_voice(self) -> None:
+        from autopodcast.infrastructure.audio.mixer import _interpolate
+
+        settings = MontageSettings(duck_attack_s=0.5, duck_release_s=1.0)
+        segment = TimelineSegment(
+            kind=SegmentKind.SONG,
+            start_ms=0,
+            end_ms=45_000,
+            label="Chant adaptatif",
+            duck_gain_db=-18.0,
+            duck_intervals_ms=((5_000, 15_000), (25_000, 35_000)),
+            duck_gain_intervals_db=((5_000, 15_000, -6.0), (25_000, 35_000, -18.0)),
+        )
+        points = song_envelope_points(segment, settings)
+        self.assertAlmostEqual(_interpolate(points, 10_000), 10 ** (-6.0 / 20.0), places=4)
+        self.assertAlmostEqual(_interpolate(points, 30_000), 10 ** (-18.0 / 20.0), places=4)
+        self.assertAlmostEqual(_interpolate(points, 20_000), 1.0, places=4)
+
     def test_no_duck_means_full_level(self) -> None:
         from autopodcast.infrastructure.audio.mixer import _interpolate
 
