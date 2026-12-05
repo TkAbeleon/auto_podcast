@@ -64,7 +64,7 @@ class MontageSettings:
         self._check_range("song_duck_min_attenuation_db", self.song_duck_min_attenuation_db, -60.0, 0.0,
                           exclude_max=True)
         self._check_range("voice_background_margin_db", self.voice_background_margin_db, 0.0, 40.0,
-                          exclude_max=True)
+                          exclude_min=True, exclude_max=True)
         self._check_range("duck_attack_s", self.duck_attack_s, 0.01, 10.0)
         self._check_range("duck_release_s", self.duck_release_s, 0.01, 10.0)
         if self.sample_rate not in (44_100, 48_000):
@@ -79,11 +79,13 @@ class MontageSettings:
 
     @staticmethod
     def _check_range(name: str, value: float, low: float, high: float,
-                     exclude_max: bool = False) -> None:
+                     exclude_max: bool = False, exclude_min: bool = False) -> None:
         if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):
             raise ValueError(f"{name} doit être un nombre fini.")
-        if value < low or value > high or (exclude_max and value == high):
-            bound = f"[{low}, {high}]" if not exclude_max else f"[{low}, {high}["
+        if value < low or value > high or (exclude_min and value == low) or (exclude_max and value == high):
+            left = "]" if exclude_min else "["
+            right = "[" if exclude_max else "]"
+            bound = f"{left}{low}, {high}{right}"
             raise ValueError(f"{name} doit être compris entre {bound}.")
 
     @classmethod
