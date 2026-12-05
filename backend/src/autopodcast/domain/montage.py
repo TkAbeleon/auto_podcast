@@ -39,11 +39,13 @@ class MontageSettings:
     # Sortie audio.
     sample_rate: int = 48_000
     output_format: str = "wav_16"  # wav_16 | wav_24 | wav_float
-    # Durée cible du profil 01 : 1 h 25 – 1 h 30.
+    # Durée cible du profil 01 : 1 h 25 – 1 h 35, idéal 1 h 30.
     # Si les médias ne suffisent pas, le moteur avertit sans ajouter de silence
     # artificiel, de boucle ou de répétition de contenu.
     target_duration_min_s: float = 5_100.0
-    target_duration_max_s: float = 5_400.0
+    target_duration_max_s: float = 5_700.0
+    # Durée visée dans la plage (ramenée entre min et max si elle en sort).
+    target_duration_ideal_s: float = 5_400.0
 
     def __post_init__(self) -> None:
         self._check_range("silence_threshold_dbfs", self.silence_threshold_dbfs, -120.0, 0.0,
@@ -63,6 +65,7 @@ class MontageSettings:
             raise ValueError("Le format de sortie doit être wav_16, wav_24 ou wav_float.")
         self._check_range("target_duration_min_s", self.target_duration_min_s, 0.0, 36_000.0)
         self._check_range("target_duration_max_s", self.target_duration_max_s, 0.0, 36_000.0)
+        self._check_range("target_duration_ideal_s", self.target_duration_ideal_s, 0.0, 36_000.0)
         if self.target_duration_max_s < self.target_duration_min_s:
             raise ValueError("La durée cible maximale doit être supérieure ou égale à la minimale.")
 

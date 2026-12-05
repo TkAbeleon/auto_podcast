@@ -247,37 +247,6 @@ class MontageService:
         )
         return sources, media_ids, songs
 
-    def _check_bed_coverage(self, plan: TimelinePlan, bed_source: Path | None) -> TimelinePlan:
-        """Bloque si le fond dédié est plus court que sa couverture planifiée.
-
-        Une source trop courte laisserait une partie de la voix sans le fond dédié exigé : un
-        fichier trop court bloque le montage, plutôt que d'ajouter le silence qui
-        suivrait.
-        """
-        if bed_source is None or not plan.segments:
-            return plan
-        bed_duration = probe_audio(bed_source).duration_ms
-        longest = max((s.duration_ms for s in plan.segments if s.kind is SegmentKind.BED),
-                      default=0)
-        if longest == 0:
-            return plan
-        from autopodcast.domain.timeline import CheckState, ValidationCheck
-
-        if bed_duration < longest:
-            detail = (
-                f"Le fond dédié dure {bed_duration / 1000.0:.1f} s mais sa couverture "
-                f"planifiée demande jusqu'à {longest / 1000.0:.1f} s : il ne couvre pas "
-                "la fin de certains passages (le profil autorise de couper le fond)."
-            )
-            state = CheckState.BLOCKED
-        else:
-            detail = "Le fond dédié couvre l'ensemble de ses passages planifiés."
-            state = CheckState.PASS
-        checks = list(plan.checks) + [ValidationCheck(
-            "bed_coverage", "Couverture du fond dédié", state, detail,
-        )]
-        return replace(plan, checks=tuple(checks))
-
     def _plan_timeline(
         self,
         episode_id: str,
@@ -301,7 +270,6 @@ class MontageService:
             bed_ms=duration_ms(sources.bed),
         )
         plan = plan_alternance_timeline(inputs, settings)
-        plan = self._check_bed_coverage(plan, sources.bed)
 
         # Association des fichiers réels aux segments (le planificateur ne
         # connaît que les durées).

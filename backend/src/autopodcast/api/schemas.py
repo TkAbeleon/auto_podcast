@@ -81,7 +81,8 @@ class MontageSettingsModel(BaseModel):
     sample_rate: int = Field(default=48_000)
     output_format: str = Field(default="wav_16")
     target_duration_min_s: float = Field(default=5_100.0)
-    target_duration_max_s: float = Field(default=5_400.0)
+    target_duration_max_s: float = Field(default=5_700.0)
+    target_duration_ideal_s: float = Field(default=5_400.0)
 
 
 class MediaOut(BaseModel):

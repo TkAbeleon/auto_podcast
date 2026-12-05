@@ -29,6 +29,7 @@ from autopodcast.domain.timeline import SegmentKind, TimelinePlan, TimelineSegme
 
 BLOCK_SECONDS = 1.0
 EDGE_FADE_MS = 20.0
+JOINT_FADE_MS = 5.0  # Raccord bord à bord entre deux répétitions du fond dédié.
 OUTPUT_CHANNELS = 2
 
 ProgressCallback = Callable[[float, str], None]
@@ -145,15 +146,20 @@ def song_envelope_points(segment: TimelineSegment, settings: MontageSettings) ->
     return sorted(points, key=lambda item: item[0])
 
 
-def bed_envelope_points(segment: TimelineSegment) -> list[tuple[float, float]]:
-    """Fond dédié : niveau constant atténué, fondus de bornes courts."""
+def bed_envelope_points(
+    segment: TimelineSegment, fade_in_ms: float = EDGE_FADE_MS, fade_out_ms: float = EDGE_FADE_MS,
+) -> list[tuple[float, float]]:
+    """Fond dédié : niveau constant atténué, fondus de bornes courts.
+
+    Aux raccords entre répétitions (portions consécutives du même fond), le fondu
+    est réduit à ``JOINT_FADE_MS`` : aucune superposition, donc aucun gain cumulé.
+    """
     gain = _db_to_linear(segment.gain_db)
-    return [
-        (float(segment.start_ms), 0.0),
-        (segment.start_ms + EDGE_FADE_MS, gain),
-        (segment.end_ms - EDGE_FADE_MS, gain),
-        (float(segment.end_ms), 0.0),
-    ]
+    start, end = float(segment.start_ms), float(segment.end_ms)
+    half = (end - start) / 2.0
+    fade_in = min(fade_in_ms, half)
+    fade_out = min(fade_out_ms, half)
+    return [(start, 0.0), (start + fade_in, gain), (end - fade_out, gain), (end, 0.0)]
 
 
 class TimelineRenderer:
@@ -237,7 +243,19 @@ class TimelineRenderer:
             if segment.kind is SegmentKind.SONG:
                 cache[index] = song_envelope_points(segment, self.settings)
             elif segment.kind is SegmentKind.BED:
-                cache[index] = bed_envelope_points(segment)
+                joined_before = any(
+                    other.kind is SegmentKind.BED and other.end_ms == segment.start_ms
+                    for other in self.plan.segments
+                )
+                joined_after = any(
+                    other.kind is SegmentKind.BED and other.start_ms == segment.end_ms
+                    for other in self.plan.segments
+                )
+                cache[index] = bed_envelope_points(
+                    segment,
+                    JOINT_FADE_MS if joined_before else EDGE_FADE_MS,
+                    JOINT_FADE_MS if joined_after else EDGE_FADE_MS,
+                )
         return cache
 
     def _segment_gain(
