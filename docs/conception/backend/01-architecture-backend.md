@@ -82,7 +82,15 @@ Le modèle de domaine dans `domain/voice_off.py` :
 - valide que les intervalles source sont ordonnés et séparés par le marqueur d'au moins 20 secondes ;
 - calcule les positions compactées des segments après suppression des marqueurs, sans modifier la durée du contenu parlé.
 
-La détection des marqueurs dans le signal audio n'est pas encore implémentée. Le seuil d'amplitude/dBFS et les paramètres d'analyse restent à valider avant le développement DSP.
+Le traitement audio est séparé dans `infrastructure/audio/voice_off_segmenter.py` et orchestré par `application/segment_voice_off.py` :
+- lecture du fichier par blocs afin de limiter l'utilisation de la mémoire ;
+- calcul du RMS par canal sur des fenêtres d'analyse ;
+- détection des silences internes continus d'au moins 20 secondes ;
+- conservation des silences de début et de fin, qui ne séparent pas deux interventions ;
+- extraction des plages vocales dans l'ordre et écriture d'un nouveau WAV float32 ;
+- préservation du fichier source.
+
+Le seuil d'amplitude/dBFS est obligatoire dans `SilenceMarkerSettings` : aucun seuil par défaut n'est imposé. La valeur de 10 ms pour la fenêtre d'analyse est un paramètre technique initial ajustable, pas une règle métier. Le seuil de niveau doit être calibré sur des enregistrements représentatifs avant une utilisation réelle.
 
 Le marqueur source de 20 secondes ne constitue pas un silence à garder dans le montage final. Les règles d'espacement final sont définies séparément par chaque profil. Pour le profil 01, la contrainte de 30 secondes sur la timeline finale reste indépendante.
 

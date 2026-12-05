@@ -53,7 +53,15 @@ Le marqueur de 20 secondes existe uniquement dans l'enregistrement initial. Il e
 
 Un profil peut imposer ses propres règles d'espacement ou de placement après extraction. Pour le profil « Alternance voix / chants avec fonds superposés », la règle spécifique de 30 secondes sur la timeline finale reste indépendante du marqueur source de 20 secondes.
 
-## 6. Représentation métier
+## 6. Première implémentation technique
+
+Le premier service de segmentation utilise le RMS de chaque canal sur des fenêtres successives. Une fenêtre est considérée comme silencieuse uniquement si tous les canaux sont sous le seuil configuré. Les fenêtres silencieuses contiguës sont regroupées ; un groupe interne au fichier et d'une durée d'au moins 20 secondes devient un marqueur à retirer.
+
+L'analyse et l'extraction sont effectuées par blocs avec SoundFile et NumPy, déjà déclarés dans `requirements.txt`. La sortie nettoyée est un nouveau fichier WAV float32. Le fichier original reste intact. Les silences au début et à la fin sont conservés, car ils ne séparent pas deux interventions.
+
+Le seuil dBFS n'a pas encore de valeur métier définitive et doit être fourni explicitement. La fenêtre initiale de 10 ms est ajustable. Les tests synthétiques valident le comportement du code, mais ne remplacent pas une calibration avec les vrais enregistrements.
+
+## 7. Représentation métier
 
 Le backend représente :
 - une seule source de voix off par épisode ;

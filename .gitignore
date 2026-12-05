@@ -1,0 +1,81 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.pyre/
+.ruff_cache/
+.dmypy.json
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# Build and packaging artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+pip-wheel-metadata/
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+!.env.template
+
+# Local application configuration
+instance/
+config.local.yaml
+config.local.yml
+
+# Generated audio and user media
+input/
+output/
+media/
+data/
+work/
+tmp/
+temp/
+*.part
+*.tmp
+*.wav~
+*.mp3~
+*.flac~
+
+# Frontend package managers and build caches
+node_modules/
+.npm/
+.vite/
+.parcel-cache/
+
+# Logs and runtime state
+*.log
+logs/
+*.pid
+*.sock
+
+# Test and profiling artifacts
+.prof
+.prof/
+test-results/
+coverage.xml
+
+# Editor and operating-system files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

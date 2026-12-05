@@ -1,97 +1,86 @@
 # Backend Auto Podcast
 
-Première brique du backend Python d'Auto Podcast.
+Backend Python modulaire de l'application Auto Podcast.
 
-## Objectif de cette étape
+## État actuel
 
-Cette version pose une base modulaire et exécutable :
-- serveur HTTP local ;
-- API versionnée sous `/api/v1` ;
-- endpoint de santé ;
-- configuration par variables d'environnement ;
-- journalisation ;
-- modèle métier de la source unique de voix off ;
-- tests automatisés.
+- Serveur HTTP minimal basé sur la bibliothèque standard.
+- API versionnée sous /api/v1.
+- Configuration par variables d'environnement.
+- Journalisation centralisée.
+- Modèle métier d'une source unique de voix off.
+- Premier service de détection et de retrait des silences-marqueurs.
+- Tests automatisés du contrat HTTP, du domaine et du traitement audio.
 
-La détection DSP réelle des marqueurs, le stockage des épisodes, la bibliothèque de médias et le calcul de timeline ne sont pas encore implémentés.
+Le serveur ne contient pas les règles de montage. Celles-ci résident dans les services applicatifs et le domaine.
 
 ## Contraintes techniques
 
 - Python 3.11 ou supérieur.
-- Aucune dépendance Python tierce ajoutée.
-- Les modules utilisés pour ce socle proviennent de la bibliothèque standard Python.
-- Les bibliothèques audio autorisées restent celles déclarées dans le `requirements.txt` à la racine du dépôt.
+- Aucune dépendance Python tierce ajoutée en dehors de requirements.txt.
+- Le service de segmentation utilise soundfile et numpy, déjà présents dans requirements.txt.
+- Aucun traitement IA/ML.
 
-## Lancer le backend
+## Démarrer le backend
 
-Depuis le dossier `backend` :
+Depuis le dossier backend :
 
-```bash
-PYTHONPATH=src python -m autopodcast
-```
+    PYTHONPATH=src python -m autopodcast
 
-Par défaut, le serveur écoute sur `127.0.0.1:8765`.
+Adresse locale par défaut :
 
-Variables d'environnement disponibles :
+    http://127.0.0.1:8765
 
-| Variable | Défaut | Description |
+Tester l'API :
+
+    curl http://127.0.0.1:8765/api/v1/health
+
+## Configuration
+
+| Variable | Valeur par défaut | Description |
 |---|---|---|
-| `AUTO_PODCAST_HOST` | `127.0.0.1` | Adresse d'écoute |
-| `AUTO_PODCAST_PORT` | `8765` | Port HTTP |
-| `AUTO_PODCAST_LOG_LEVEL` | `INFO` | Niveau de journalisation |
+| AUTO_PODCAST_HOST | 127.0.0.1 | Adresse d'écoute |
+| AUTO_PODCAST_PORT | 8765 | Port HTTP |
+| AUTO_PODCAST_LOG_LEVEL | INFO | Niveau de journalisation |
 
-Vérifier le serveur :
+## Tests
 
-```bash
-curl http://127.0.0.1:8765/api/v1/health
-```
+Depuis backend :
 
-## Lancer les tests
+    PYTHONPATH=src python -m unittest discover -s tests -v
 
-Depuis le dossier `backend` :
+Ou :
 
-```bash
-PYTHONPATH=src python -m unittest discover -s tests -v
-```
+    PYTHONPATH=src pytest -q
 
-Ou avec pytest :
+## Segmentation de la voix off
 
-```bash
-PYTHONPATH=src pytest -q
-```
+Module métier :
+- domain/voice_off.py : piste unique et interventions ordonnées.
+- infrastructure/audio/voice_off_segmenter.py : analyse DSP et extraction audio.
+- application/segment_voice_off.py : cas d'utilisation qui orchestre le nettoyage.
 
-## Organisation
+Le silence continu d'au moins 20 secondes sert de marqueur entre deux interventions. Il est supprimé après segmentation. Il ne devient pas une pause dans la sortie.
 
-```text
-backend/
-├── src/autopodcast/
-│   ├── api/             # HTTP, réponses et routage
-│   ├── application/     # Cas d'utilisation
-│   ├── config/          # Configuration
-│   ├── domain/          # Entités et règles métier
-│   └── infrastructure/  # Adaptateurs techniques
-└── tests/
-```
+Le seuil de silence en dBFS doit être fourni explicitement. Aucun seuil définitif n'est choisi sans calibration sur des enregistrements réels.
 
-## Modèle métier : voix off unique
+Exemple d'appel depuis backend, avec PYTHONPATH=src :
 
-Le domaine contient `VoiceOffTrack` et `VoiceSegment` :
-- un seul enregistrement source de voix off par épisode ;
-- des segments parlés ordonnés ;
-- au moins 20 secondes entre deux segments dans la source, utilisées comme marqueur d'enregistrement ;
-- suppression des marqueurs dans la représentation vocale compactée ;
-- conservation de la durée et de l'ordre de toutes les interventions parlées.
+    from autopodcast.application.segment_voice_off import segment_voice_off
+    from autopodcast.infrastructure.audio.voice_off_segmenter import SilenceMarkerSettings
 
-La propriété `compacted_segments` calcule les nouvelles positions des interventions après retrait des marqueurs. Elle ne réalise pas elle-même la découpe physique du fichier audio et ne décide pas des positions des voix dans le montage final.
+    settings = SilenceMarkerSettings(silence_threshold_dbfs=threshold_dbfs)
+    result = segment_voice_off(
+        "media/voix_off.wav",
+        "work/voix_off_clean.wav",
+        settings,
+    )
 
-La détection DSP réelle reste à développer. Le seuil de niveau audio et les paramètres de segmentation doivent être validés avant cette étape.
+Le fichier de sortie est un WAV float32. Le fichier source est préservé. Les silences continus au début et à la fin de l'enregistrement sont conservés : seuls les marqueurs internes séparant deux interventions sont retirés.
 
-## Contrat API initial
+## Limites connues
 
-| Méthode | Route | Rôle |
-|---|---|---|
-| GET | `/api/v1` | Présentation de l'API |
-| GET | `/api/v1/health` | Vérifier que le backend répond |
-
-Les routes métier seront ajoutées dans `api/routes.py`, puis reliées à des services de la couche `application`. Le traitement HTTP ne doit pas contenir les règles de montage.
-
+- Le seuil dBFS doit être validé sur les enregistrements du projet.
+- Les formats lisibles dépendent des formats pris en charge par libsndfile/SoundFile.
+- L'API HTTP n'expose pas encore l'import ni la segmentation de fichiers.
+- Les épisodes, la bibliothèque, la planification temporelle et le moteur DSP complet restent à développer.

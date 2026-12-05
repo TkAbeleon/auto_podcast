@@ -16,7 +16,7 @@ Ce dossier regroupe les décisions importantes et les documents de conception de
 
 ### Règles communes à tous les podcasts
 
-- [Piste unique de voix off](regles-communes/01-voix-off.md) — une source de voix off par épisode ; les silences-marqueurs d'au moins 20 secondes servent à segmenter l'enregistrement puis sont supprimés.
+- [Piste unique de voix off](regles-communes/01-voix-off.md) — une source par épisode ; les marqueurs d'au moins 20 secondes sont détectés puis supprimés, sans être diffusés.
 
 ### Profils de podcast
 
