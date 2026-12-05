@@ -2,19 +2,20 @@
 
 Backend Python modulaire de l'application Auto Podcast (FastAPI + Uvicorn).
 
-## État actuel (v0.2.0)
+## État actuel (v0.2.1)
 
 - API HTTP basée sur FastAPI, servie par Uvicorn (fabrique `api/app.py`, routeurs `APIRouter`).
 - API versionnée sous /api/v1, documentation OpenAPI interactive.
 - Configuration par variables d'environnement, journalisation centralisée.
 - Gestion complète des épisodes : création, renommage, suppression, cycle de statuts (brouillon, analyse en cours, prêt à vérifier, conflit détecté, montage en cours, terminé, échec).
 - Bibliothèque de médias par rôle : voix off (source unique), génériques, chants ordonnés, fond dédié ; import avec vérification de signature, réordonnancement des chants, suppression.
+- Import audio jusqu'à 5 Go par fichier (variable d'environnement `AUTO_PODCAST_MAX_UPLOAD_BYTES`).
 - Analyse réelle des médias : durée, fréquence, canaux, crête et RMS mesurés par blocs.
 - Segmentation de la voix off (marqueurs de 20 s retirés, bornes persistées).
 - Planificateur de timeline du profil 01 : placement déterministe, validateur indépendant des règles A–G, rapport de validation consultable.
 - Mixeur DSP par blocs : ducking des chants sous les voix, fond dédié atténué, sorties WAV 16/24 bits ou float32, progression réelle.
 - Diffusion audio des résultats (montage, voix nettoyée, sources) avec support HTTP Range.
-- Tests automatisés : domaine, DSP et contrats HTTP (125 tests).
+- Tests automatisés : domaine, DSP et contrats HTTP (130 tests).
 
 Le serveur ne contient pas les règles de montage. Celles-ci résident dans les services applicatifs et le domaine.
 
@@ -73,6 +74,7 @@ Les traitements longs (analyse, segmentation, montage) s'exécutent hors des req
 | AUTO_PODCAST_LOG_LEVEL | INFO | Niveau de journalisation |
 | AUTO_PODCAST_DATA_DIR | data/ à la racine | Métadonnées, sources et résultats des épisodes |
 | AUTO_PODCAST_FRONTEND_DIR | frontend/ à la racine | Dossier du frontend servi sous /app |
+| AUTO_PODCAST_MAX_UPLOAD_BYTES | 5368709120 (5 Go) | Taille maximale d'un fichier audio importé (octets) |
 
 Disposition des données d'un épisode (`data/episodes/<id>/`) :
 

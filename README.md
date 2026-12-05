@@ -4,7 +4,7 @@
 
 Le projet utilise des traitements audio déterministes par **DSP**, sans intelligence artificielle ni machine learning.
 
-> **État du projet : première version complète (v0.2.0).** Le cycle complet est utilisable : création d'épisode, import des médias par rôle, analyse réelle, segmentation de la voix off, planification de la timeline du profil 01 (règles A–G avec signalement des conflits), rendu du mélange par blocs (ducking des chants, fond dédié atténué), écoute et téléchargement du résultat. Sept écrans Web connectés au backend. Les points encore ouverts sont listés en section 11.
+> **État du projet : première version complète (v0.2.1).** Le cycle complet est utilisable : création d'épisode, import des médias par rôle (jusqu'à 5 Go par fichier), analyse réelle, segmentation de la voix off, planification de la timeline du profil 01 (règles A–G avec signalement des conflits), rendu du mélange par blocs (ducking des chants, fond dédié atténué), écoute et téléchargement du résultat. La bibliothèque audio permet l'import, la recherche, le tri et l'envoi vers l'éditeur, qui embarque lui aussi un panneau d'import des médias. Les points encore ouverts sont listés en section 11.
 
 ## 1. Objectifs
 
@@ -63,7 +63,7 @@ Les maquettes sont conservées dans `docs/conception/interface/Maquette/`. Elles
 | Tableau de bord | [Ouvrir la maquette](docs/conception/interface/Maquette/tableau_de_bord_auto_podcast/code.html) | `#/tableau-de-bord` |
 | Épisodes | [Ouvrir la maquette](docs/conception/interface/Maquette/pisodes_auto_podcast/code.html) | `#/episodes` (liste + assistant de création en 4 étapes) |
 | Création d'un épisode | [Ouvrir la maquette](docs/conception/interface/Maquette/cr_ation_d_un_pisode_auto_podcast/code.html) | intégré à `#/episodes` |
-| Bibliothèque audio | [Ouvrir la maquette](docs/conception/interface/Maquette/biblioth_que_audio_auto_podcast/code.html) | `#/bibliotheque` |
+| Bibliothèque audio | [Ouvrir la maquette](docs/conception/interface/Maquette/biblioth_que_audio_auto_podcast/code.html) | `#/bibliotheque` (import par rôle, onglets, recherche, tri, aperçu, envoi vers l'éditeur) |
 | Profils et règles | [Ouvrir la maquette](docs/conception/interface/Maquette/profils_et_r_gles_de_podcast_auto_podcast/code.html) | `#/profils` |
 | Éditeur de montage | [Ouvrir la maquette](docs/conception/interface/Maquette/diteur_de_montage_auto_podcast/code.html) | `#/editeur/{id}` |
 | Export d'un épisode | [Ouvrir la maquette](docs/conception/interface/Maquette/export_de_l_pisode_auto_podcast/code.html) | `#/export/{id}` |
@@ -165,7 +165,7 @@ Réponse indicative :
 {
   "status": "ok",
   "service": "auto-podcast-backend",
-  "version": "0.2.0"
+  "version": "0.2.1"
 }
 ```
 
@@ -178,6 +178,7 @@ Variables d'environnement :
 | `AUTO_PODCAST_LOG_LEVEL` | `INFO` | Niveau de journalisation |
 | `AUTO_PODCAST_DATA_DIR` | `data/` à la racine | Métadonnées, sources et résultats |
 | `AUTO_PODCAST_FRONTEND_DIR` | `frontend/` à la racine | Dossier du frontend servi sous `/app` |
+| `AUTO_PODCAST_MAX_UPLOAD_BYTES` | `5368709120` (5 Go) | Taille maximale d'un fichier audio importé, en octets |
 
 Le serveur écoute volontairement sur l'interface locale par défaut. L'accès réseau, l'authentification et le déploiement ne sont pas configurés.
 
@@ -229,6 +230,9 @@ Le seuil dBFS n'est pas calibré avec des enregistrements réels : la valeur par
 | Détection et retrait des marqueurs de 20 secondes | Implémentée (seuil non calibré, configurable) |
 | Gestion et persistance des épisodes (créer, renommer, supprimer, statuts) | Implémentée |
 | Bibliothèque de médias par rôle (voix, génériques, chants ordonnés, fond dédié) | Implémentée |
+| Import audio jusqu'à 5 Go par fichier (limite configurable par environnement) | Implémenté |
+| Bibliothèque audio : import, onglets par rôle, recherche, tri, aperçu, envoi vers l'éditeur | Implémentée |
+| Panneau d'import des médias directement dans l'éditeur | Implémenté |
 | Analyse réelle des médias (durée, fréquence, crête, RMS) | Implémentée |
 | Planificateur de timeline du profil 01 (règles A–G + validation) | Implémenté |
 | Mixage DSP par blocs (ducking des chants, fond dédié, WAV 16/24/float) | Implémenté |
