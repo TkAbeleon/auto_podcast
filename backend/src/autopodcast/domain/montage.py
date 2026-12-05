@@ -33,6 +33,8 @@ class MontageSettings:
     bed_attenuation_db: float = -18.0
     # Chant sous une voix : atténuation (convention).
     song_duck_attenuation_db: float = -12.0
+    # Ducking adaptatif : écart RMS cible entre la voix et le chant (convention, dB).
+    voice_background_margin_db: float = 10.0
     # Ducking : durée des transitions (conventions).
     duck_attack_s: float = 0.5
     duck_release_s: float = 1.5
@@ -56,6 +58,8 @@ class MontageSettings:
         self._check_range("bed_attenuation_db", self.bed_attenuation_db, -60.0, 0.0,
                           exclude_max=True)
         self._check_range("song_duck_attenuation_db", self.song_duck_attenuation_db, -60.0, 0.0,
+                          exclude_max=True)
+        self._check_range("voice_background_margin_db", self.voice_background_margin_db, 0.0, 40.0,
                           exclude_max=True)
         self._check_range("duck_attack_s", self.duck_attack_s, 0.01, 10.0)
         self._check_range("duck_release_s", self.duck_release_s, 0.01, 10.0)
