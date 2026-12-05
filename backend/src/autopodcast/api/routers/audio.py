@@ -50,7 +50,7 @@ def get_generated_output(episode_id: str, filename: str, request: Request, servi
         raise NotFoundError("artifact_not_found", "Le manifeste des sorties est illisible.")
     outputs = manifest.get("outputs", []) if isinstance(manifest, dict) else []
     allowed = {item.get("filename") for item in outputs if isinstance(item, dict)}
-    if filename not in allowed or not re.fullmatch(r"[A-Za-z0-9_-]+_[1-9][0-9]*\\.wav", filename):
+    if filename not in allowed or not re.fullmatch(r"[A-Za-z0-9_-]+_[1-9][0-9]*\.wav", filename):
         raise NotFoundError("artifact_not_found", "Cette sortie n'existe pas.")
     path = service.output_path(episode_id, filename)
     if not path.is_file():
