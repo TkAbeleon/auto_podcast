@@ -10,9 +10,10 @@ Cette version pose une base modulaire et exécutable :
 - endpoint de santé ;
 - configuration par variables d'environnement ;
 - journalisation ;
-- tests automatisés du contrat HTTP de base.
+- modèle métier de la source unique de voix off ;
+- tests automatisés.
 
-Le serveur et le modèle métier initial de la piste unique de voix off sont présents. La détection DSP réelle des segments, le stockage des épisodes, la bibliothèque de médias et le calcul de timeline ne sont pas encore implémentés.
+La détection DSP réelle des marqueurs, le stockage des épisodes, la bibliothèque de médias et le calcul de timeline ne sont pas encore implémentés.
 
 ## Contraintes techniques
 
@@ -39,26 +40,10 @@ Variables d'environnement disponibles :
 | `AUTO_PODCAST_PORT` | `8765` | Port HTTP |
 | `AUTO_PODCAST_LOG_LEVEL` | `INFO` | Niveau de journalisation |
 
-Exemple :
-
-```bash
-AUTO_PODCAST_HOST=127.0.0.1 AUTO_PODCAST_PORT=8765 PYTHONPATH=src python -m autopodcast
-```
-
 Vérifier le serveur :
 
 ```bash
 curl http://127.0.0.1:8765/api/v1/health
-```
-
-Réponse attendue :
-
-```json
-{
-  "status": "ok",
-  "service": "auto-podcast-backend",
-  "version": "0.1.0"
-}
 ```
 
 ## Lancer les tests
@@ -69,7 +54,7 @@ Depuis le dossier `backend` :
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-Ou avec pytest (déjà présent dans le requirements du projet) :
+Ou avec pytest :
 
 ```bash
 PYTHONPATH=src pytest -q
@@ -79,25 +64,27 @@ PYTHONPATH=src pytest -q
 
 ```text
 backend/
-├── src/
-│   └── autopodcast/
-│       ├── api/             # HTTP, réponses et routage
-│       ├── application/     # Cas d'utilisation et services applicatifs
-│       ├── config/          # Configuration et variables d'environnement
-│       ├── domain/          # Modèle métier et règles indépendantes
-│       └── infrastructure/  # Adaptateurs techniques et journalisation
-└── tests/                   # Tests du backend
+├── src/autopodcast/
+│   ├── api/             # HTTP, réponses et routage
+│   ├── application/     # Cas d'utilisation
+│   ├── config/          # Configuration
+│   ├── domain/          # Entités et règles métier
+│   └── infrastructure/  # Adaptateurs techniques
+└── tests/
 ```
 
-## Modèle métier initial : voix off
+## Modèle métier : voix off unique
 
 Le domaine contient `VoiceOffTrack` et `VoiceSegment` :
 - un seul enregistrement source de voix off par épisode ;
-- des segments numérotés implicitement par leur ordre dans le tuple ;
-- au moins 20 secondes entre deux segments successifs ;
-- positions stockées en millisecondes depuis le début de la source.
+- des segments parlés ordonnés ;
+- au moins 20 secondes entre deux segments dans la source, utilisées comme marqueur d'enregistrement ;
+- suppression des marqueurs dans la représentation vocale compactée ;
+- conservation de la durée et de l'ordre de toutes les interventions parlées.
 
-Ce modèle valide les frontières déjà déterminées. Il ne détecte pas encore les silences dans le signal audio. Le seuil DSP de niveau de silence doit être défini avant d'implémenter cette détection.
+La propriété `compacted_segments` calcule les nouvelles positions des interventions après retrait des marqueurs. Elle ne réalise pas elle-même la découpe physique du fichier audio et ne décide pas des positions des voix dans le montage final.
+
+La détection DSP réelle reste à développer. Le seuil de niveau audio et les paramètres de segmentation doivent être validés avant cette étape.
 
 ## Contrat API initial
 
@@ -108,12 +95,3 @@ Ce modèle valide les frontières déjà déterminées. Il ne détecte pas encor
 
 Les routes métier seront ajoutées dans `api/routes.py`, puis reliées à des services de la couche `application`. Le traitement HTTP ne doit pas contenir les règles de montage.
 
-## Décisions encore ouvertes
-
-- accès local, réseau local ou Internet ;
-- mécanisme final de communication frontend/backend ;
-- persistance des épisodes et médias ;
-- contrats détaillés des ressources API ;
-- gestion des tâches longues d'analyse et de rendu.
-
-Le serveur standard-library est un socle provisoire, pas une décision irréversible sur l'hébergement final.

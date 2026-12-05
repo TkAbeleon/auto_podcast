@@ -7,11 +7,13 @@
 
 Ce profil sera piloté depuis l'interface graphique HTML/CSS/JavaScript de l'application. La CLI n'est pas le mode d'utilisation principal. Les étapes générales de création d'un épisode, l'organisation de la timeline et la direction visuelle sont décrites dans [la conception de l'interface](../interface/01-interface-utilisateur.md).
 
-## Règle commune de voix off
+## Règle commune de voix off — marqueur d'enregistrement
 
-La source vocale de ce profil suit la règle commune à tous les podcasts : un seul enregistrement de voix off contient les interventions du même narrateur dans leur ordre éditorial. Deux interventions successives sont séparées dans la source par un silence continu d'au moins 20 secondes. Le backend segmente cette source sans réordonner les interventions.
+La voix off provient d'un seul enregistrement du même narrateur, contenant toutes les interventions dans leur ordre éditorial. Pendant l'enregistrement, un silence continu d'au moins 20 secondes est laissé entre deux interventions pour permettre leur repérage.
 
-Cette séparation source de 20 secondes ne remplace pas la contrainte de ce profil sur la timeline finale : la règle spécifique de 30 secondes entre deux interventions reste applicable au montage de ce profil.
+Ce silence est uniquement un marqueur technique : le backend l'utilise pour segmenter la source, puis le supprime entièrement. Il ne doit pas apparaître dans la timeline finale ni être ajouté à la durée du programme.
+
+Les interventions extraites, sans ces marqueurs, sont ensuite positionnées par le moteur selon les règles du présent profil.
 
 ## 1. Objectif et structure
 
@@ -121,9 +123,10 @@ Le chant peut donc servir de fond sous une voix, puis redevenir le son principal
 
 ### F. Ordre des voix
 
-- Respecter strictement l'ordre des voix : voix 1, voix 2, voix 3, etc.
-- La voix N+1 commence au moins 30 secondes après la fin de la voix N.
+- Respecter strictement l'ordre des interventions extraites de la piste unique de voix off.
+- La voix N+1 commence au moins 30 secondes après la fin de la voix N sur la timeline finale.
 - Aucun réordonnancement ou chevauchement de voix ne doit être introduit par le moteur.
+- Cette règle de 30 secondes est spécifique à ce profil ; elle ne doit pas être confondue avec les silences-marqueurs de 20 secondes retirés de l'enregistrement source.
 
 ### G. Ducking et remontée du chant
 
@@ -161,7 +164,7 @@ Le moteur calcule automatiquement les positions temporelles des voix, chants et 
 
 Le moteur doit représenter séparément :
 - les génériques protégés ;
-- la piste unique de voix off et ses segments détectés, dans leur ordre source ;
+- la piste source unique de voix off et ses interventions extraites, sans les silences-marqueurs de 20 secondes ;
 - les chants intégraux, dans leur ordre ;
 - les fonds dédiés et leurs marges maximales de 5 secondes ;
 - les périodes où un chant sert de fond sous une voix ;
@@ -172,19 +175,13 @@ Le calcul doit tenir compte des chevauchements réels. Il ne suffit pas d'additi
 
 Si toutes les contraintes ne peuvent pas être satisfaites, le moteur doit signaler un conflit plutôt que de violer une règle absolue.
 
-### H. Source vocale commune
-
-- Les interventions du profil proviennent de la piste unique de voix off décrite dans [la règle commune](../regles-communes/01-voix-off.md).
-- Le segment N correspond à la Nᵉ intervention détectée dans l'enregistrement source ; le moteur conserve cet ordre.
-- Le séparateur source est un silence continu d'au moins 20 secondes.
-- La contrainte de 30 secondes décrite dans la section F concerne le placement des interventions sur la timeline finale de ce profil et reste distincte du séparateur source.
-
 ## 8. Points restant à préciser
 
 1. La plage 1 h 25–1 h 35 est-elle une plage acceptable, ou l'utilisateur choisira-t-il une durée cible exacte pour chaque épisode ?
 2. Les génériques protégés sont-ils également exclus de toute modification de gain lors du mastering global ?
-3. Le niveau en décibels du fond dédié s'applique-t-il aussi au chant lorsqu'il sert de fond sous une voix, ou faut-il des réglages distincts ?
+3. Le niveau en décibels du fond dédié s'applique-t-il aussi au chant lorsqu'il sert de fond, ou faut-il des réglages distincts ?
 4. Quelles valeurs d'atténuation, d'attaque, de relâchement et de remontée du volume faut-il appliquer au chant sous une voix ?
+5. Quels paramètres DSP de niveau et de fenêtre permettront d'identifier de manière fiable les silences-marqueurs de 20 secondes ?
 
 ---
 

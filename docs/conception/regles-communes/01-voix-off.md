@@ -1,56 +1,65 @@
 # Règle commune — piste de voix off
 
-> **Statut : règle générale confirmée, détails de détection audio à préciser.**
-> Cette règle s'applique à tous les profils de podcast. Elle ne remplace pas les contraintes temporelles supplémentaires définies par un profil particulier.
+> **Statut : règle générale confirmée.**
+> Cette règle s'applique à tous les profils de podcast. Elle ne remplace pas les contraintes temporelles supplémentaires définies par chaque profil.
 
-## 1. Une seule piste de voix off par épisode
+## 1. Une seule source de voix off par épisode
 
-- Chaque épisode utilise une seule piste/source de voix off pour l'ensemble de l'émission.
-- Cette piste contient toutes les interventions parlées du narrateur.
-- Il s'agit de la même voix tout au long de l'épisode.
-- Les interventions sont déjà enregistrées dans leur ordre éditorial ; le moteur doit conserver cet ordre.
-- Le moteur ne doit pas traiter chaque intervention comme un fichier vocal indépendant lorsque l'entrée est fournie sous la forme d'un enregistrement unique.
+- Chaque épisode utilise un seul enregistrement source de voix off pour l'ensemble de l'émission.
+- Il s'agit du même narrateur pendant tout l'épisode.
+- Toutes les interventions sont enregistrées dans ce fichier unique et déjà dans leur ordre éditorial.
+- Le moteur conserve strictement cet ordre ; il ne permute ni ne réorganise les interventions.
 
-## 2. Séparation des interventions
+## 2. Silence de 20 secondes : marqueur d'enregistrement
 
-- Les différentes interventions sont séparées dans l'enregistrement par un **silence continu d'au moins 20 secondes**.
-- Un silence de 20 secondes ou plus sert de délimiteur entre deux segments vocaux successifs.
-- Une pause plus courte que 20 secondes ne suffit pas, à elle seule, à déclarer une nouvelle intervention.
-- Les segments détectés sont numérotés et conservés dans l'ordre du fichier source.
-- Le moteur ne doit ni permuter ni réordonner les segments.
+Lors de l'enregistrement, un silence continu d'au moins **20 secondes** est volontairement laissé entre deux interventions successives.
 
-## 3. Analyse et détection
+Ce silence est un **repère technique de segmentation**, pas une pause destinée à être diffusée.
 
-Le backend devra analyser l'enregistrement afin d'identifier les plages de voix et les silences qui servent de séparateurs.
+Règles :
+- un silence continu de 20 secondes ou plus indique la séparation entre deux interventions ;
+- une pause inférieure à 20 secondes ne constitue pas à elle seule un séparateur d'interventions ;
+- les segments vocaux sont identifiés dans l'ordre du fichier source ;
+- le silence-marqueur est ensuite entièrement supprimé de la piste vocale extraite ;
+- le silence-marqueur ne doit pas apparaître dans la timeline finale ni dans le fichier exporté ;
+- la durée du marqueur n'est pas ajoutée à la durée de parole.
 
-Le seuil de 20 secondes est confirmé, mais les paramètres DSP nécessaires à la détection restent à définir :
-- seuil énergétique ou niveau de silence en dBFS ;
-- méthode d'analyse et granularité des fenêtres ;
-- traitement des bruits de fond, respirations et fins de mots ;
-- éventuelle marge de sécurité autour des frontières détectées ;
-- règle de prévisualisation et de correction d'une détection incertaine.
+## 3. Résultat de la segmentation
 
-**Ne pas coder un seuil de niveau audio arbitraire.** Une première implémentation devra isoler la détection dans un service dédié et rendre ses paramètres explicites/configurables après validation.
+À partir de l'enregistrement source, le traitement doit produire :
+1. une seule piste logique de voix off pour l'épisode ;
+2. une liste ordonnée d'interventions vocales ;
+3. pour chaque intervention, ses bornes de début et de fin dans le fichier source ;
+4. une piste vocale nettoyée ne contenant plus les silences-marqueurs.
 
-## 4. Distinction entre l'enregistrement source et la timeline finale
+Les contenus parlés sont conservés. Seuls les intervalles utilisés comme marqueurs de 20 secondes sont retirés à cette étape. Le moteur ne doit pas supprimer une pause interne à une intervention simplement parce qu'elle est longue, sauf si elle est identifiée comme séparateur selon cette convention d'enregistrement.
 
-Le silence d'au moins 20 secondes est une règle de séparation des interventions dans la source vocale.
+Les interventions nettoyées sont ensuite transmises au planificateur du profil. Celui-ci décide de leurs positions dans le montage final, avec les musiques, les fonds et les autres éléments.
 
-Les profils peuvent imposer des contraintes temporelles supplémentaires lors du montage final. Ces contraintes s'appliquent après segmentation et doivent rester définies dans le document du profil concerné.
+## 4. Détection DSP
 
-Pour le profil « Alternance voix / chants avec fonds superposés », la contrainte déjà définie de 30 secondes entre deux interventions dans la timeline finale reste une contrainte propre à ce profil. Elle est distincte du séparateur de 20 secondes dans l'enregistrement source.
+Le seuil de durée du marqueur est confirmé : 20 secondes minimum. Les paramètres de détection du silence dans le signal restent à déterminer :
+- seuil de niveau audio ou dBFS ;
+- fenêtre d'analyse et granularité ;
+- comportement en présence de bruit de fond, souffle ou musique ;
+- marge de sécurité autour des limites de parole ;
+- prévisualisation et correction d'une détection incertaine.
 
-## 5. Représentation métier prévue
+**Ne pas choisir arbitrairement un seuil d'amplitude.** La détection devra être isolée dans un service dédié, testable, et ses paramètres seront validés avant la mise en production.
 
-Le backend représentera la voix off comme :
-- une seule ressource/piste de voix off par épisode ;
-- une référence vers l'enregistrement source ;
-- une liste ordonnée de segments vocaux détectés ;
-- les positions de début et de fin de chaque segment ;
-- les intervalles de silence entre les segments.
+## 5. Distinction entre marqueur source et espacement du montage
 
-Le modèle ne doit pas être une liste libre de pistes de voix indépendantes. Les segments appartiennent à la piste de voix off unique.
+Le marqueur de 20 secondes existe uniquement dans l'enregistrement initial. Il est retiré après segmentation et **ne crée aucun espacement automatique** entre les voix dans le montage final.
 
-## 6. Point restant à confirmer
+Un profil peut imposer ses propres règles d'espacement ou de placement après extraction. Pour le profil « Alternance voix / chants avec fonds superposés », la règle spécifique de 30 secondes sur la timeline finale reste indépendante du marqueur source de 20 secondes.
 
-La règle est interprétée comme **un seul enregistrement source contenant toutes les interventions**. Si l'intention est plutôt « un seul narrateur, mais plusieurs fichiers audio », la représentation du stockage devra être adaptée sans changer l'ordre ni la règle des 20 secondes lorsqu'un enregistrement continu est fourni.
+## 6. Représentation métier
+
+Le backend représente :
+- une seule source de voix off par épisode ;
+- une liste ordonnée de segments parlés avec leurs positions source ;
+- les durées des silences-marqueurs détectés ;
+- une représentation compacte des segments parlés après retrait des marqueurs.
+
+Les marqueurs ne sont pas des segments audio exportables. Ils sont conservés uniquement comme information d'analyse/diagnostic si nécessaire.
+

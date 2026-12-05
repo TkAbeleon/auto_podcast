@@ -323,7 +323,8 @@ Pour le profil voix/chants, l'interface doit rendre visibles :
 - les relais entre chant et fond dédié ;
 - l'interdiction de chevauchement entre deux chants ;
 - les relations temporelles entre les segments de voix off N, chant N et voix off N+1 ;
-- les limites des segments détectés dans l'enregistrement unique de voix off et les séparateurs silencieux d'au moins 20 secondes ;
+- les limites des interventions détectées dans l'enregistrement unique de voix off ;
+- les marqueurs silencieux source d'au moins 20 secondes, indiqués comme repères retirés et jamais comme des blocs conservés dans la timeline finale ;
 - les éléments protégés.
 
 Une enveloppe de volume peut représenter le ducking et la remontée du niveau. Les valeurs exactes doivent être affichées dans l'inspecteur ou les détails du bloc, lorsqu'elles sont disponibles.

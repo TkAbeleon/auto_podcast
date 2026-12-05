@@ -12,11 +12,11 @@ Ce dossier regroupe les décisions importantes et les documents de conception de
 
 ### Backend
 
-- [Architecture du backend](backend/01-architecture-backend.md) — première brique modulaire, séparation des couches, API initiale et règles métier transversales déjà modélisées.
+- [Architecture du backend](backend/01-architecture-backend.md) — première brique modulaire, séparation des couches, API initiale et règles métier transversales.
 
 ### Règles communes à tous les podcasts
 
-- [Piste unique de voix off](regles-communes/01-voix-off.md) — une source de voix off par épisode, interventions ordonnées et séparées par au moins 20 secondes de silence continu.
+- [Piste unique de voix off](regles-communes/01-voix-off.md) — une source de voix off par épisode ; les silences-marqueurs d'au moins 20 secondes servent à segmenter l'enregistrement puis sont supprimés.
 
 ### Profils de podcast
 

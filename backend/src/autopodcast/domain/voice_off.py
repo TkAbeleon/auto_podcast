@@ -1,4 +1,9 @@
-"""Modèle métier de la piste unique de voix off."""
+"""Modèle métier de la piste unique de voix off.
+
+Les silences d'au moins 20 secondes sont des marqueurs présents dans
+l'enregistrement source. Ils servent à repérer les interventions, puis
+sont retirés de la piste vocale extraite.
+"""
 
 from dataclasses import dataclass
 
@@ -26,7 +31,7 @@ class VoiceSegment:
 
 @dataclass(frozen=True, slots=True)
 class VoiceOffTrack:
-    """Unique enregistrement de voix off d'un épisode, segmenté dans l'ordre."""
+    """Enregistrement unique, segmenté dans l'ordre, marqueurs exclus de la voix."""
 
     source_path: str
     segments: tuple[VoiceSegment, ...] = ()
@@ -43,22 +48,59 @@ class VoiceOffTrack:
             raise TypeError("Chaque élément doit être un VoiceSegment.")
 
         object.__setattr__(self, "segments", normalized_segments)
-        self._validate_order_and_silence()
+        self._validate_order_and_markers()
 
-    def _validate_order_and_silence(self) -> None:
-        """Vérifie l'ordre et le séparateur silencieux minimal de 20 secondes."""
+    def _validate_order_and_markers(self) -> None:
+        """Vérifie l'ordre source et la présence du silence-marqueur de 20 s."""
         previous_end_ms: int | None = None
 
         for position, segment in enumerate(self.segments, start=1):
             if previous_end_ms is not None:
-                silence_ms = segment.start_ms - previous_end_ms
+                marker_silence_ms = segment.start_ms - previous_end_ms
 
-                if silence_ms < MINIMUM_VOICE_GAP_MS:
+                if marker_silence_ms < MINIMUM_VOICE_GAP_MS:
                     raise ValueError(
                         f"Les segments vocaux {position - 1} et {position} "
-                        f"doivent être séparés par au moins "
-                        f"{MINIMUM_VOICE_GAP_MS // 1000} secondes de silence "
-                        f"(écart fourni : {silence_ms / 1000:.3f} s)."
+                        f"doivent être séparés dans la source par un marqueur "
+                        f"silencieux d'au moins "
+                        f"{MINIMUM_VOICE_GAP_MS // 1000} secondes "
+                        f"(durée fournie : {marker_silence_ms / 1000:.3f} s)."
                     )
 
             previous_end_ms = segment.end_ms
+
+    @property
+    def marker_silences_ms(self) -> tuple[int, ...]:
+        """Durées des silences-marqueurs détectés dans la source, dans l'ordre."""
+        return tuple(
+            current.start_ms - previous.end_ms
+            for previous, current in zip(self.segments, self.segments[1:])
+        )
+
+    @property
+    def removed_marker_duration_ms(self) -> int:
+        """Durée cumulée des silences-marqueurs qui ne doivent pas être exportés."""
+        return sum(self.marker_silences_ms)
+
+    @property
+    def compacted_segments(self) -> tuple[VoiceSegment, ...]:
+        """Positions des interventions après retrait des marqueurs.
+
+        Les segments sont replacés bout à bout dans une piste vocale nettoyée.
+        Cette piste compacte sert de matériau d'entrée au planificateur du
+        profil ; elle ne fixe pas leurs positions dans le montage final.
+        """
+        compacted: list[VoiceSegment] = []
+        cursor_ms = 0
+
+        for segment in self.segments:
+            duration_ms = segment.end_ms - segment.start_ms
+            compacted.append(
+                VoiceSegment(
+                    start_ms=cursor_ms,
+                    end_ms=cursor_ms + duration_ms,
+                )
+            )
+            cursor_ms += duration_ms
+
+        return tuple(compacted)

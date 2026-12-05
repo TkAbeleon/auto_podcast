@@ -70,18 +70,21 @@ Les routes utilisent des réponses JSON cohérentes. Les routes inconnues renvoi
 
 L'écoute locale par défaut évite d'exposer le serveur sur le réseau sans décision explicite. L'accès réseau, l'authentification et le déploiement ne sont pas encore traités.
 
-## 7. Première règle métier commune : voix off
+## 7. Règle métier commune : voix off et marqueurs
 
-Tous les profils utilisent une seule piste/source de voix off par épisode, contenant les interventions du même narrateur dans leur ordre d'origine. Un silence continu d'au moins 20 secondes sépare deux interventions.
+Tous les profils utilisent une seule source de voix off par épisode. Cette source contient les interventions du même narrateur, déjà enregistrées dans leur ordre.
 
-Le modèle métier initial est dans `domain/voice_off.py` :
-- `VoiceOffTrack` représente la source unique ;
-- `VoiceSegment` représente une intervention avec début et fin en millisecondes ;
-- le modèle vérifie l'ordre et le silence minimal de 20 secondes.
+Lors de l'enregistrement, un silence continu d'au moins 20 secondes est laissé entre deux interventions pour servir de marqueur. **Ce silence est retiré après segmentation et n'est pas diffusé.**
 
-Ce modèle ne réalise pas encore la détection des silences dans le fichier audio. Le seuil d'amplitude/dBFS et les paramètres de segmentation doivent être définis avant le développement de l'analyse DSP.
+Le modèle de domaine dans `domain/voice_off.py` :
+- représente la source unique avec `VoiceOffTrack` ;
+- représente les interventions avec `VoiceSegment` et leurs positions dans le fichier original ;
+- valide que les intervalles source sont ordonnés et séparés par le marqueur d'au moins 20 secondes ;
+- calcule les positions compactées des segments après suppression des marqueurs, sans modifier la durée du contenu parlé.
 
-La règle commune des 20 secondes décrit la séparation des interventions dans l'enregistrement source. Un profil peut imposer une contrainte temporelle plus stricte dans le montage final. Pour le profil 01, la contrainte de 30 secondes déjà documentée reste donc propre à ce profil.
+La détection des marqueurs dans le signal audio n'est pas encore implémentée. Le seuil d'amplitude/dBFS et les paramètres d'analyse restent à valider avant le développement DSP.
+
+Le marqueur source de 20 secondes ne constitue pas un silence à garder dans le montage final. Les règles d'espacement final sont définies séparément par chaque profil. Pour le profil 01, la contrainte de 30 secondes sur la timeline finale reste indépendante.
 
 ## 8. Modules métier à ajouter progressivement
 
@@ -90,7 +93,7 @@ Les modules suivants sont des candidats d'organisation, pas encore des engagemen
 - épisodes et projets ;
 - bibliothèque et inspection des médias ;
 - profils de podcast et validation de configuration ;
-- analyse audio ;
+- analyse audio et segmentation de la voix off ;
 - calcul de timeline et validation des contraintes ;
 - traitements de voix, chants et fonds ;
 - mixage, loudness et export ;
@@ -113,6 +116,7 @@ Chaque domaine devra avoir ses propres modèles, services, interfaces et tests. 
 - mode d'accès Web : local, LAN ou Internet ;
 - mécanisme de communication et contrats complets frontend/backend ;
 - stockage des épisodes et des médias ;
+- seuil DSP de détection des silences-marqueurs ;
 - exécution et suivi des analyses/rendus longs ;
 - politique de sauvegarde, reprise et annulation des tâches.
 
