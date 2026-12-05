@@ -148,6 +148,73 @@ class MontageService:
                 "montage_failed", "Le montage a échoué pendant le traitement audio."
             ) from exc
 
+
+    def _run_sessions_montage(self, episode_id: str, settings: MontageSettings, reporter: ProgressCallback) -> dict[str, Any]:
+        """Génère un podcast autonome par section vocale (profil 02)."""
+        voice = self._media.find_by_role(episode_id, MediaRole.VOICE_OFF)
+        opening = self._media.find_by_role(episode_id, MediaRole.OPENING_JINGLE)
+        ending = self._media.find_by_role(episode_id, MediaRole.ENDING_JINGLE)
+        if not voice or not opening or not ending:
+            raise ConflictError("profile_media_missing", "Le profil 02 exige la voix off et les deux génériques.")
+        voice_clean = self._ensure_voice_clean(episode_id, settings, reporter)
+        bounds = self._read_stored_segments(episode_id)
+        if not bounds:
+            raise ApplicationError("segmentation_failed", "Aucune session vocale n'a été détectée.")
+        audio_dir = self._media.work_path(episode_id, "audio_placeholder").parent / "audio"
+        audio_dir.mkdir(parents=True, exist_ok=True)
+        opening_path = ensure_at_sample_rate(self._media.source_path(opening), settings.sample_rate, audio_dir, opening.id)
+        ending_path = ensure_at_sample_rate(self._media.source_path(ending), settings.sample_rate, audio_dir, ending.id)
+        voice_path = ensure_at_sample_rate(voice_clean, settings.sample_rate, audio_dir, "sessions_voice")
+        opening_ms = probe_audio(opening_path).duration_ms
+        ending_ms = probe_audio(ending_path).duration_ms
+        voice_ms = probe_audio(voice_path).duration_ms
+        source_stem = re.sub(r"[^A-Za-z0-9_-]+", "_", Path(voice.original_filename).stem).strip("._-")[:64] or "session"
+        outputs = []
+        cursor = 0
+        for index, item in enumerate(bounds, 1):
+            duration = int(item["end_ms"]) - int(item["start_ms"])
+            if duration <= 0 or cursor + duration > voice_ms + 50:
+                raise ApplicationError("segmentation_inconsistent", "Les bornes vocales ne correspondent pas au fichier nettoyé.")
+            voice_start = opening_ms
+            voice_end = voice_start + duration
+            end_ms = voice_end + ending_ms
+            plan = TimelinePlan(
+                profile_id=SESSIONS_VOIX_OFF.id,
+                segments=(
+                    TimelineSegment(SegmentKind.JINGLE_IN, 0, opening_ms, "Générique d'ouverture", media_id=opening.id, source_start_ms=0, source_end_ms=opening_ms, protected=True),
+                    TimelineSegment(SegmentKind.VOICE, voice_start, voice_end, f"Session {index}", source_start_ms=cursor, source_end_ms=cursor + duration),
+                    TimelineSegment(SegmentKind.JINGLE_OUT, voice_end, end_ms, "Générique de fermeture", media_id=ending.id, source_start_ms=0, source_end_ms=ending_ms, protected=True),
+                ),
+                checks=(
+                    ValidationCheck("voice_integrity", "Voix intégrale", CheckState.PASS, "Section conservée intégralement."),
+                    ValidationCheck("jingles_integrity", "Génériques protégés", CheckState.PASS, "Les deux génériques sont repris intégralement."),
+                ),
+                total_duration_ms=end_ms,
+            )
+            filename = f"{source_stem}_{index}.wav"
+            output = self._media.output_path(episode_id, filename)
+            rendered = TimelineRenderer(plan, RenderSources(jingle_in=opening_path, jingle_out=ending_path, voice_clean=voice_path), settings).render(
+                output,
+                progress=lambda fraction, message, n=index: reporter(
+                    0.15 + 0.8 * ((n - 1 + fraction) / len(bounds)), f"Podcast {n}/{len(bounds)} : {message.lower()}"
+                ),
+            )
+            outputs.append({"index": index, "filename": filename, "duration_ms": rendered["duration_ms"],
+                            "size_bytes": rendered["size_bytes"], "sample_rate": rendered["sample_rate"],
+                            "channels": rendered["channels"], "peak_dbfs": rendered["peak_dbfs"]})
+            cursor += duration
+        manifest = {"profile_id": SESSIONS_VOIX_OFF.id, "output_count": len(outputs), "outputs": outputs}
+        path = self._media.output_path(episode_id, "montage.json")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(path)
+        self._episodes.set_status(episode_id, EpisodeStatus.COMPLETED)
+        reporter(1.0, f"{len(outputs)} podcast(s) généré(s)")
+        return {"rendered": True, "status": EpisodeStatus.COMPLETED.value, "profile_id": SESSIONS_VOIX_OFF.id,
+                "output_count": len(outputs), "outputs": outputs,
+                "total_duration_ms": sum(x["duration_ms"] for x in outputs)}
+
     def _ensure_voice_clean(
         self, episode_id: str, settings: MontageSettings, reporter: ProgressCallback,
     ) -> Path:
@@ -179,8 +246,11 @@ class MontageService:
             )
         source = self._media.source_path(voice)
         try:
+            episode = self._episodes.get_episode(episode_id)
+            minimum_marker_ms = 7_000 if episode.profile_id == SESSIONS_VOIX_OFF.id else MINIMUM_VOICE_GAP_MS
             marker_settings = SilenceMarkerSettings(
-                silence_threshold_dbfs=settings.silence_threshold_dbfs
+                silence_threshold_dbfs=settings.silence_threshold_dbfs,
+                minimum_marker_duration_ms=minimum_marker_ms,
             )
             result = segment_voice_off(source, cleaned, marker_settings)
         except ValueError as exc:
@@ -189,7 +259,7 @@ class MontageService:
             raise ApplicationError(
                 "audio_unreadable", "Le fichier audio n'a pas pu être lu."
             ) from exc
-        self._persist_segments(episode_id, result.track.segments, settings.silence_threshold_dbfs)
+        self._persist_segments(episode_id, result.track.segments, settings.silence_threshold_dbfs, minimum_marker_ms, result.cleaned_duration_ms)
         logger.info(
             "Segmentation : %d intervention(s), %d ms de marqueurs retirés",
             len(result.track.segments), result.removed_marker_duration_ms,
@@ -214,9 +284,12 @@ class MontageService:
 
     def _persist_segments(
         self, episode_id: str, segments: tuple, threshold_dbfs: float,
+        minimum_marker_duration_ms: int = MINIMUM_VOICE_GAP_MS, cleaned_duration_ms: int | None = None,
     ) -> None:
         payload = {
             "silence_threshold_dbfs": threshold_dbfs,
+            "minimum_marker_duration_ms": minimum_marker_duration_ms,
+            "cleaned_duration_ms": cleaned_duration_ms,
             "segments": [
                 {"start_ms": segment.start_ms, "end_ms": segment.end_ms} for segment in segments
             ],
