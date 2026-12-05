@@ -20,13 +20,4 @@ La marge cible entre la voix et le chant, la méthode de mesure finale et la cal
 
 ## Profil 02 — Sessions vocales autonomes
 
-**Spécification initiale écrite :** [Profil 02 — Sessions vocales autonomes](profils/02-sessions-voix-off.md).
-
-À implémenter :
-- segmentation avec un marqueur interne de silence d'au moins 7 secondes, sans modifier le seuil de 20 secondes du profil 01 ;
-- association de chaque section détectée à un podcast de sortie indépendant ;
-- utilisation d'un seul fichier de générique au début et à la fin de chaque sortie ;
-- génération, suivi et export de plusieurs podcasts à partir d'un seul fichier de voix off ;
-- absence de limite de durée et absence de cible temporelle pour ce profil.
-
-Le profil reste non activé dans la liste des profils disponibles jusqu'à la livraison complète du flux multi-sorties et de ses tests.
+<badge>Implémenté</badge> Le backend et l’interface prennent en charge la segmentation à 7 secondes, les deux génériques distincts et la génération/téléchargement des sorties numérotées `nom_source_1.wav`, `nom_source_2.wav`, etc. Les tests d’intégration sont ajoutés ; leur exécution reste à confirmer.
