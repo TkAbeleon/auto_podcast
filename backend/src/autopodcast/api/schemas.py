@@ -50,3 +50,13 @@ class EpisodeOut(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
+
+
+class MediaOut(BaseModel):
+    id: str
+    episode_id: str
+    role: str
+    original_filename: str
+    format: str
+    size_bytes: int
+    created_at: datetime

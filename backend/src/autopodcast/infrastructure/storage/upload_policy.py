@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath, PureWindowsPath
 import re
 
-from autopodcast.application.errors import ApplicationError
+from autopodcast.application.errors import ApplicationError, PayloadTooLargeError
 
 _SAFE_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -35,4 +35,17 @@ class UploadPolicy:
         if size_bytes <= 0:
             raise ApplicationError("empty_file", "Le fichier est vide.")
         if size_bytes > self.max_size_bytes:
-            raise ApplicationError("file_too_large", "Le fichier dépasse la taille maximale autorisée.")
+            raise PayloadTooLargeError("file_too_large", "Le fichier dépasse la taille maximale autorisée.")
+
+
+def detect_audio_format(header: bytes) -> str | None:
+    """Identifie le format réel d'après la signature du fichier (jamais le MIME annoncé)."""
+    if header[:4] == b"RIFF" and header[8:12] == b"WAVE":
+        return ".wav"
+    if header[:4] == b"fLaC":
+        return ".flac"
+    if header[:4] == b"OggS":
+        return ".ogg"
+    if header[:3] == b"ID3" or (len(header) >= 2 and header[0] == 0xFF and header[1] & 0xE0 == 0xE0):
+        return ".mp3"
+    return None

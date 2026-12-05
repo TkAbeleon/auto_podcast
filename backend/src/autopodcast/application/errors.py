@@ -15,3 +15,11 @@ class ApplicationError(Exception):
 
 class NotFoundError(ApplicationError):
     """Ressource inexistante."""
+
+
+class ConflictError(ApplicationError):
+    """Action incompatible avec l'état actuel (règle métier)."""
+
+
+class PayloadTooLargeError(ApplicationError):
+    """Contenu reçu trop volumineux."""

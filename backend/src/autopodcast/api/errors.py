@@ -7,7 +7,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from autopodcast.application.errors import ApplicationError, NotFoundError
+from autopodcast.application.errors import (
+    ApplicationError,
+    ConflictError,
+    NotFoundError,
+    PayloadTooLargeError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +55,14 @@ async def _not_found_handler(_: Request, exc: NotFoundError) -> JSONResponse:
     return error_response(404, exc.code, exc.message)
 
 
+async def _conflict_handler(_: Request, exc: ConflictError) -> JSONResponse:
+    return error_response(409, exc.code, exc.message)
+
+
+async def _too_large_handler(_: Request, exc: PayloadTooLargeError) -> JSONResponse:
+    return error_response(413, exc.code, exc.message)
+
+
 async def _unexpected_handler(request: Request, exc: Exception) -> JSONResponse:
     logger.error(
         "Erreur inattendue pendant le traitement de %s %s",
@@ -64,5 +77,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_exception_handler)
     app.add_exception_handler(RequestValidationError, _validation_handler)
     app.add_exception_handler(NotFoundError, _not_found_handler)
+    app.add_exception_handler(ConflictError, _conflict_handler)
+    app.add_exception_handler(PayloadTooLargeError, _too_large_handler)
     app.add_exception_handler(ApplicationError, _application_handler)
     app.add_exception_handler(Exception, _unexpected_handler)
