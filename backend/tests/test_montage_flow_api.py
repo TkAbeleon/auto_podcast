@@ -275,6 +275,10 @@ class MontageFlowApiTests(unittest.TestCase):
         self.upload("ending_jingle", wav_bytes(3.0, 350))
         self.upload("song", wav_bytes(50.0, 440))
         self.upload("dedicated_bed", wav_bytes(4.0, 220))
+        self.client.put(
+            f"/api/v1/episodes/{self.episode}/settings",
+            json={"target_duration_min_s": 0.0, "target_duration_max_s": 0.0, "target_duration_ideal_s": 0.0},
+        )
 
         task = self.wait_task(
             self.client.post(f"/api/v1/episodes/{self.episode}/montage").json()["id"]
