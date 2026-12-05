@@ -23,7 +23,7 @@ Le serveur ne contient pas les règles de montage. Celles-ci résident dans les 
 
 ## Démarrer le backend
 
-Depuis la racine du dépôt, `./start.sh` fait tout (venv, dépendances, lancement). Sinon, installer les dépendances :
+Depuis la racine du dépôt, `./start-with-venv.sh` fait tout (venv, dépendances, lancement) ; `./start.sh` lance directement si le venv est déjà activé. Sinon, installer les dépendances :
 
     pip install -r requirements.txt
 

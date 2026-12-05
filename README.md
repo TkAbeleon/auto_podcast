@@ -36,9 +36,14 @@ Le projet utilise des traitements audio déterministes par **DSP**, sans intelli
 
 ## Démarrer le backend
 
-Méthode rapide (crée `.venv`, installe `requirements.txt`, lance backend + interface) :
+Deux scripts selon votre situation :
 
-    ./start.sh            # options : --no-install, --no-venv, --open, --help
+| Situation | Commande |
+|---|---|
+| Le venv n'est **pas** activé (crée `.venv`, l'active, installe les dépendances si besoin, lance) | `./start-with-venv.sh` |
+| Le venv est **déjà activé** (lance directement) | `./start.sh` (ajouter `--install` au premier lancement) |
+
+Options communes : `--open` (ouvrir le navigateur), `--help`. `start-with-venv.sh` accepte aussi `--no-install`.
 
 Méthode manuelle :
 
@@ -74,7 +79,8 @@ auto_podcast/
 ├── README.md
 ├── .gitignore
 ├── requirements.txt
-├── start.sh                     # Démarrage backend + frontend
+├── start.sh                     # Démarrage (venv déjà activé)
+├── start-with-venv.sh           # Démarrage (crée/active le venv)
 │
 ├── frontend/                    # Squelette Web HTML/CSS/JS natifs (servi sous /app)
 │

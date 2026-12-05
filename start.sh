@@ -1,49 +1,49 @@
 #!/usr/bin/env bash
-# Démarre Auto Podcast : backend FastAPI + frontend (servi sous /app).
-# Usage : ./start.sh [--no-install] [--no-venv] [--open] [--help]
+# Démarre Auto Podcast (backend FastAPI + interface sous /app).
+# Suppose que l'environnement virtuel est DÉJÀ ACTIVÉ.
+# (Pour créer/activer le venv automatiquement : ./start-with-venv.sh)
+# Usage : ./start.sh [--install] [--open] [--help]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VENV="$ROOT/.venv"
+REQUIREMENTS_FILE="${REQUIREMENTS_FILE:-$ROOT/requirements.txt}"
 HOST="${AUTO_PODCAST_HOST:-127.0.0.1}"
 PORT="${AUTO_PODCAST_PORT:-8765}"
-INSTALL=1; USE_VENV=1; OPEN=0
+INSTALL=0; OPEN=0
 
 for arg in "$@"; do
   case "$arg" in
-    --no-install) INSTALL=0 ;;
-    --no-venv) USE_VENV=0 ;;
+    --install) INSTALL=1 ;;
     --open) OPEN=1 ;;
     -h|--help)
-      sed -n '2,3p' "$0"
-      echo "  --no-install  ne pas installer les dépendances"
-      echo "  --no-venv     utiliser le Python courant (pas de .venv)"
-      echo "  --open        ouvrir le navigateur après le démarrage"
+      sed -n '2,5p' "$0"
+      echo "  --install  installer requirements.txt dans le venv actif avant de lancer"
+      echo "  --open     ouvrir le navigateur après le démarrage"
       echo "Variables : AUTO_PODCAST_HOST (défaut 127.0.0.1), AUTO_PODCAST_PORT (défaut 8765)"
       exit 0 ;;
     *) echo "Option inconnue : $arg (voir --help)" >&2; exit 2 ;;
   esac
 done
 
-PYTHON="${PYTHON:-python3}"
-command -v "$PYTHON" >/dev/null || { echo "Python 3.11+ introuvable (installez python3)." >&2; exit 1; }
+if [ -z "${VIRTUAL_ENV:-}" ] && [ -z "${CONDA_PREFIX:-}" ]; then
+  echo "Aucun environnement virtuel actif." >&2
+  echo "Activez-le (source .venv/bin/activate) ou utilisez ./start-with-venv.sh" >&2
+  exit 1
+fi
+
+PYTHON="${PYTHON:-python}"
+command -v "$PYTHON" >/dev/null || PYTHON=python3
+command -v "$PYTHON" >/dev/null || { echo "Python introuvable dans l'environnement actif." >&2; exit 1; }
 "$PYTHON" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' \
   || { echo "Python 3.11 ou supérieur est requis." >&2; exit 1; }
 
-if [ "$USE_VENV" = 1 ]; then
-  [ -d "$VENV" ] || { echo "Création de l'environnement virtuel .venv…"; "$PYTHON" -m venv "$VENV"; }
-  PYTHON="$VENV/bin/python"
+if [ "$INSTALL" = 1 ]; then
+  echo "Installation des dépendances ($(basename "$REQUIREMENTS_FILE"))…"
+  "$PYTHON" -m pip install -r "$REQUIREMENTS_FILE"
 fi
 
-if [ "$INSTALL" = 1 ]; then
-  STAMP="$ROOT/.venv/.requirements.sha256"
-  CURRENT="$(sha256sum "$ROOT/requirements.txt" | cut -d' ' -f1)"
-  if [ "$USE_VENV" = 0 ] || [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$CURRENT" ]; then
-    echo "Installation des dépendances (requirements.txt)…"
-    "$PYTHON" -m pip install -r "$ROOT/requirements.txt"
-    [ "$USE_VENV" = 1 ] && echo "$CURRENT" > "$STAMP"
-  fi
-fi
+"$PYTHON" -c 'import fastapi, uvicorn, soundfile, numpy' 2>/dev/null \
+  || { echo "Dépendances manquantes dans l'environnement actif. Relancez avec : ./start.sh --install" >&2; exit 1; }
 
 URL="http://$HOST:$PORT"
 echo "Backend : $URL/api/v1   |   Interface : $URL/app/   |   Docs : $URL/api/v1/docs"
