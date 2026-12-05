@@ -102,43 +102,52 @@ def _fade_points(start_ms: float, end_ms: float, gain: float) -> list[tuple[floa
 
 
 def song_envelope_points(segment: TimelineSegment, settings: MontageSettings) -> list[tuple[float, float]]:
-    """Points de rupture de l'enveloppe de gain d'un chant (règle G)."""
+    """Construit l'enveloppe avec une cible de gain propre à chaque voix."""
     start = float(segment.start_ms)
     end = float(segment.end_ms)
     full = 1.0
-    duck = _db_to_linear(segment.duck_gain_db if segment.duck_gain_db is not None else 0.0)
     attack_ms = settings.duck_attack_s * 1000.0
     release_ms = settings.duck_release_s * 1000.0
-    points: list[tuple[float, float]] = []
+
+    if segment.duck_gain_intervals_db:
+        gain_intervals = tuple(
+            (float(a), float(b), _db_to_linear(gain_db))
+            for a, b, gain_db in segment.duck_gain_intervals_db
+        )
+    else:
+        # Compatibilité avec les timelines sauvegardées avant le ducking adaptatif.
+        duck = _db_to_linear(segment.duck_gain_db if segment.duck_gain_db is not None else 0.0)
+        gain_intervals = tuple(
+            (float(a), float(b), duck) for a, b in segment.duck_intervals_ms
+        )
 
     def target(time_ms: float) -> float:
-        for interval_start, interval_end in segment.duck_intervals_ms:
+        for interval_start, interval_end, gain in gain_intervals:
             if interval_start <= time_ms < interval_end:
-                return duck
+                return gain
         return full
 
+    points: list[tuple[float, float]] = []
     first_gain = target(min(start + EDGE_FADE_MS, end))
     points.extend(_fade_points(start, end, first_gain))
 
-    for interval_start, interval_end in segment.duck_intervals_ms:
-        a = max(float(interval_start), start)
-        b = min(float(interval_end), end)
+    for interval_start, interval_end, duck in gain_intervals:
+        a = max(interval_start, start)
+        b = min(interval_end, end)
         if a >= end or b <= start:
             continue
         if a > points[-1][0]:
-            # Entrée dans le ducking : rampe d'attaque depuis le niveau nominal.
+            # Attaque linéaire depuis le niveau nominal vers la cible calculée.
             points.append((a, full))
-            points.append((min(a + attack_ms, b), duck))
+            attack_end = min(a + attack_ms, b)
+            points.append((attack_end, duck))
         if b < end:
-            # Sortie du ducking : remontée (relâchement) vers le niveau nominal.
+            points.append((b, duck))
+            # Remontée linéaire après la fin de la voix.
             release_end = min(b + release_ms, end)
-            if release_end < end:
-                points.append((b, duck))
+            if release_end > b:
                 points.append((release_end, full))
-            else:
-                points.append((b, duck))
 
-    # Fondu de sortie court pour éviter un clic à la fin du segment.
     fade_start = max(end - EDGE_FADE_MS, points[-1][0])
     if fade_start > points[-1][0]:
         points.append((fade_start, _interpolate(points, fade_start)))
