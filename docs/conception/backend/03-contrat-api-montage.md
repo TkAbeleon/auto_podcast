@@ -38,9 +38,9 @@ Les mesures du rendu sont persistées dans `output/montage.json` : `GET /montage
 
 Réponse : `{profile_id, segments[...], checks[...], removed_markers_ms, total_duration_ms, has_blocking_conflicts}`.
 
-Segment : `{kind (jingle_in|jingle_out|voice|song|bed), start_ms, end_ms, duration_ms, label, media_id, source_start_ms, source_end_ms, gain_db, duck_gain_db, duck_intervals_ms, protected}`.
+Segment : `{kind (jingle_in|jingle_out|voice|song|bed), start_ms, end_ms, duration_ms, label, media_id, source_start_ms, source_end_ms, gain_db, duck_gain_db, duck_intervals_ms, duck_gain_intervals_db, protected}`.
 - Les segments `voice` portent leurs positions dans la piste nettoyée (source compactée, marqueurs retirés).
-- Les segments `song` portent les intervalles de ducking (règle G) : le lecteur d'éditeur dessine l'enveloppe de volume.
+- Les segments `song` portent les intervalles de ducking (`duck_intervals_ms`) et les triplets `[début_ms, fin_ms, gain_db]` dans `duck_gain_intervals_db` : le gain peut donc varier selon le niveau RMS de chaque voix qui chevauche le chant.
 - Les segments `jingle_*` sont marqués `protected: true`.
 - `removed_markers_ms` conserve les repères des silences-marqueurs retirés : information de diagnostic uniquement, jamais diffusée.
 
@@ -63,7 +63,7 @@ Contrôle (`checks`) : `{check_id, label, state (pass|warning|blocked), detail}`
 - **Tasks** : un seul travailleur en mémoire (sans queue externe). L'état des tâches est perdu au redémarrage ; les artefacts persistés (bornes, timeline, rendu) restent consultables. Pas d'annulation en v1.
 - **Progression réelle** : le mixage signale chaque bloc traité (progression continue) ; l'analyse signale chaque média ; la segmentation reste grossière (le DSP n'émet pas d'étape intermédiaire). Aucun pourcentage inventé.
 - **Rééchantillonnage** : polyphase SciPy par blocs avec recouvrement, résultat identique au traitement monobloc. Les sources ne sont jamais modifiées.
-- **Ducking** : atténuation du chant sous les voix avec rampes d'attaque/relâchement linéaires configurables ; fondu de 20 ms aux bornes des chants et du fond dédié pour éviter les clics (aucune coupure de contenu).
+- **Ducking adaptatif** : le RMS de chaque intervention vocale et de chaque chant est mesuré ; un gain est calculé par chevauchement pour viser l'écart `voice_background_margin_db`. Le plancher `song_duck_min_attenuation_db` garantit une réduction même lorsque le chant est déjà faible ; `song_duck_attenuation_db` sert de secours si une mesure est indisponible. Les rampes d'attaque/relâchement restent configurables. Le fond dédié conserve son gain fixe.
 - **Fond dédié trop court** : il est dupliqué (portions consécutives bord à bord, vitesse normale, sans superposition ni silence ajouté) ; `bed_coverage` et `bed_duplication` rapportent la couverture. Un fond de moins d'une seconde bloque (`bed_present`).
 - **Durée cible** : plage 1 h 25 – 1 h 35, idéal 1 h 30 (`target_duration_ideal_s`). Le contrôle `duration_target` indique les durées légales minimale et maximale ; cible impossible ou sources insuffisantes = avertissement, jamais de règle assouplie.
 - Le seuil de silence, les niveaux de ducking et les marges effectives restent des conventions documentées dans le profil 01, modifiables par épisode via les réglages de montage.
