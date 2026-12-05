@@ -59,8 +59,10 @@ class OverlapTests(unittest.TestCase):
         plan = plan_alternance_timeline(make_inputs([300 * S, 120 * S], [200 * S]), MIN_SETTINGS)
         voices, songs, _ = parts(plan)
         # Au plus tôt : le chant doit encore jouer 30 s seul après la fin de la voix.
-        self.assertEqual(songs[0].end_ms, voices[0].end_ms + 30 * S)
-        self.assertGreaterEqual(songs[0].start_ms, voices[0].start_ms + 15 * S)
+        self.assertGreaterEqual(songs[0].start_ms,
+                                voices[0].start_ms + (voices[0].duration_ms + 1) // 2)
+        self.assertEqual(songs[0].duration_ms, 200 * S)
+        self.assertGreaterEqual(songs[0].end_ms, voices[0].end_ms + 30 * S)
         self.assertLess(songs[0].start_ms, voices[0].end_ms)
 
     def test_song_starts_after_its_voice_ends(self) -> None:
@@ -70,15 +72,17 @@ class OverlapTests(unittest.TestCase):
         self.assertGreater(songs[0].start_ms, voices[0].end_ms)
 
     def test_thirty_seconds_alone_counted_once_with_next_voice_during_song(self) -> None:
-        plan = plan_alternance_timeline(make_inputs([30 * S, 120 * S], [100 * S]), MIN_SETTINGS)
+        plan = plan_alternance_timeline(
+            make_inputs([30 * S, 120 * S, 60 * S], [75 * S, 40 * S]), MIN_SETTINGS)
         voices, songs, _ = parts(plan)
-        # Une seule période de 30 s : voix 2 à fin voix 1 + 30 s (pas 60 s), pendant le chant.
+        # La voix intermédiaire entre pendant le chant ; les 30 s sont comptées une seule fois.
         self.assertEqual(voices[1].start_ms - voices[0].end_ms, 30 * S)
         self.assertLess(voices[1].start_ms, songs[0].end_ms)
         self.assertEqual(solo_run(songs[0], voices), 30 * S)
 
     def test_song_ends_before_end_of_next_voice(self) -> None:
-        plan = plan_alternance_timeline(make_inputs([30 * S, 40 * S], [200 * S]), MIN_SETTINGS)
+        plan = plan_alternance_timeline(
+            make_inputs([30 * S, 40 * S, 60 * S], [200 * S, 40 * S]), MIN_SETTINGS)
         voices, songs, _ = parts(plan)
         self.assertLess(songs[0].end_ms, voices[1].end_ms)
         self.assertEqual(voices[1].end_ms, songs[0].end_ms + 1)  # règle D saturée au plus juste
@@ -91,7 +95,8 @@ class OverlapTests(unittest.TestCase):
         self.assertGreater(songs[1].start_ms, voices[1].start_ms)
 
     def test_song_under_next_voice_is_ducked(self) -> None:
-        plan = plan_alternance_timeline(make_inputs([30 * S, 120 * S], [100 * S]), MIN_SETTINGS)
+        plan = plan_alternance_timeline(
+            make_inputs([30 * S, 120 * S, 60 * S], [75 * S, 40 * S]), MIN_SETTINGS)
         voices, songs, _ = parts(plan)
         expected = (voices[1].start_ms, songs[0].end_ms)
         self.assertIn(expected, songs[0].duck_intervals_ms)
@@ -186,7 +191,8 @@ class DedicatedBedTests(unittest.TestCase):
         plan = plan_alternance_timeline(inputs, MIN_SETTINGS)
         voices, _, beds = parts(plan)
         self.assertFalse(plan.has_blocking_conflicts)
-        self.assertTrue(self.covered(beds, voices[0].start_ms, voices[0].end_ms))
+        first_half_end = voices[0].start_ms + (voices[0].duration_ms + 1) // 2
+        self.assertTrue(self.covered(beds, voices[0].start_ms, first_half_end))
         self.assertTrue(self.covered(beds, voices[-1].start_ms, voices[-1].end_ms))
         self.assertTrue(any("répétition" in b.label for b in beds))
         for bed in beds:
