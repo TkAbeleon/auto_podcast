@@ -59,7 +59,7 @@ RHO_SCALE = 1_000_000          # Résolution du paramètre de relâchement.
 
 @dataclass(frozen=True, slots=True)
 class PlanningInputs:
-    """Durées réelles des médias disponibles, en millisecondes."""
+    """Durées réelles et niveaux RMS des médias disponibles."""
 
     voice_durations_ms: tuple[int, ...]
     song_durations_ms: tuple[int, ...]
