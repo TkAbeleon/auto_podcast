@@ -86,6 +86,23 @@ class VoiceOffAudioSegmenterTests(unittest.TestCase):
         self.assertEqual(info.frames, int(2.5 * SAMPLE_RATE))
         self.assertEqual(info.subtype, "FLOAT")
 
+    def test_profile_02_detects_and_removes_seven_second_marker(self) -> None:
+        settings = SilenceMarkerSettings(
+            silence_threshold_dbfs=-50.0,
+            frame_duration_ms=10.0,
+            minimum_marker_duration_ms=7_000,
+        )
+        source = self.write_source(
+            "voice_sessions.wav",
+            np.vstack([tone_block(1.0), silence_block(7.2), tone_block(1.5)]),
+        )
+        output = self.root / "sessions_clean.wav"
+        result = segment_voice_off(source, output, settings)
+        self.assertEqual(len(result.track.segments), 2)
+        self.assertGreaterEqual(result.marker_silences_ms[0], 7_000)
+        self.assertEqual(result.cleaned_duration_ms, 2_500)
+        self.assertEqual(result.track.minimum_marker_duration_ms, 7_000)
+
     def test_short_internal_pause_is_not_removed(self) -> None:
         source = self.write_source(
             "voice_short_pause.wav",
