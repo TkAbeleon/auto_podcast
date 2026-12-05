@@ -152,6 +152,7 @@ class SegmentOut(BaseModel):
     gain_db: float
     duck_gain_db: float | None = None
     duck_intervals_ms: list[list[int]]
+    duck_gain_intervals_db: list[list[float]] = Field(default_factory=list)
     protected: bool
 
 
