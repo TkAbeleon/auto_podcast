@@ -1,8 +1,8 @@
 """Planificateur de timeline pour le profil 01 « Alternance voix / chants ».
 
 Algorithme déterministe : aucune IA, aucune aléatoire. À partir des durées
-réelles des médias (génériques, interventions vocales segmentées, chants,
-fond dédié) et des réglages de l'épisode, il calcule les positions finales
+et niveaux RMS mesurés (interventions vocales et chants), des génériques,
+du fond dédié et des réglages de l'épisode, il calcule les positions finales
 en respectant les règles temporelles absolues du profil :
 
 - A : le chant N commence strictement après le début de la voix N ;
