@@ -36,6 +36,28 @@ def get_montage_audio(episode_id: str, request: Request, service: MediaServiceDe
     return _serve_file(path, request, "montage.wav")
 
 
+
+@router.get("/outputs/{filename}", summary="Télécharger une sortie générée")
+def get_generated_output(episode_id: str, filename: str, request: Request, service: MediaServiceDep) -> Response:
+    # Seuls les fichiers explicitement déclarés dans le manifeste sont accessibles.
+    manifest_path = service.output_path(episode_id, "montage.json")
+    if not manifest_path.is_file():
+        raise NotFoundError("artifact_not_found", "Aucune sortie générée.")
+    try:
+        import json
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise NotFoundError("artifact_not_found", "Le manifeste des sorties est illisible.")
+    outputs = manifest.get("outputs", []) if isinstance(manifest, dict) else []
+    allowed = {item.get("filename") for item in outputs if isinstance(item, dict)}
+    if filename not in allowed or not re.fullmatch(r"[A-Za-z0-9_-]+_[1-9][0-9]*\\.wav", filename):
+        raise NotFoundError("artifact_not_found", "Cette sortie n'existe pas.")
+    path = service.output_path(episode_id, filename)
+    if not path.is_file():
+        raise NotFoundError("artifact_not_found", "Le fichier de sortie est introuvable.")
+    return _serve_file(path, request, filename)
+
+
 @router.get("/voice-off-clean", summary="Écouter la piste de voix off nettoyée")
 def get_clean_voice_audio(episode_id: str, request: Request, service: MediaServiceDep) -> Response:
     path = service.work_path(episode_id, "voice_off_clean.wav")
