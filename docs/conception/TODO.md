@@ -4,19 +4,13 @@ Ce document distingue les règles définies des travaux restant à implémenter.
 
 ## Profil 01 — Alternance voix / chants
 
-### À FAIRE — ducking adaptatif selon le niveau réel des sources
+### Ducking adaptatif — implémenté
 
-Le ducking actuel utilise une atténuation fixe configurée par épisode. Il ne tient pas encore compte du niveau sonore propre à chaque chant.
+Le backend mesure le RMS de chaque chant et de chaque intervention vocale. Il calcule un gain séparé pour chaque chevauchement, à partir de l'écart cible configurable. Une réduction minimale est toujours appliquée ; si les mesures sont indisponibles, le gain de secours configuré est utilisé. Les rampes d'attaque et de relâchement existantes restent actives.
 
-Comportement attendu :
-- mesurer le niveau réel de chaque chant ;
-- mesurer le niveau réel des interventions vocales qui chevauchent ce chant ;
-- calculer une atténuation adaptée au niveau d'origine du chant et au niveau de la voix concernée ;
-- garantir que la voix reste clairement intelligible et que le chant joue réellement en arrière-plan ;
-- appliquer l'atténuation uniquement pendant les chevauchements voix/chant, puis faire remonter le chant selon le réglage de relâchement ;
-- garder le traitement déterministe, DSP uniquement, sans IA ni ML.
+Réglages disponibles : `voice_background_margin_db` (défaut 10 dB), `song_duck_min_attenuation_db` (défaut −1 dB), `song_duck_attenuation_db` (secours, défaut −12 dB), `duck_attack_s` et `duck_release_s`.
 
-La marge cible entre la voix et le chant, la méthode de mesure finale et la calibration sur de vrais enregistrements restent à définir. Ne pas inventer une valeur présentée comme règle métier. Le réglage fixe actuel reste le comportement existant tant que le ducking adaptatif n'est pas implémenté et validé.
+La marge initiale doit encore être écoutée et calibrée sur des émissions réelles ; les mesures RMS ne remplacent pas une analyse de masquage fréquentiel ni la sonie LUFS du programme.
 
 ## Profil 02 — Sessions vocales autonomes
 
