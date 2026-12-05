@@ -302,19 +302,15 @@ def _place_segments(
         cleaned_cursor += duration
 
     for number, (start, end) in enumerate(songs, start=1):
+        gain_intervals = _song_duck_gain_intervals_db(
+            number, start, end, voices, inputs, settings
+        )
         segments.append(TimelineSegment(
             kind=SegmentKind.SONG, start_ms=start, end_ms=end,
             label=f"Chant {number}", media_id=None, source_end_ms=end - start,
-            duck_gain_db=min(
-                (gain for _, _, gain in _song_duck_gain_intervals_db(
-                    number, start, end, voices, inputs, settings
-                )),
-                default=settings.song_duck_attenuation_db,
-            ),
-            duck_intervals_ms=tuple(_duck_intervals(start, end, voices, number)),
-            duck_gain_intervals_db=_song_duck_gain_intervals_db(
-                number, start, end, voices, inputs, settings
-            ),
+            duck_gain_db=min((gain for _, _, gain in gain_intervals), default=None),
+            duck_intervals_ms=tuple((a, b) for a, b, _ in gain_intervals),
+            duck_gain_intervals_db=gain_intervals,
         ))
 
     if inputs.jingle_out_ms:
