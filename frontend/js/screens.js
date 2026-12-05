@@ -1,3 +1,5 @@
+import { renderEpisodes } from "./episodes.js";
+
 // Écrans de la navigation. Aucune donnée fictive : tant qu'un contrat API n'existe pas,
 // l'écran l'indique honnêtement (voir CLAUDE.md, sections 7 et 9).
 export const SCREENS = [
@@ -9,6 +11,10 @@ export const SCREENS = [
 ];
 
 export function renderScreen(container, screen) {
+  if (screen.id === "episodes") {
+    renderEpisodes(container);
+    return;
+  }
   container.replaceChildren();
   const card = document.createElement("div");
   card.className = "card";
