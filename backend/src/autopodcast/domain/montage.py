@@ -31,7 +31,7 @@ class MontageSettings:
     bed_tail_out_s: float = 5.0
     # Fond dédié : atténuation constante (convention, en dB négatifs).
     bed_attenuation_db: float = -18.0
-    # Chant sous une voix : atténuation (convention).
+    # Chant sous une voix : gain de secours si une mesure RMS est indisponible.
     song_duck_attenuation_db: float = -12.0
     # Réduction minimale même quand le chant est déjà sous la voix (convention).
     song_duck_min_attenuation_db: float = -1.0
