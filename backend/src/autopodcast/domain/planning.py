@@ -788,8 +788,6 @@ def _check_song_ends_before_next_voice_end(
     )
 
 
-def _check_no_song_overlap(
-
 def _check_no_song_overlap(songs: list[TimelineSegment]) -> ValidationCheck:
     for previous, current in zip(songs, songs[1:]):
         if current.start_ms < previous.end_ms:
@@ -877,8 +875,6 @@ def _check_boundary_voice_bed(
 
 
 def _check_song_entry_delay(
-
-def _check_song_entry_delay(
     songs: list[TimelineSegment], voices: list[TimelineSegment], delay_ms: int,
 ) -> ValidationCheck:
     for number, song in enumerate(songs, start=1):
@@ -927,8 +923,6 @@ def _check_bed_song_exclusivity(
         "Le fond dédié et les chants ne se chevauchent jamais.",
     )
 
-
-def _check_bed_duplication(
 
 def _check_bed_duplication(beds: list[TimelineSegment], bed_source_ms: int) -> ValidationCheck:
     """Chaque portion lit la source depuis son début, sans étirement ni silence ajouté."""
