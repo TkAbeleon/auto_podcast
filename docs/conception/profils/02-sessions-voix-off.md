@@ -1,6 +1,6 @@
 # Profil de podcast 02 — Sessions vocales autonomes
 
-> **Statut : spécification fonctionnelle initiale définie ; implémentation non réalisée.**
+> **Statut : implémenté dans le backend et l’interface d’import/export.**
 > Un seul enregistrement de voix off est transformé en plusieurs podcasts autonomes. Ce profil ne modifie pas le profil 01.
 
 ## 1. Objectif
@@ -27,19 +27,19 @@ Le moteur repère les séparations grâce à un silence continu d'au moins **7 s
 
 Chaque session vocale produit exactement cette structure :
 
-1. Générique.
+1. Générique d’ouverture.
 2. Section de voix off correspondante, intégralement.
-3. Le même générique.
+3. Générique de fermeture.
 
-Le fichier de générique est importé **une seule fois** et réutilisé à l'identique au début et à la fin de chaque podcast.
+Deux fichiers sont importés séparément : un générique d’ouverture et un générique de fermeture. Chaque fichier est réutilisé à l’identique pour toutes les sessions.
 
 Le générique est protégé : il est repris intégralement, sans découpage interne, accélération, ralentissement ni modification de son contenu.
 
 Exemple pour trois sections détectées :
 
-- Podcast 1 : générique → session vocale 1 → même générique.
-- Podcast 2 : générique → session vocale 2 → même générique.
-- Podcast 3 : générique → session vocale 3 → même générique.
+- Podcast 1 : générique d’ouverture → session vocale 1 → générique de fermeture.
+- Podcast 2 : générique d’ouverture → session vocale 2 → générique de fermeture.
+- Podcast 3 : générique d’ouverture → session vocale 3 → générique de fermeture.
 
 Il s'agit de trois sorties distinctes, pas d'un seul long podcast comprenant trois génériques successifs.
 
@@ -49,37 +49,34 @@ Il s'agit de trois sorties distinctes, pas d'un seul long podcast comprenant tro
 - Aucune durée maximale n'est imposée.
 - Aucune cible de 1 h 25, 1 h 30 ou 1 h 35 ne s'applique.
 - Le moteur ne coupe, n'accélère, ne boucle et ne répète jamais la voix pour atteindre une durée.
-- La durée de chaque sortie est la somme de la durée du générique d'ouverture, de la section vocale complète et du même générique de fermeture.
+- La durée de chaque sortie est la somme de la durée du générique d'ouverture, de la section vocale complète et du générique de fermeture.
 - Aucun silence artificiel ne doit être ajouté pour atteindre une durée cible.
 
 ## 5. Éléments exclus de ce profil
 
 Ce profil ne comporte pas de chants séparés, de fond dédié, de ducking musical, d'alternance voix/chant, de règle de 30 secondes de chant seul ni de cible de durée globale.
 
-Le montage ne comporte que le générique commun et la section vocale concernée.
+Le montage ne comporte que le générique d’ouverture, la section vocale concernée et le générique de fermeture.
 
 ## 6. Entrées attendues
 
 - **Voix off :** un fichier source contenant toutes les sessions, dans l'ordre.
-- **Générique :** un seul fichier audio, réutilisé à l'ouverture et à la fermeture de chaque sortie.
-
-Il n'est pas nécessaire d'importer deux fichiers distincts pour le générique d'ouverture et le générique de fermeture.
+- **Générique d’ouverture :** un fichier audio.
+- **Générique de fermeture :** un autre fichier audio, distinct du premier.
 
 ## 7. Résultat attendu
 
-Pour N sections vocales détectées, le traitement produit N podcasts indépendants, chacun avec le même générique au début, une seule section vocale complète et le même générique à la fin.
+Pour N sections vocales détectées, le traitement produit N podcasts indépendants, chacun avec le générique d’ouverture, une seule section vocale complète et le générique de fermeture.
 
 Chaque rendu doit être identifié et téléchargeable séparément. Une erreur sur une sortie ne doit pas conduire à fusionner silencieusement plusieurs sessions.
 
-## 8. Points d'implémentation à prévoir
+## 8. Implémentation et export
 
-- Le seuil minimal du marqueur doit être fourni par le profil (7 000 ms), et non codé globalement à 20 000 ms.
-- Le modèle de segmentation doit pouvoir représenter les sections d'un lot source sans imposer qu'elles soient toutes des interventions d'un seul épisode.
-- Le traitement doit gérer une entrée de lot et une collection de sorties (une sortie par section).
-- Le fichier du générique doit être réutilisé deux fois par sortie sans dupliquer le fichier source sur disque.
-- La création, le stockage, le statut et l'export des N podcasts issus du même fichier doivent être définis dans le contrat applicatif/API.
-- Le profil ne doit pas être déclaré comme disponible dans l'application tant que l'import, la génération multi-sorties, le suivi et l'export ne sont pas réellement implémentés.
+- Le seuil de segmentation de 7 000 ms est configuré par profil, sans modifier les 20 000 ms du profil 01.
+- Le backend produit un fichier WAV par session et conserve un manifeste des sorties.
+- Les noms suivent le format `nom_source_1.wav`, `nom_source_2.wav`, etc.
+- L’interface présente les deux champs de générique distincts et un lien de téléchargement par sortie.
 
-### Point à décider avant l'implémentation
+### Limite actuelle
 
 Le traitement des silences au tout début ou à la toute fin du fichier source reste à préciser : seuls les marqueurs internes séparent actuellement des sections. Ne pas supprimer arbitrairement une marge de début ou de fin avant validation de cette règle.
