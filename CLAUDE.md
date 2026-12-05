@@ -41,9 +41,18 @@ Si une contradiction métier importante subsiste, ne choisis pas arbitrairement 
 ### Python et audio
 
 - Python 3.11+.
-- Utiliser exclusivement les bibliothèques Python tierces déjà autorisées dans le `requirements.txt` racine.
+- Utiliser exclusivement les bibliothèques Python tierces déclarées dans le `requirements.txt` racine.
 - Les lignes commentées du fichier requirements ne sont pas des dépendances actives.
-- Ne pas ajouter Flask, FastAPI, Django, Pydantic ou une autre bibliothèque Python sans autorisation explicite et modification validée du cahier des charges.
+- **Décision validée : FastAPI est le framework HTTP officiel du backend.** Son intégration est désormais explicitement autorisée et constitue la prochaine tâche technique prioritaire.
+- Les dépendances directes autorisées pour cette migration sont :
+  - `fastapi` : framework API ;
+  - `uvicorn` : serveur ASGI ;
+  - `pydantic` : schémas et validation des contrats API, lorsque le code l'importe directement ;
+  - `python-multipart` : réception des fichiers avec `UploadFile` ;
+  - `httpx` : dépendance de test uniquement si elle est nécessaire à `TestClient`.
+- Starlette est une dépendance de FastAPI : ne pas la déclarer/pinner séparément sauf si le code du projet l'utilise directement et qu'une raison technique est documentée.
+- Claude est autorisé à ajouter ces dépendances dans `requirements.txt`, avec des contraintes de versions compatibles avec Python 3.11+, puis à mettre à jour les instructions d'installation. Ne pas installer de dépendance en dehors de ce fichier.
+- Aucune autre dépendance Python tierce ne peut être ajoutée sans autorisation explicite.
 - Les modules de la bibliothèque standard Python sont autorisés.
 - Pas d'IA, de machine learning ni de service de transcription automatique.
 - Les traitements audio doivent rester déterministes et testables.
@@ -63,6 +72,9 @@ Si une contradiction métier importante subsiste, ne choisis pas arbitrairement 
 
 ### Architecture
 
+- FastAPI est la couche HTTP officielle ; Uvicorn sert l'application ASGI.
+- Utiliser une fabrique d'application FastAPI et des routeurs `APIRouter` séparés par ressource/fonctionnalité.
+- Garder les schémas Pydantic dans la couche API ; le domaine conserve ses modèles métier indépendants de Pydantic et de FastAPI.
 - Garder frontend, API, services applicatifs, domaine et infrastructure séparés.
 - Les handlers HTTP ne contiennent aucune règle métier ni opération DSP.
 - Le domaine ne dépend ni du serveur HTTP, ni du navigateur, ni du stockage concret.
@@ -128,12 +140,49 @@ Quand tu construis le frontend de production :
 
 La maquette du profil montre plusieurs profils à titre illustratif. Seul le profil 01 dispose actuellement d'une spécification fonctionnelle détaillée. Les autres profils ne doivent pas recevoir de règles inventées.
 
-## 8. Contrats API et intégration
+## 8. FastAPI : décision et tâche de migration prioritaire
 
-Le backend actuel expose seulement les routes de base :
+**Le choix de FastAPI est validé.** La première tâche de Claude après lecture du dépôt est de migrer le petit serveur HTTP artisanal actuel vers FastAPI, sans réécrire le moteur audio ni modifier les règles métier.
 
-- `GET /api/v1`
-- `GET /api/v1/health`
+### Portée de la migration
+
+1. Ajouter les dépendances runtime autorisées (`fastapi`, `uvicorn`, `python-multipart`, et `pydantic` si importé directement) dans le `requirements.txt` racine. Ajouter `httpx` uniquement comme dépendance de test si nécessaire pour les tests avec `TestClient`.
+2. Créer une fabrique d'application FastAPI dans la couche API (par exemple `api/app.py`) et garder le point d'entrée/lancement distinct.
+3. Remplacer le routeur et le serveur HTTP personnalisés par des routeurs FastAPI (`APIRouter`) modulaires. Éviter de conserver deux implémentations HTTP concurrentes.
+4. Préserver les contrats existants :
+   - `GET /api/v1`
+   - `GET /api/v1/health`
+   - même préfixe `/api/v1` et mêmes informations JSON de santé, sauf amélioration documentée et couverte par des tests.
+5. Ajouter les tests de routes et de réponses HTTP, en plus des tests de domaine et DSP déjà présents.
+6. Mettre à jour `backend/README.md` et le README racine avec la nouvelle commande de lancement, par exemple `uvicorn autopodcast.api.app:app --app-dir src --host 127.0.0.1 --port 8765` (ou une commande équivalente clairement documentée).
+7. Supprimer les anciens composants HTTP devenus inutiles uniquement après avoir vérifié qu'aucun code ni test ne les utilise encore.
+
+### Règles d'architecture FastAPI
+
+- Les fonctions de route restent minces : valider l'entrée, appeler un cas d'utilisation, convertir le résultat en réponse HTTP.
+- Ne jamais placer un traitement DSP, un calcul de timeline ou une règle de profil dans une route FastAPI.
+- Utiliser des schémas Pydantic pour les contrats HTTP, mais ne pas faire dépendre les entités métier de Pydantic.
+- Prévoir une gestion cohérente des exceptions métier et des réponses 4xx/5xx, sans exposer de chemins internes ou de traces.
+- Centraliser les dépendances d'application (services, configuration, stockage) au lieu d'instancier les traitements dans chaque route.
+- Les imports de fichiers audio devront utiliser `UploadFile` et `python-multipart`, avec validation du type, de la taille, du nom et de la destination. Ne pas implémenter toutes les routes d'import pendant la migration si leur contrat n'a pas encore été conçu.
+- Configurer CORS seulement lorsque l'origine réelle du frontend est connue ; ne pas utiliser une politique wildcard permissive avec credentials.
+- Garder l'écoute locale par défaut (`127.0.0.1`) tant que l'exposition réseau n'a pas été décidée.
+
+### Traitements longs
+
+Le montage audio peut être long. Ne pas exécuter un rendu de plusieurs minutes directement dans une requête HTTP en bloquant le serveur. Concevoir plus tard une abstraction de tâches (identifiant, état, progression, résultat, erreur, annulation si sûre). Ne pas considérer `BackgroundTasks` comme un système de file de travaux durable pour les rendus longs. Aucun gestionnaire de queue externe ne doit être ajouté sans autorisation.
+
+### Critères d'acceptation de la migration
+
+- Le backend démarre avec Uvicorn et expose la documentation OpenAPI interactive de FastAPI.
+- Les deux routes existantes fonctionnent et conservent leur contrat.
+- Les tests API, domaine et segmentation audio passent.
+- Les modules `domain/voice_off.py`, `infrastructure/audio/voice_off_segmenter.py` et `application/segment_voice_off.py` restent indépendants de FastAPI et inchangés fonctionnellement.
+- Les dépendances sont inscrites dans `requirements.txt`, pas installées manuellement hors du fichier.
+- Les README et instructions de démarrage sont cohérents.
+- La migration est proposée dans une branche et une PR ; ne pas fusionner sans autorisation.
+
+## 9. Contrats API et intégration
 
 Avant de connecter un écran métier :
 
@@ -147,7 +196,7 @@ Ne suppose pas que des routes Episodes, Media, Profiles, Timeline ou Export exis
 
 Pour les tâches longues d'analyse et de rendu, ne bloque pas une requête HTTP durant tout le traitement sans avoir conçu le suivi, le statut et la gestion des erreurs.
 
-## 9. Qualité, tests et sécurité
+## 10. Qualité, tests et sécurité
 
 - Ajouter ou mettre à jour les tests pour chaque nouvelle fonctionnalité.
 - Tester les cas limites et les conflits métier, pas seulement les cas nominaux.
@@ -160,7 +209,7 @@ Pour les tâches longues d'analyse et de rendu, ne bloque pas une requête HTTP 
 - Ne pas exposer les chemins absolus, secrets ou traces internes dans les réponses HTTP.
 - Conserver les logs utiles sans y enregistrer de secrets.
 
-## 10. Méthode de travail attendue
+## 11. Méthode de travail attendue
 
 Pour chaque tâche :
 
@@ -180,16 +229,17 @@ Sur GitHub :
 - ouvrir une pull request vers `main` lorsque le changement est prêt ;
 - ne jamais fusionner la PR sans demande explicite du propriétaire.
 
-## 11. Ordre de continuation recommandé
+## 12. Ordre de continuation recommandé
 
 Le projet n'est pas encore au stade du moteur complet. Avance de façon incrémentale :
 
-1. Examiner les sept maquettes et établir les composants/écrans communs.
-2. Créer le squelette frontend de production sans inventer de backend.
-3. Définir les contrats API nécessaires à chaque écran.
-4. Implémenter progressivement les cas d'utilisation backend : épisodes, médias, profils.
-5. Finaliser la segmentation de voix off après calibration sur de vrais enregistrements.
-6. Concevoir puis tester le planificateur temporel du profil 01.
-7. Ajouter mixage, traitements DSP et export après validation du plan.
+1. **Migrer le serveur HTTP artisanal vers FastAPI** conformément à la section 8, préserver les routes et les tests, puis ouvrir une PR.
+2. Examiner les sept maquettes et établir les composants/écrans communs.
+3. Créer le squelette frontend de production sans inventer de backend.
+4. Définir les contrats API nécessaires à chaque écran.
+5. Implémenter progressivement les cas d'utilisation backend : épisodes, médias, profils.
+6. Finaliser la segmentation de voix off après calibration sur de vrais enregistrements.
+7. Concevoir puis tester le planificateur temporel du profil 01.
+8. Ajouter mixage, traitements DSP et export après validation du plan.
 
 Ne commence pas par implémenter tout le montage audio dans un seul module. Ne transforme pas l'ensemble des profils montrés dans les maquettes en fonctionnalités supposées déjà spécifiées.
