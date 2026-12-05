@@ -3,6 +3,10 @@
 > **Statut : brouillon de conception — à valider.**  
 > Ce document décrit le premier profil de podcast étudié. Les règles sont propres à ce format et ne doivent pas être imposées automatiquement aux autres profils.
 
+## Interface utilisateur
+
+Ce profil sera piloté depuis l'interface graphique HTML/CSS/JavaScript de l'application. La CLI n'est pas le mode d'utilisation principal. Les étapes générales de création d'un épisode, l'organisation de la timeline et la direction visuelle sont décrites dans [la conception de l'interface](../interface/01-interface-utilisateur.md).
+
 ## 1. Objectif et structure
 
 L'émission est composée d'un générique d'ouverture, d'interventions vocales, de chants, puis d'une dernière intervention vocale et d'un générique de fin.
