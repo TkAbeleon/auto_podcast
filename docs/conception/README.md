@@ -8,7 +8,11 @@ Ce dossier regroupe les décisions importantes et les documents de conception de
 
 ### Interface utilisateur
 
-- [Interface HTML/CSS/JavaScript](interface/01-interface-utilisateur.md) — décision sur l'interface graphique, la palette de couleurs, l'organisation fonctionnelle et les points techniques encore ouverts.
+- [Interface Web](interface/01-interface-utilisateur.md) — direction visuelle, navigation, écrans, éditeur multipiste et parcours utilisateur.
+
+### Backend
+
+- [Architecture du backend](backend/01-architecture-backend.md) — première brique modulaire, séparation des couches, API initiale et décisions techniques ouvertes.
 
 ### Profils de podcast
 
@@ -18,5 +22,6 @@ Ce dossier regroupe les décisions importantes et les documents de conception de
 
 - Le moteur audio est réalisé en Python.
 - Seules les bibliothèques Python autorisées dans `requirements.txt` peuvent être utilisées.
-- L'interface utilisateur principale est construite avec HTML, CSS et JavaScript ; la CLI n'est pas le parcours utilisateur normal.
-- Les règles propres à un profil de podcast doivent rester séparées des règles générales de l'application.
+- L'interface utilisateur principale est une application Web en HTML, CSS et JavaScript.
+- Le backend et le frontend communiquent par une API dont les contrats sont documentés.
+- Les règles propres à un profil de podcast restent séparées des règles générales de l'application.
