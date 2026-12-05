@@ -76,6 +76,7 @@ class MontageSettingsModel(BaseModel):
     bed_tail_out_s: float = Field(default=5.0)
     bed_attenuation_db: float = Field(default=-18.0)
     song_duck_attenuation_db: float = Field(default=-12.0)
+    song_duck_min_attenuation_db: float = Field(default=-1.0)
     voice_background_margin_db: float = Field(default=10.0)
     duck_attack_s: float = Field(default=0.5)
     duck_release_s: float = Field(default=1.5)
