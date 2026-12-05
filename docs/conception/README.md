@@ -19,11 +19,16 @@ Ce dossier regroupe les décisions importantes et les documents de conception de
 
 ### Règles communes à tous les podcasts
 
-- [Piste unique de voix off](regles-communes/01-voix-off.md) — une source par épisode ; les marqueurs d'au moins 20 secondes sont détectés puis supprimés, sans être diffusés.
+- [Piste source de voix off](regles-communes/01-voix-off.md) — une source vocale par unité de traitement ; le seuil de séparation dépend du profil.
 
 ### Profils de podcast
 
-- [Profil 01 — Alternance voix / chants](profils/01-alternance-voix-chants.md) — règles spécifiques à ce format, notamment l'organisation des voix off, des chants et des fonds dédiés.
+- [Profil 01 — Alternance voix / chants](profils/01-alternance-voix-chants.md) — profil existant avec chants et fond dédié.
+- [Profil 02 — Sessions vocales autonomes](profils/02-sessions-voix-off.md) — un fichier source, séparateurs de 7 secondes, un podcast indépendant par section et un générique commun en ouverture/fermeture (non implémenté).
+
+### Suivi des travaux
+
+- [Backlog](TODO.md) — travaux restant à faire, dont le ducking adaptatif du profil 01 et l'implémentation du profil 02.
 
 ## Principes généraux
 

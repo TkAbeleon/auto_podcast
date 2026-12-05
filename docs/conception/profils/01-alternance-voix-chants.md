@@ -48,8 +48,9 @@ La durée visée est comprise entre **1 h 25 et 1 h 35**, avec une durée idéal
 
 ### Première et dernière voix
 
-- La première intervention vocale doit explicitement utiliser le fond dédié.
-- La dernière intervention vocale doit explicitement utiliser le fond dédié.
+- **Première voix :** le fond dédié couvre au minimum la première moitié de l'intervention. Le chant peut ensuite prendre le relais. Le fond dédié s'arrête au début du chant : aucun chevauchement n'est autorisé.
+- **Dernière voix :** elle est accompagnée intégralement et exclusivement par le fond dédié. Le dernier chant doit être terminé avant le début de cette voix.
+- Si le fond dédié est trop court, il peut être dupliqué bord à bord, sans superposition de ses répétitions.
 
 ### Marge autour des voix
 
@@ -73,13 +74,13 @@ Le chant associé à la voix N commence **après le début de la voix N**. Deux 
 
 Le chant continue ensuite après la fin de la voix N. Il peut donc fournir un passage musical seul avant l'entrée de la voix N+1.
 
-Un montage mixte peut fonctionner ainsi :
-1. La voix commence avec le fond dédié.
+Pour les voix intermédiaires, un montage mixte peut fonctionner ainsi :
+1. La voix commence avec le fond dédié si aucun chant n'est en cours.
 2. Le chant associé commence pendant la voix ou après sa fin, selon la disponibilité temporelle.
-3. Si la voix est encore en cours, le niveau du chant est abaissé pour qu'il serve de fond.
-4. À la fin de la voix, le niveau du chant remonte s'il est toujours en cours.
-5. Le chant continue seul pendant la durée requise.
-6. Si le chant se termine pendant que la voix suivante est encore en cours, le fond dédié peut reprendre dans l'espace laissé libre.
+3. Le fond dédié s'arrête exactement au début du chant : ils ne sont jamais audibles simultanément.
+4. Si la voix est encore en cours, le chant est abaissé pour servir de fond.
+5. À la fin de la voix, le chant remonte s'il est toujours en cours.
+6. Si le chant se termine pendant la voix suivante, le fond dédié peut reprendre après la fin du chant.
 7. Le chant suivant ne commence qu'après la fin du chant précédent.
 
 Le chant peut donc servir de fond sous une voix, puis redevenir le son principal lorsque la voix se termine. Le fond dédié peut prendre le relais lorsqu'aucun chant n'est en cours.
@@ -200,9 +201,7 @@ millisecondes entières. Toutes les règles du profil s'écrivent comme des born
 voix N *est* l'espacement minimal de 30 s entre les voix N et N+1 : la voix N+1 commence à
 `fin voix N + 30 s` au plus tôt, jamais `+ 60 s`.
 
-**Chevauchements autorisés exploités** : chant qui démarre sous sa voix (ducké), voix suivante qui entre
-sous la fin du chant (ducké), fond dédié qui comble les espaces sans chant. **Jamais** : deux chants
-simultanés, un chant coupé ou répété, une voix raccourcie, un générique modifié.
+**Chevauchements autorisés exploités** : chant qui démarre sous sa voix (ducké), voix suivante qui entre sous la fin du chant (ducké). Le fond dédié et les chants se relaient sans jamais se superposer. **Jamais** : deux chants simultanés, fond et chant simultanés, un chant coupé ou répété, une voix raccourcie, un générique modifié.
 
 #### Durée cible : relâchement ρ
 
@@ -230,8 +229,7 @@ Le calendrier validé est exactement celui du rendu : le mixeur lit la timeline 
 
 Un validateur indépendant (`check_timeline_constraints`) revérifie la géométrie : règles A à G,
 **délai d'entrée des chants**, marges du fond dédié, ordre des voix, **absence de superposition du fond
-dédié**, **exclusivité fond/chant** (le fond ne double un chant que sous la première ou la dernière
-voix), **duplication du fond** (lecture directe depuis le début de la source, jamais étirée). Le
+dédié**, **exclusivité fond/chant** (aucun chevauchement fond/chant, quelle que soit la voix), **duplication du fond** (lecture directe depuis le début de la source, jamais étirée). Le
 planificateur ajoute l'intégrité des chants, des voix et des génériques, la couverture du fond et la
 durée. Toute erreur bloquante empêche le rendu ; les avertissements ne concernent que des situations
 qui ne violent aucune règle (par exemple une durée hors plage). Des tests d'injection de fautes
@@ -239,14 +237,14 @@ vérifient que le validateur attrape des géométries invalides indépendamment 
 
 ### Ducking (règle G) — conventions configurables
 
-- atténuation du chant sous une voix : `song_duck_attenuation_db` (défaut −12 dB), appliquée dès qu'un chant joue sous une voix (début de chant pendant la voix N, ou fin de chant pendant la voix N+1) ;
+- atténuation actuelle du chant sous une voix : `song_duck_attenuation_db` (défaut −12 dB), appliquée de façon fixe pendant les chevauchements voix/chant ; ce réglage ne tient pas encore compte du niveau réel de chaque source ;
 - atténuation constante du fond dédié : `bed_attenuation_db` (défaut −18 dB), appliquée au fond dédié ;
 - attaque/relâchement linéaires : `duck_attack_s` (0,5 s) et `duck_release_s` (1,5 s), appliquées à chaque entrée et sortie de ducking ;
 - fondu de 20 ms aux bornes des chants et du fond dédié, uniquement pour éviter les clics (aucune coupure de contenu).
 
 Les valeurs exprimées en dB sont des gains relatifs appliqués aux sources, pas des niveaux absolus en dBFS ni des mesures de sonie intégrée en LUFS. Cette correction ne modifie pas arbitrairement les gains existants.
 
-Les réglages d'atténuation du chant et du fond dédié restent des gains relatifs en dB. La référence radio EBU R 128 fixe une cible de sonie intégrée pour le programme complet de −23 LUFS ; le plafond de crête vraie de production s'exprime en dBTP. Ces valeurs ne sont pas des atténuations à appliquer séparément aux fonds. La v1 ne réalise pas encore de mastering EBU R 128 : elle conserve les gains configurables et rapporte actuellement la crête d'échantillon en dBFS.
+Les réglages d'atténuation du chant et du fond dédié restent des gains relatifs en dB. **Le ducking adaptatif selon le niveau réel des sources reste à faire** : le moteur devra mesurer le niveau propre de chaque chant et de chaque intervention vocale, calculer une atténuation adaptée pour que la voix reste clairement intelligible, puis appliquer cette atténuation au chant pendant les chevauchements. La marge cible et sa méthode de calibration restent à définir ; le ducking fixe actuel ne doit pas être présenté comme adaptatif. La référence radio EBU R 128 concerne la sonie du programme complet, pas l'atténuation individuelle des fonds. La v1 ne réalise pas encore de mastering EBU R 128.
 
 ### Entrée des chants
 
@@ -256,14 +254,9 @@ choisit selon les durées réelles et le relâchement ρ.
 
 ### Couverture du fond dédié et duplication
 
-Le fond dédié accompagne entièrement la première et la dernière voix (marges ≤ 5 s, réduites quand un
-chant est encore en cours). **Si sa source est plus courte que la voix à couvrir, il est dupliqué** :
-portions consécutives bord à bord du même fichier, lues depuis le début, à vitesse normale, au gain
-relatif configuré. Aucune portion n'en recouvre une autre (pas de gain cumulé) et aucun silence n'est
-généré. Au raccord, un fondu de 5 ms de chaque côté évite le clic ; il n'y a pas de fondu enchaîné
-(il superposerait deux portions). Les voix, chants et génériques ne sont jamais dupliqués. Sous la première
-ou la dernière voix, le fond peut coexister avec un chant atténué ; sous les voix intermédiaires, il ne
-comble que les espaces sans chant. Un fond de moins d'une seconde est refusé (`bed_present`).
+Le fond dédié couvre au minimum la première moitié de la première voix et intégralement la dernière voix. Il ne se superpose jamais à un chant. **Si sa source est plus courte que la plage à couvrir, elle est dupliquée** : portions consécutives bord à bord du même fichier, lues depuis le début, à vitesse normale, au gain relatif configuré. Aucune portion n'en recouvre une autre. Au raccord, un fondu de 5 ms de chaque côté évite le clic ; il n'y a pas de fondu enchaîné. Les voix, chants et génériques ne sont jamais dupliqués. Sous les voix intermédiaires, le fond comble uniquement les espaces sans chant.
+
+
 
 ### Point 5 des « à préciser » (paramètres DSP des marqueurs)
 
