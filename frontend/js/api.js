@@ -28,3 +28,7 @@ export const uploadVoiceOff = (episodeId, file) => {
   body.append("file", file);
   return request(`/episodes/${episodeId}/media/voice-off`, { method: "POST", body });
 };
+
+export const startSegmentation = (episodeId) =>
+  request(`/episodes/${episodeId}/voice-off/segmentation`, { method: "POST" });
+export const getTask = (taskId) => request(`/tasks/${taskId}`);

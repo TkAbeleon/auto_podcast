@@ -1,7 +1,31 @@
-import { createEpisode, listEpisodes, listMedia, listProfiles, uploadVoiceOff } from "./api.js";
+import { createEpisode, listEpisodes, listMedia, getTask, listProfiles, startSegmentation, uploadVoiceOff } from "./api.js";
 
 function formatSize(bytes) {
   return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
+}
+
+function formatDuration(ms) {
+  const total = Math.round(ms / 1000);
+  return `${Math.floor(total / 60)} min ${String(total % 60).padStart(2, "0")} s`;
+}
+
+async function runSegmentation(episodeId, output, button) {
+  button.disabled = true;
+  output.textContent = "Segmentation en cours…";
+  try {
+    let task = await startSegmentation(episodeId);
+    while (task.status === "queued" || task.status === "running") {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      task = await getTask(task.id);
+    }
+    if (task.status === "failed") throw new Error(task.error.message);
+    const r = task.result;
+    output.textContent = `${r.segments.length} intervention(s), ${r.marker_silences_ms.length} marqueur(s) retiré(s), durée ${formatDuration(r.cleaned_duration_ms)} (seuil ${r.threshold_dbfs} dBFS).`;
+  } catch (error) {
+    output.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function el(tag, props = {}, ...children) {
@@ -36,6 +60,9 @@ export async function renderEpisodes(container) {
       const voiceStatus = el("span", { className: "muted", role: "status" }, "Voix off : vérification…");
       const picker = el("input", { type: "file", accept: ".wav,.flac,.mp3,.ogg", hidden: true });
       const button = el("button", { type: "button", className: "btn" }, "Importer la voix off");
+      const segOutput = el("span", { className: "muted", role: "status" });
+      const segButton = el("button", { type: "button", className: "btn", hidden: true }, "Segmenter la voix off");
+      segButton.addEventListener("click", () => runSegmentation(e.id, segOutput, segButton));
       button.addEventListener("click", () => picker.click());
       picker.addEventListener("change", async () => {
         if (!picker.files[0]) return;
@@ -44,6 +71,7 @@ export async function renderEpisodes(container) {
           const media = await uploadVoiceOff(e.id, picker.files[0]);
           voiceStatus.textContent = `Voix off : ${media.original_filename} (${formatSize(media.size_bytes)})`;
           button.hidden = true;
+          segButton.hidden = false;
         } catch (error) {
           voiceStatus.textContent = error.message;
         }
@@ -55,11 +83,12 @@ export async function renderEpisodes(container) {
           ? `Voix off : ${voice.original_filename} (${formatSize(voice.size_bytes)})`
           : "Aucune voix off importée.";
         button.hidden = Boolean(voice);
+        segButton.hidden = !voice;
       }).catch(() => { voiceStatus.textContent = "Médias indisponibles."; });
       list.append(el("div", { className: "row" },
         el("strong", {}, e.title),
         el("span", { className: "muted" }, `Brouillon · modifié le ${new Date(e.updated_at).toLocaleString("fr-FR")}`),
-        voiceStatus, button, picker));
+        voiceStatus, button, picker, segButton, segOutput));
     }
   }
 
