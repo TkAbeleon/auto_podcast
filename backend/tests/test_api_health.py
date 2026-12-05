@@ -1,68 +1,102 @@
-"""Tests du contrat HTTP initial."""
+"""Tests du contrat HTTP FastAPI."""
 
-import json
-from threading import Thread
 import unittest
-from urllib.error import HTTPError
-from urllib.request import urlopen
 
-from autopodcast.api.http_server import ApiServer
-from autopodcast.api.routes import build_router
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from autopodcast.api.app import API_PREFIX, create_app
+from autopodcast.application.errors import ApplicationError
+from autopodcast.config.settings import Settings
+
+
+def _build_client() -> TestClient:
+    app = create_app(Settings())
+
+    @app.get("/boom")
+    def boom() -> None:
+        raise RuntimeError("secret interne /home/x")
+
+    @app.get("/business")
+    def business() -> None:
+        raise ApplicationError("rule_violation", "Règle violée.")
+
+    @app.get("/typed/{number}")
+    def typed(number: int) -> dict[str, int]:
+        return {"number": number}
+
+    return TestClient(app, raise_server_exceptions=False)
 
 
 class HealthApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.server = ApiServer(("127.0.0.1", 0), build_router())
-        cls.thread = Thread(target=cls.server.serve_forever, daemon=True)
-        cls.thread.start()
-        host, port = cls.server.server_address
-        cls.base_url = f"http://{host}:{port}"
+        cls.client = _build_client()
 
-    @classmethod
-    def tearDownClass(cls) -> None:
-        cls.server.shutdown()
-        cls.server.server_close()
-        cls.thread.join(timeout=2)
+    def test_app_factory_returns_fastapi_app(self) -> None:
+        self.assertIsInstance(create_app(Settings()), FastAPI)
 
     def test_health_endpoint_returns_service_status(self) -> None:
-        with urlopen(f"{self.base_url}/api/v1/health", timeout=2) as response:
-            self.assertEqual(response.status, 200)
-            payload = json.loads(response.read().decode("utf-8"))
-
+        response = self.client.get("/api/v1/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.headers["content-type"].startswith("application/json"))
+        payload = response.json()
         self.assertEqual(payload["status"], "ok")
         self.assertEqual(payload["service"], "auto-podcast-backend")
-        self.assertIn("version", payload)
+        self.assertEqual(set(payload), {"status", "service", "version"})
 
     def test_api_index_lists_available_endpoints(self) -> None:
-        with urlopen(f"{self.base_url}/api/v1", timeout=2) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-
+        response = self.client.get("/api/v1")
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["name"], "Auto Podcast API")
         self.assertEqual(payload["api_version"], "v1")
-        paths = {item["path"] for item in payload["endpoints"]}
-        self.assertIn("/api/v1/health", paths)
+        self.assertEqual(
+            payload["endpoints"],
+            [
+                {"method": "GET", "path": "/api/v1"},
+                {"method": "GET", "path": "/api/v1/health"},
+            ],
+        )
 
     def test_unknown_route_returns_json_404(self) -> None:
-        with self.assertRaises(HTTPError) as error:
-            urlopen(f"{self.base_url}/api/v1/unknown", timeout=2)
+        response = self.client.get("/api/v1/unknown")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["error"]["code"], "not_found")
 
-        self.assertEqual(error.exception.code, 404)
-        payload = json.loads(error.exception.read().decode("utf-8"))
-        self.assertEqual(payload["error"]["code"], "not_found")
+    def test_wrong_method_returns_json_405_with_allow(self) -> None:
+        response = self.client.post("/api/v1/health")
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(response.json()["error"]["code"], "method_not_allowed")
+        self.assertIn("GET", response.headers["allow"])
 
-    def test_wrong_method_returns_json_405(self) -> None:
-        with self.assertRaises(HTTPError) as error:
-            from urllib.request import Request
+    def test_validation_error_returns_422_json(self) -> None:
+        response = self.client.get("/typed/abc")
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["error"]["code"], "validation_error")
 
-            request = Request(
-                f"{self.base_url}/api/v1/health",
-                data=b"",
-                method="POST",
-            )
-            urlopen(request, timeout=2)
+    def test_application_error_returns_400_json(self) -> None:
+        response = self.client.get("/business")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json(), {"error": {"code": "rule_violation", "message": "Règle violée."}}
+        )
 
-        self.assertEqual(error.exception.code, 405)
-        self.assertEqual(error.exception.headers.get("Allow"), "GET")
+    def test_unexpected_error_returns_500_without_leaking_details(self) -> None:
+        response = self.client.get("/boom")
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.json()["error"]["code"], "internal_server_error")
+        self.assertNotIn("secret", response.text)
+
+    def test_openapi_documentation_is_exposed(self) -> None:
+        schema = self.client.get(f"{API_PREFIX}/openapi.json")
+        self.assertEqual(schema.status_code, 200)
+        self.assertIn("/api/v1/health", schema.json()["paths"])
+        self.assertEqual(self.client.get(f"{API_PREFIX}/docs").status_code, 200)
+
+    def test_default_settings_listen_locally(self) -> None:
+        settings = Settings()
+        self.assertEqual((settings.host, settings.port), ("127.0.0.1", 8765))
 
 
 if __name__ == "__main__":

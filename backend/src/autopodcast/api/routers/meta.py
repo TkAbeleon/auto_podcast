@@ -1,0 +1,19 @@
+"""Route d'information sur l'API."""
+
+from fastapi import APIRouter
+
+from autopodcast.api.schemas import ApiInformation, EndpointInfo
+
+router = APIRouter(tags=["meta"])
+
+
+@router.get("", response_model=ApiInformation, summary="Informations sur l'API")
+def get_api_information() -> ApiInformation:
+    return ApiInformation(
+        name="Auto Podcast API",
+        api_version="v1",
+        endpoints=[
+            EndpointInfo(method="GET", path="/api/v1"),
+            EndpointInfo(method="GET", path="/api/v1/health"),
+        ],
+    )
