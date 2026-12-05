@@ -14,6 +14,7 @@ import soundfile as sf
 
 from autopodcast.domain.montage import MontageSettings
 from autopodcast.domain.timeline import SegmentKind, TimelinePlan, TimelineSegment
+from autopodcast.infrastructure.audio.audio_analysis import measure_rms_dbfs
 from autopodcast.infrastructure.audio.mixer import (
     MissingSourceError,
     RenderSources,
@@ -204,6 +205,21 @@ def replace_sources(sources: RenderSources, **kwargs) -> RenderSources:
     from dataclasses import replace
 
     return replace(sources, **kwargs)
+
+
+class AudioRmsMeasurementTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def test_measures_source_level_and_selected_voice_range(self) -> None:
+        quiet = tone(self.tmp / "quiet.wav", 440, 4, amplitude=0.05)
+        loud = tone(self.tmp / "loud.wav", 440, 4, amplitude=0.5)
+        quiet_rms = measure_rms_dbfs(quiet)
+        loud_rms = measure_rms_dbfs(loud)
+        self.assertAlmostEqual(loud_rms - quiet_rms, 20.0, delta=0.1)
+
+        selected = measure_rms_dbfs(loud, 1_000, 3_000)
+        self.assertAlmostEqual(selected, loud_rms, delta=0.1)
 
 
 if __name__ == "__main__":
