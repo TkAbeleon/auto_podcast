@@ -35,6 +35,7 @@ class VoiceOffTrack:
 
     source_path: str
     segments: tuple[VoiceSegment, ...] = ()
+    minimum_marker_duration_ms: int = MINIMUM_VOICE_GAP_MS
 
     def __post_init__(self) -> None:
         normalized_path = self.source_path.strip()
@@ -43,6 +44,8 @@ class VoiceOffTrack:
 
         object.__setattr__(self, "source_path", normalized_path)
 
+        if (isinstance(self.minimum_marker_duration_ms, bool) or not isinstance(self.minimum_marker_duration_ms, int) or self.minimum_marker_duration_ms <= 0):
+            raise ValueError("La durée minimale du marqueur doit être un entier positif.")
         normalized_segments = tuple(self.segments)
         if any(not isinstance(segment, VoiceSegment) for segment in normalized_segments):
             raise TypeError("Chaque élément doit être un VoiceSegment.")
@@ -58,12 +61,12 @@ class VoiceOffTrack:
             if previous_end_ms is not None:
                 marker_silence_ms = segment.start_ms - previous_end_ms
 
-                if marker_silence_ms < MINIMUM_VOICE_GAP_MS:
+                if marker_silence_ms < self.minimum_marker_duration_ms:
                     raise ValueError(
                         f"Les segments vocaux {position - 1} et {position} "
                         f"doivent être séparés dans la source par un marqueur "
                         f"silencieux d'au moins "
-                        f"{MINIMUM_VOICE_GAP_MS // 1000} secondes "
+                        f"{self.minimum_marker_duration_ms / 1000:g} secondes 
                         f"(durée fournie : {marker_silence_ms / 1000:.3f} s)."
                     )
 
