@@ -102,9 +102,15 @@ def measure_rms_dbfs(
     total_samples = 0
     with sf.SoundFile(str(source), mode="r") as audio:
         rate = int(audio.samplerate)
+        total_frames = int(audio.frames)
         first = int(round(start_ms * rate / 1000.0))
-        last = int(audio.frames) if end_ms is None else int(round(end_ms * rate / 1000.0))
-        if first >= int(audio.frames) or last > int(audio.frames) or last <= first:
+        last = total_frames if end_ms is None else int(round(end_ms * rate / 1000.0))
+        # Les bornes en ms sont arrondies depuis les frames pendant la segmentation.
+        # Tolérer uniquement l'écart d'arrondi maximal de 0,5 ms en fin de fichier.
+        exact_end_ms = total_frames * 1000.0 / rate
+        if end_ms is not None and last > total_frames and abs(end_ms - exact_end_ms) <= 0.5:
+            last = total_frames
+        if first >= total_frames or last > total_frames or last <= first:
             raise ValueError("La plage RMS demandée dépasse les limites du fichier audio.")
         audio.seek(first)
         remaining = last - first
