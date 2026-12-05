@@ -66,7 +66,7 @@ class VoiceOffTrack:
                         f"Les segments vocaux {position - 1} et {position} "
                         f"doivent être séparés dans la source par un marqueur "
                         f"silencieux d'au moins "
-                        f"{self.minimum_marker_duration_ms / 1000:g} secondes 
+                        f"{self.minimum_marker_duration_ms / 1000:g} secondes "
                         f"(durée fournie : {marker_silence_ms / 1000:.3f} s)."
                     )
 
