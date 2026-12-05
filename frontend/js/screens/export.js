@@ -37,6 +37,24 @@ export async function renderExport(container, params = {}) {
       getTimeline(episode.id).catch(() => null),
     ]);
     const render = montage.render;
+    if (Array.isArray(render?.outputs)) {
+      card.append(el("h3", {}, `${render.outputs.length} podcast(s) généré(s)`));
+      for (const output of render.outputs) {
+        const row = el("div", { className: "row row-horizontal" },
+          el("div", { className: "row-main" },
+            el("strong", {}, output.filename),
+            el("span", { className: "muted" }, `${formatDuration(output.duration_ms)} · ${formatSize(output.size_bytes)}`),
+          ),
+          el("a", {
+            className: "btn btn-primary",
+            href: audioUrl.generatedOutput(episode.id, output.filename),
+            download: output.filename,
+          }, "Télécharger"),
+        );
+        card.append(row);
+      }
+      return;
+    }
     if (!montage.has_render) {
       card.append(infoBox(
         "Le montage final n'est pas encore généré : ouvrez l'éditeur et lancez la génération du montage.",
