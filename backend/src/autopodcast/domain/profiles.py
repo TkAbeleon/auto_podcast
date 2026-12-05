@@ -11,8 +11,13 @@ class PodcastProfile:
 
 ALTERNANCE_VOIX_CHANTS = PodcastProfile(
     id="alternance-voix-chants",
-    name="Alternance voix / chants avec fonds superposés",
+    name="Alternance voix / chants avec fonds dédiés",
 )
-
-# Le profil 02 est spécifié, mais ne pas l'activer avant l'implémentation de ses sorties multiples.
-PROFILES: dict[str, PodcastProfile] = {ALTERNANCE_VOIX_CHANTS.id: ALTERNANCE_VOIX_CHANTS}
+SESSIONS_VOIX_OFF = PodcastProfile(
+    id="sessions-voix-off",
+    name="Sessions vocales autonomes",
+)
+PROFILES: dict[str, PodcastProfile] = {
+    ALTERNANCE_VOIX_CHANTS.id: ALTERNANCE_VOIX_CHANTS,
+    SESSIONS_VOIX_OFF.id: SESSIONS_VOIX_OFF,
+}
