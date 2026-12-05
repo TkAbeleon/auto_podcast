@@ -1,13 +1,30 @@
-// Écran Bibliothèque audio : médias d'un épisode, filtres par rôle, aperçu
-// audio et métadonnées mesurées par l'analyse.
+// Écran Bibliothèque audio : import de fichiers dans un épisode, onglets par
+// rôle, recherche, tri, aperçu audio et envoi vers l'éditeur. Reprend la
+// structure de la maquette « Bibliothèque audio » avec les données réelles
+// du backend (les médias appartiennent à un épisode : le sélecteur choisit
+// l'épisode cible de l'import).
 
-import { listEpisodes, listMedia, getAnalysis, audioUrl, deleteMedia } from "../api.js";
+import {
+  listEpisodes, listMedia, importMedia, deleteMedia, getAnalysis, audioUrl,
+} from "../api.js";
 import {
   el, clear, formatDate, formatDuration, formatSize, formatDb,
   ROLE_LABELS, errorBox, infoBox,
 } from "../format.js";
 
-export async function renderLibrary(container) {
+const ACCEPT = ".wav,.flac,.mp3,.ogg";
+const MAX_HINT = "5 Go maximum par fichier (WAV, FLAC, MP3, OGG).";
+
+// Onglets de la maquette : regroupement par famille de rôle.
+const TABS = [
+  { id: "all", label: "Tous", roles: null },
+  { id: "voice", label: "Voix", roles: ["voice_off"] },
+  { id: "jingle", label: "Génériques", roles: ["opening_jingle", "ending_jingle"] },
+  { id: "song", label: "Chants", roles: ["song"] },
+  { id: "bed", label: "Fonds dédiés", roles: ["dedicated_bed"] },
+];
+
+export async function renderLibrary(container, params = {}) {
   clear(container);
   let episodes;
   try {
@@ -17,43 +34,151 @@ export async function renderLibrary(container) {
     return;
   }
 
-  const card = el("section", { className: "card library-card" });
-  card.append(el("h2", {}, "Médias de l'épisode"));
+  const state = {
+    episodes,
+    media: [],
+    analysis: new Map(),
+    tab: "all",
+    search: "",
+    sort: "date_desc",
+    selected: null,
+    episodeId: null,
+  };
+
   if (episodes.length === 0) {
-    card.append(infoBox("Aucun épisode : les médias importés apparaîtront ici."));
+    const card = el("section", { className: "card library-card" },
+      el("h2", {}, "Bibliothèque audio"),
+      infoBox("Aucun épisode pour le moment : créez-en un depuis l'écran Épisodes."),
+      el("p", {}, el("a", { className: "btn btn-primary", href: "#episodes" }, "Aller aux épisodes")),
+    );
     container.append(card);
     return;
   }
 
-  const selector = el("select", { "aria-label": "Épisode" });
+  // --- Barre supérieure : épisode cible + import ---------------------------
+  const bar = el("div", { className: "library-bar" });
+  const episodeSelect = el("select", { "aria-label": "Épisode de la bibliothèque" });
+  const wanted = params.episodeId && episodes.some((e) => e.id === params.episodeId)
+    ? params.episodeId
+    : episodes[0].id;
   for (const episode of episodes) {
-    selector.append(el("option", { value: episode.id }, episode.title));
+    episodeSelect.append(el("option", { value: episode.id }, episode.title));
   }
-  const roleFilter = el("select", { "aria-label": "Filtrer par rôle" });
-  roleFilter.append(el("option", { value: "" }, "Tous les rôles"));
-  for (const [role, label] of Object.entries(ROLE_LABELS)) {
-    roleFilter.append(el("option", { value: role }, label));
-  }
-  const message = el("p", { className: "muted", role: "status" });
-  const list = el("div", { className: "list library-list" });
-  card.append(
-    el("div", { className: "filters" }, selector, roleFilter),
-    message, list,
+  episodeSelect.value = wanted;
+  const importToggle = el("button", { className: "btn btn-primary", type: "button" }, "Importer des fichiers");
+  bar.append(
+    el("label", { className: "library-episode-picker" }, "Épisode", episodeSelect),
+    importToggle,
   );
-  container.append(card);
+  container.append(bar);
 
-  selector.addEventListener("change", () => load());
-  roleFilter.addEventListener("change", () => draw());
+  // --- Formulaire d'import --------------------------------------------------
+  const importCard = el("section", { className: "card library-import", hidden: true });
+  const roleSelect = el("select", { "aria-label": "Rôle des fichiers importés" });
+  for (const [role, label] of Object.entries(ROLE_LABELS)) {
+    roleSelect.append(el("option", { value: role }, label));
+  }
+  const fileInput = el("input", {
+    type: "file", accept: ACCEPT, multiple: true, "aria-label": "Fichiers audio à importer",
+  });
+  const importMessage = el("p", { className: "muted", role: "status" });
+  const importResults = el("div", { className: "import-results" });
+  const importForm = el("form", { className: "form" },
+    el("label", {}, "Rôle des fichiers", roleSelect),
+    el("label", {}, "Fichiers audio", fileInput),
+    el("p", { className: "muted" },
+      "Astuce : sélection multiple possible (pratique pour plusieurs chants). Les rôles uniques "
+      + "(voix off, génériques, fond dédié) refusent un second fichier : remplacez l'existant "
+      + "après suppression."),
+    el("button", { className: "btn btn-primary", type: "submit" }, "Importer"),
+    importMessage, importResults,
+  );
+  importCard.append(el("h2", {}, "Importer des fichiers"),
+    el("p", { className: "muted" }, MAX_HINT), importForm);
+  container.append(importCard);
+
+  importToggle.addEventListener("click", () => {
+    importCard.hidden = !importCard.hidden;
+    if (!importCard.hidden) importCard.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  importForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const files = [...fileInput.files];
+    if (files.length === 0) {
+      importMessage.textContent = "Choisissez au moins un fichier audio.";
+      return;
+    }
+    const role = roleSelect.value;
+    importMessage.textContent = "Import en cours…";
+    importResults.replaceChildren();
+    let imported = 0;
+    for (const file of files) {
+      const line = el("p", { className: "muted" }, `${file.name} :…`);
+      importResults.append(line);
+      try {
+        await importMedia(state.episodeId, role, file);
+        line.textContent = `${file.name} : importé.`;
+        line.classList.replace("muted", "ok-text");
+        imported += 1;
+      } catch (error) {
+        line.textContent = `${file.name} : refusé (${error.message})`;
+        line.classList.add("error-text");
+      }
+    }
+    importMessage.textContent = imported === files.length
+      ? `Import terminé : ${imported} fichier(s).`
+      : `Import terminé : ${imported}/${files.length} fichier(s) accepté(s).`;
+    fileInput.value = "";
+    await load();
+  });
+
+  // --- Filtres : onglets par rôle, recherche, tri ----------------------------
+  const filtersCard = el("section", { className: "card library-filters" });
+  const tabsRow = el("div", { className: "library-tabs", role: "tablist", "aria-label": "Filtrer par rôle" });
+  const searchInput = el("input", {
+    type: "search", placeholder: "Rechercher un fichier audio…",
+    "aria-label": "Rechercher un fichier audio",
+  });
+  const sortSelect = el("select", { "aria-label": "Trier les fichiers" },
+    el("option", { value: "date_desc" }, "Trier par date d'ajout (récent d'abord)"),
+    el("option", { value: "name_asc" }, "Trier par nom"),
+    el("option", { value: "type" }, "Trier par type"),
+    el("option", { value: "duration" }, "Trier par durée"),
+  );
+  filtersCard.append(tabsRow, el("div", { className: "filters library-filters-row" }, searchInput, sortSelect));
+  container.append(filtersCard);
+
+  searchInput.addEventListener("input", () => {
+    state.search = searchInput.value.trim().toLowerCase();
+    draw();
+  });
+  sortSelect.addEventListener("change", () => {
+    state.sort = sortSelect.value;
+    draw();
+  });
+
+  // --- Corps : liste + aperçu ------------------------------------------------
+  const body = el("div", { className: "library-body" });
+  const listCard = el("section", { className: "card library-list-card" });
+  const list = el("div", { className: "list library-list" });
+  listCard.append(el("h2", {}, "Fichiers audio"), list);
+  const previewCard = el("aside", { className: "card library-preview", "aria-label": "Aperçu du média" });
+  body.append(listCard, previewCard);
+  container.append(body);
+
+  episodeSelect.addEventListener("change", () => load());
   load();
 
   async function load() {
-    const episodeId = selector.value;
-    message.textContent = "";
+    state.episodeId = episodeSelect.value;
+    state.selected = null;
     list.replaceChildren(el("p", { className: "muted" }, "Chargement…"));
+    previewCard.replaceChildren(el("p", { className: "muted" }, "Sélectionnez un fichier pour l'aperçu."));
     try {
       const [media, analysis] = await Promise.all([
-        listMedia(episodeId),
-        getAnalysis(episodeId).catch(() => null),
+        listMedia(state.episodeId),
+        getAnalysis(state.episodeId).catch(() => null),
       ]);
       state.media = media;
       state.analysis = new Map((analysis?.items ?? []).map((item) => [item.media_id, item]));
@@ -63,51 +188,153 @@ export async function renderLibrary(container) {
     }
   }
 
-  const state = { media: [], analysis: new Map() };
+  function filtered() {
+    const tab = TABS.find((t) => t.id === state.tab) ?? TABS[0];
+    let items = state.media.filter((item) =>
+      (!tab.roles || tab.roles.includes(item.role))
+      && (!state.search || item.original_filename.toLowerCase().includes(state.search)));
+    const duration = (item) => state.analysis.get(item.id)?.duration_ms ?? null;
+    const roleRank = (role) => Object.keys(ROLE_LABELS).indexOf(role);
+    const sorters = {
+      date_desc: (a, b) => new Date(b.created_at) - new Date(a.created_at),
+      name_asc: (a, b) => a.original_filename.localeCompare(b.original_filename, "fr"),
+      type: (a, b) => roleRank(a.role) - roleRank(b.role)
+        || (a.order_index ?? 0) - (b.order_index ?? 0)
+        || a.original_filename.localeCompare(b.original_filename, "fr"),
+      duration: (a, b) => (duration(a) ?? Infinity) - (duration(b) ?? Infinity),
+    };
+    items = [...items].sort(sorters[state.sort] ?? sorters.date_desc);
+    return items;
+  }
 
   function draw() {
-    const role = roleFilter.value;
-    const items = state.media.filter((item) => !role || item.role === role);
+    // Onglets avec compteurs recalculés à chaque affichage.
+    tabsRow.replaceChildren();
+    for (const tab of TABS) {
+      const count = state.media.filter((item) =>
+        !tab.roles || tab.roles.includes(item.role)).length;
+      const button = el("button", {
+        className: "library-tab", type: "button", role: "tab",
+        "aria-selected": String(state.tab === tab.id),
+        dataset: { tab: tab.id },
+      }, `${tab.label} (${count})`);
+      button.addEventListener("click", () => {
+        state.tab = tab.id;
+        draw();
+      });
+      tabsRow.append(button);
+    }
+
+    const items = filtered();
     list.replaceChildren();
     if (items.length === 0) {
-      list.append(infoBox("Aucun média pour ce rôle."));
+      list.append(infoBox(state.media.length === 0
+        ? "Aucun média importé pour cet épisode : utilisez « Importer des fichiers »."
+        : "Aucun fichier ne correspond à ces critères."));
       return;
     }
-    for (const item of items) {
-      const analysis = state.analysis.get(item.id);
-      const row = el("div", { className: "row library-row" });
-      const head = el("div", { className: "row-main" },
-        el("strong", {}, item.original_filename),
-        el("span", { className: "muted" },
-          `${ROLE_LABELS[item.role] ?? item.role}${item.role === "song" && item.order_index ? ` n°${item.order_index}` : ""}`
-          + ` · ${item.format.toUpperCase()} · ${formatSize(item.size_bytes)} · ajouté le ${formatDate(item.created_at)}`),
-      );
-      if (analysis && !analysis.error) {
-        head.append(el("span", { className: "muted" },
-          `Analyse : ${formatDuration(analysis.duration_ms)} · ${analysis.sample_rate} Hz`
-          + ` · ${analysis.channels} canal(aux) · crête ${formatDb(analysis.peak_dbfs)}`));
-      } else if (analysis?.error) {
-        head.append(el("span", { className: "badge badge-failed" }, "Illisible"));
-      } else {
-        head.append(el("span", { className: "muted" }, "Non analysé : lancez l'analyse depuis l'assistant."));
-      }
-      row.append(head);
-      const controls = el("div", { className: "row-actions" });
-      const player = el("audio", { controls: true, preload: "none", src: audioUrl.media(item.episode_id, item.id) });
-      controls.append(player);
-      const remove = el("button", { className: "btn btn-ghost btn-danger", type: "button" }, "Supprimer");
-      remove.addEventListener("click", async () => {
-        if (!window.confirm(`Supprimer « ${item.original_filename} » de cet épisode ?`)) return;
-        try {
-          await deleteMedia(item.episode_id, item.id);
-          await load();
-        } catch (error) {
-          message.textContent = error.message;
-        }
-      });
-      controls.append(remove);
-      row.append(controls);
-      list.append(row);
+    if (state.selected && !items.some((item) => item.id === state.selected)) {
+      state.selected = null;
     }
+    for (const item of items) {
+      list.append(mediaRow(item));
+    }
+    drawPreview();
+  }
+
+  function mediaRow(item) {
+    const analysis = state.analysis.get(item.id);
+    const roleLabel = ROLE_LABELS[item.role] ?? item.role;
+    const meta = [
+      `${roleLabel}${item.role === "song" && item.order_index ? ` n°${item.order_index}` : ""}`,
+      item.format.toUpperCase(),
+      formatSize(item.size_bytes),
+      `ajouté le ${formatDate(item.created_at)}`,
+    ];
+    const selected = state.selected === item.id;
+    const row = el("button", {
+      className: `library-row${selected ? " is-selected" : ""}`,
+      type: "button", "aria-pressed": String(selected),
+    },
+      el("span", { className: "library-row-title" }, item.original_filename),
+      el("span", { className: "muted" }, meta.join(" · ")),
+      analysis && !analysis.error
+        ? el("span", { className: "muted" },
+            `Analyse : ${formatDuration(analysis.duration_ms)} · ${analysis.sample_rate} Hz · crête ${formatDb(analysis.peak_dbfs)}`)
+        : analysis?.error
+          ? el("span", { className: "badge badge-failed" }, "Illisible")
+          : el("span", { className: "muted" }, "Non analysé"),
+    );
+    row.addEventListener("click", () => {
+      state.selected = item.id;
+      draw();
+    });
+    return row;
+  }
+
+  function drawPreview() {
+    previewCard.replaceChildren(el("h2", {}, "Aperçu du média"));
+    const item = state.media.find((m) => m.id === state.selected);
+    if (!item) {
+      previewCard.append(el("p", { className: "muted" }, "Sélectionnez un fichier dans la liste."));
+      return;
+    }
+    const analysis = state.analysis.get(item.id);
+    const roleLabel = ROLE_LABELS[item.role] ?? item.role;
+    previewCard.append(
+      el("div", { className: "library-preview-head" },
+        el("span", { className: "badge" }, roleLabel),
+        el("strong", { className: "library-preview-title" }, item.original_filename),
+      ),
+      el("audio", {
+        controls: true, preload: "metadata", className: "library-preview-player",
+        src: audioUrl.media(item.episode_id, item.id),
+      }),
+      metadataTable(item, analysis),
+      el("div", { className: "row-actions library-preview-actions" },
+        el("a", { className: "btn btn-primary", href: `#editeur/${item.episode_id}` }, "Ouvrir dans l'éditeur"),
+        deleteButton(item),
+      ),
+    );
+  }
+
+  function metadataTable(item, analysis) {
+    const rows = [
+      ["Format", item.format.toUpperCase()],
+      ["Taille", formatSize(item.size_bytes)],
+      ["Ajouté le", formatDate(item.created_at)],
+    ];
+    if (analysis && !analysis.error) {
+      rows.push(
+        ["Durée", formatDuration(analysis.duration_ms)],
+        ["Échantillonnage", `${analysis.sample_rate} Hz · ${analysis.channels} canal(aux)`],
+        ["Crête", formatDb(analysis.peak_dbfs)],
+      );
+    } else if (analysis?.error) {
+      rows.push(["Analyse", "Fichier illisible"]);
+    } else {
+      rows.push(["Analyse", "Non analysé (lancez l'analyse depuis l'assistant)"]);
+    }
+    const table = el("dl", { className: "inspector-table" });
+    for (const [label, value] of rows) {
+      table.append(el("div", { className: "inspector-row" },
+        el("dt", {}, label), el("dd", {}, String(value))));
+    }
+    return table;
+  }
+
+  function deleteButton(item) {
+    const button = el("button", { className: "btn btn-ghost btn-danger", type: "button" }, "Supprimer");
+    button.addEventListener("click", async () => {
+      if (!window.confirm(`Supprimer « ${item.original_filename} » de cet épisode ?`)) return;
+      try {
+        await deleteMedia(item.episode_id, item.id);
+        state.selected = null;
+        await load();
+      } catch (error) {
+        previewCard.prepend(errorBox(error.message));
+      }
+    });
+    return button;
   }
 }

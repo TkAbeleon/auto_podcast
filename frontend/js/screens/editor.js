@@ -4,11 +4,11 @@
 import {
   getEpisode, getProfile, getTimeline, getSettings, putSettings, startMontage,
   getMontageStatus, listEpisodeTasks, getTask, waitForTask, audioUrl,
-  startSegmentation, listMedia,
+  startSegmentation, listMedia, importMedia, deleteMedia,
 } from "../api.js";
 import {
   el, clear, formatDuration, formatClock, formatSize, formatDb,
-  statusBadge, CHECK_STATE_LABELS, errorBox, infoBox,
+  statusBadge, CHECK_STATE_LABELS, errorBox, infoBox, ROLE_LABELS,
 } from "../format.js";
 import { TimelineView, timelineLegend } from "../timeline.js";
 
@@ -35,6 +35,7 @@ export async function renderEditor(container, params = {}) {
     renderInfo: null,
     selected: null,
     pollTimer: null,
+    media: [],
   };
 
   // --- En-tête -------------------------------------------------------------
@@ -68,7 +69,8 @@ export async function renderEditor(container, params = {}) {
 
   const inspectorCard = el("section", { className: "card editor-inspector" });
   const settingsCard = el("section", { className: "card editor-settings", hidden: true });
-  sidePane.append(inspectorCard, settingsCard);
+  const mediaCard = el("section", { className: "card editor-media" });
+  sidePane.append(mediaCard, inspectorCard, settingsCard);
 
   drawHeader();
   drawTimelineCard();
@@ -76,6 +78,7 @@ export async function renderEditor(container, params = {}) {
   drawValidation();
   drawInspector();
   buildSettingsForm();
+  buildMediaPanel();
 
   generateButton.addEventListener("click", () => runMontage());
   settingsToggle.addEventListener("click", () => {
@@ -88,6 +91,108 @@ export async function renderEditor(container, params = {}) {
   // ------------------------------------------------------------------------
   function showError(error) {
     container.prepend(errorBox(error.message));
+  }
+
+  function buildMediaPanel() {
+    mediaCard.append(
+      el("div", { className: "editor-media-head" },
+        el("h2", {}, "Médias de l'épisode"),
+        el("a", { className: "btn btn-ghost", href: `#bibliotheque/${state.episode.id}` }, "Bibliothèque"),
+      ),
+    );
+
+    const importForm = el("form", { className: "form editor-media-import" });
+    const roleSelect = el("select", { "aria-label": "Rôle du média importé" });
+    for (const [role, label] of Object.entries(ROLE_LABELS)) {
+      roleSelect.append(el("option", { value: role }, label));
+    }
+    const fileInput = el("input", {
+      type: "file", accept: ".wav,.flac,.mp3,.ogg", multiple: true,
+      "aria-label": "Fichiers audio à importer",
+    });
+    const message = el("p", { className: "muted", role: "status" });
+    state.mediaMessage = message;
+    importForm.append(
+      el("label", {}, "Rôle", roleSelect),
+      el("label", {}, "Fichiers (WAV, FLAC, MP3, OGG — 5 Go max)", fileInput),
+      el("button", { className: "btn btn-secondary", type: "submit" }, "Importer dans l'épisode"),
+      message,
+    );
+    mediaCard.append(importForm);
+    state.mediaList = el("div", { className: "list editor-media-list" });
+    mediaCard.append(state.mediaList);
+
+    importForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const files = [...fileInput.files];
+      if (files.length === 0) {
+        message.textContent = "Choisissez au moins un fichier audio.";
+        return;
+      }
+      const role = roleSelect.value;
+      message.textContent = "Import en cours…";
+      let imported = 0;
+      for (const file of files) {
+        try {
+          await importMedia(state.episode.id, role, file);
+          imported += 1;
+        } catch (error) {
+          message.textContent = `${file.name} : ${error.message}`;
+          break;
+        }
+      }
+      if (imported > 0) {
+        message.textContent = `${imported} fichier(s) importé(s) : analyse et timeline invalidées.`;
+        fileInput.value = "";
+        await refreshData().catch(showError);
+      } else {
+        message.textContent = "Aucun fichier importé.";
+      }
+    });
+
+    drawMediaList();
+  }
+
+  function drawMediaList() {
+    const list = state.mediaList;
+    list.replaceChildren();
+    if (state.media.length === 0) {
+      list.append(el("p", { className: "muted" },
+        "Aucun média : importez la voix off, les génériques et les chants."));
+      return;
+    }
+    const sorted = [...state.media].sort((a, b) =>
+      (a.role === b.role ? (a.order_index ?? 0) - (b.order_index ?? 0) : a.role.localeCompare(b.role)));
+    for (const item of sorted) {
+      const roleLabel = ROLE_LABELS[item.role] ?? item.role;
+      const row = el("div", { className: "row editor-media-row" },
+        el("div", { className: "row-main" },
+          el("strong", {},
+            `${roleLabel}${item.role === "song" && item.order_index ? ` n°${item.order_index}` : ""}`),
+          el("span", { className: "muted" },
+            `${item.original_filename} · ${formatSize(item.size_bytes)}`),
+        ),
+      );
+      const actions = el("div", { className: "row-actions" });
+      actions.append(el("audio", {
+        controls: true, preload: "none", className: "editor-media-player",
+        src: audioUrl.media(item.episode_id, item.id),
+      }));
+      const remove = el("button", { className: "btn btn-ghost btn-danger", type: "button" }, "Supprimer");
+      remove.addEventListener("click", async () => {
+        if (!window.confirm(`Supprimer « ${item.original_filename} » ?`)) return;
+        try {
+          await deleteMedia(item.episode_id, item.id);
+          state.mediaMessage.textContent = "Média supprimé : analyse et timeline invalidées.";
+          await refreshData().catch(showError);
+        } catch (error) {
+          showError(error);
+        }
+      });
+      actions.append(remove);
+      row.append(actions);
+      list.append(row);
+    }
   }
 
   function drawHeader() {
@@ -314,21 +419,28 @@ export async function renderEditor(container, params = {}) {
   // --- Chargement et tâches ------------------------------------------------
 
   async function refreshData() {
-    const [timeline, settings, montage, profile] = await Promise.all([
+    const [timeline, settings, montage, profile, media] = await Promise.all([
       getTimeline(state.episode.id).catch(() => null),
       getSettings(state.episode.id),
       getMontageStatus(state.episode.id),
       getProfile(state.episode.profile_id).catch(() => null),
+      listMedia(state.episode.id),
     ]);
     state.timeline = timeline;
     state.settings = settings;
     state.renderInfo = montage.render;
     state.profile = profile;
+    state.media = media;
     fillSettingsForm();
+    drawMediaList();
     setComputedDuration();
     if (timeline) {
       state.timelineView.setData(timeline);
       drawChecks(timeline.checks);
+    } else {
+      // Après modification des médias, la timeline est invalidée côté backend.
+      state.timelineView.setData(null);
+      drawValidationIdle();
     }
     updateAudioSource();
     state.episode = await getEpisode(state.episode.id);
