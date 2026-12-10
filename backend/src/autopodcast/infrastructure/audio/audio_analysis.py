@@ -14,10 +14,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import logging
 import math
 from pathlib import Path
-
-import audioread
+import shutil
+import subprocess
 import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
@@ -216,20 +217,30 @@ def resample_file_by_blocks(
 def ensure_soundfile_compatible(
     source_path: str | Path, work_dir: str | Path, key: str,
 ) -> Path:
-    """Fournit un WAV décodable par SoundFile, en conservant la source intacte.
+    """Retourne une source lisible par SoundFile.
 
-    libsndfile ne sait pas toujours décoder le MP3 selon sa version système.
-    Dans ce cas, audioread utilise un backend disponible (FFmpeg ou GStreamer)
-    et décode par blocs : les longs enregistrements ne sont pas chargés en RAM.
+    Les MP3 sont systématiquement décodés par le binaire FFmpeg du système.
+    Les autres formats restent natifs lorsqu'ils sont déjà lisibles par
+    libsndfile. La source originale n'est jamais modifiée.
     """
     source = Path(source_path)
     if not source.is_file():
         raise FileNotFoundError(f"Fichier audio introuvable : {source}")
-    try:
-        with sf.SoundFile(str(source), mode="r"):
-            return source
-    except (OSError, RuntimeError, sf.LibsndfileError):
-        pass
+
+    must_decode = source.suffix.lower() == ".mp3"
+    if not must_decode:
+        try:
+            with sf.SoundFile(str(source), mode="r"):
+                return source
+        except (OSError, RuntimeError, sf.LibsndfileError):
+            must_decode = True
+
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError(
+            f"FFmpeg est introuvable dans PATH : impossible de décoder "
+            f"« {source.name} ». Installez ffmpeg et vérifiez la commande which ffmpeg."
+        )
 
     work = Path(work_dir)
     work.mkdir(parents=True, exist_ok=True)
@@ -240,46 +251,61 @@ def ensure_soundfile_compatible(
         "source": str(source.resolve()),
         "source_mtime_ns": stat.st_mtime_ns,
         "source_size": stat.st_size,
+        "decoder": str(Path(ffmpeg).resolve()),
+        "decoder_version": 1,
     }
+
     if output.is_file() and meta_path.is_file():
         try:
             if json.loads(meta_path.read_text(encoding="utf-8")) == meta:
-                with sf.SoundFile(str(output), mode="r"):
-                    return output
-        except (OSError, RuntimeError, ValueError, json.JSONDecodeError):
+                with sf.SoundFile(str(output), mode="r") as cached:
+                    if cached.frames > 0 and cached.samplerate > 0 and cached.channels > 0:
+                        return output
+        except (OSError, RuntimeError, ValueError, json.JSONDecodeError, sf.LibsndfileError):
             pass
 
     temporary = output.with_name(f".{output.stem}.partial.wav")
+    temporary.unlink(missing_ok=True)
+    command = [
+        ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
+        "-i", str(source), "-map", "0:a:0", "-vn",
+        "-c:a", "pcm_s16le", "-f", "wav", str(temporary),
+    ]
+    logger = logging.getLogger(__name__)
+    logger.info(
+        "Décodage FFmpeg : fichier=%s taille=%d octets commande=%s",
+        source.name, stat.st_size, command,
+    )
     try:
-        with audioread.audio_open(str(source)) as decoder:
-            rate = int(decoder.samplerate)
-            channels = int(decoder.channels)
-            if rate <= 0 or channels <= 0:
-                raise RuntimeError("Métadonnées audio invalides après décodage.")
-            with sf.SoundFile(
-                str(temporary), mode="w", samplerate=rate, channels=channels,
-                format="WAV", subtype="PCM_16",
-            ) as writer:
-                decoded_frames = 0
-                for raw_block in decoder:
-                    samples = np.frombuffer(raw_block, dtype="<i2")
-                    usable = (samples.size // channels) * channels
-                    if usable == 0:
-                        continue
-                    block = samples[:usable].reshape(-1, channels)
-                    writer.write((block.astype(np.float32) / 32768.0))
-                    decoded_frames += block.shape[0]
-                if decoded_frames == 0:
-                    raise RuntimeError("Le décodeur n'a produit aucun échantillon audio.")
+        completed = subprocess.run(
+            command, stdin=subprocess.DEVNULL, capture_output=True,
+            text=True, check=False,
+        )
+        if completed.returncode != 0:
+            detail = (completed.stderr or completed.stdout or "aucun détail FFmpeg").strip()
+            raise RuntimeError(
+                f"FFmpeg a échoué pour « {source.name} » "
+                f"(code={completed.returncode}) : {detail[-4000:]}"
+            )
+        if not temporary.is_file() or temporary.stat().st_size <= 44:
+            raise RuntimeError(
+                f"FFmpeg n'a produit aucun flux WAV valide pour « {source.name} »."
+            )
+        with sf.SoundFile(str(temporary), mode="r") as decoded:
+            if decoded.frames <= 0:
+                raise RuntimeError(f"Le WAV décodé de « {source.name} » est vide.")
+            logger.info(
+                "Décodage FFmpeg terminé : fichier=%s durée=%.2f s fréquence=%d Hz canaux=%d",
+                source.name, decoded.frames / decoded.samplerate,
+                decoded.samplerate, decoded.channels,
+            )
         temporary.replace(output)
-        meta_path.write_text(json.dumps(meta), encoding="utf-8")
+        meta_path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
         return output
-    except Exception as exc:
+    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
         temporary.unlink(missing_ok=True)
-        raise RuntimeError(
-            f"Impossible de décoder « {source.name} » avec SoundFile ou audioread. "
-            "Vérifiez que le backend FFmpeg ou GStreamer est installé."
-        ) from exc
+        logger.exception("Échec du décodage audio : fichier=%s décodeur=%s", source, ffmpeg)
+        raise RuntimeError(f"Échec du décodage de « {source.name} » : {exc}") from exc
 
 
 def ensure_at_sample_rate(
