@@ -1,6 +1,8 @@
 """Tests d'intégration du détecteur de silences-marqueurs."""
 
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -94,6 +96,25 @@ class VoiceOffAudioSegmenterTests(unittest.TestCase):
             self.assertEqual(len(calls), 1)
             self.assertEqual(calls[0][0], "/usr/bin/ffmpeg")
             self.assertIn("-map", calls[0])
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg système requis")
+    def test_real_mp3_round_trip_uses_system_ffmpeg(self) -> None:
+        wav = self.root / "voice_source.wav"
+        mp3 = self.root / "voice_source.mp3"
+        sf.write(wav, tone_block(1.0), SAMPLE_RATE, subtype="PCM_16")
+        subprocess.run(
+            [
+                shutil.which("ffmpeg"), "-hide_banner", "-nostdin", "-loglevel", "error",
+                "-y", "-i", str(wav), "-codec:a", "libmp3lame", "-b:a", "96k", str(mp3),
+            ],
+            check=True, capture_output=True,
+        )
+        decoded = ensure_soundfile_compatible(mp3, self.root / "work", "real_voice")
+        info = sf.info(decoded)
+        self.assertGreater(info.frames, 0)
+        self.assertEqual(info.samplerate, SAMPLE_RATE)
+        self.assertEqual(info.channels, 1)
+        self.assertNotEqual(decoded, mp3)
 
     def test_mp3_reports_ffmpeg_stderr(self) -> None:
         source = self.root / "broken.mp3"
