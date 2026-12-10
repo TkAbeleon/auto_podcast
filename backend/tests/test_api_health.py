@@ -38,6 +38,11 @@ class HealthApiTests(unittest.TestCase):
     def test_app_factory_returns_fastapi_app(self) -> None:
         self.assertIsInstance(create_app(Settings()), FastAPI)
 
+    def test_favicon_request_returns_no_content(self) -> None:
+        response = self.client.get("/favicon.ico")
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response.content, b"")
+
     def test_health_endpoint_returns_service_status(self) -> None:
         response = self.client.get("/api/v1/health")
         self.assertEqual(response.status_code, 200)
