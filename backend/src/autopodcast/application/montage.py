@@ -74,6 +74,11 @@ class MontageService:
             if self._media.find_by_role(episode_id, MediaRole.ENDING_JINGLE) is None:
                 raise ConflictError("ending_jingle_missing", "Importez le générique de fermeture du profil 02.")
         settings = episode.montage_settings
+        logger.info(
+            "Montage demandé : épisode=%s profil=%s marge_voix_fond=%.1f dB ducking_secours=%.1f dB",
+            episode_id, episode.profile_id, settings.voice_background_margin_db,
+            settings.song_duck_attenuation_db,
+        )
 
         def job(reporter: ProgressCallback) -> dict[str, Any]:
             return self._run_montage(episode_id, settings, reporter)
@@ -86,6 +91,10 @@ class MontageService:
     ) -> dict[str, Any]:
         try:
             episode = self._episodes.get_episode(episode_id)
+            logger.info(
+                "Traitement audio démarré : épisode=%s titre=%s profil=%s",
+                episode_id, episode.title, episode.profile_id,
+            )
             if episode.profile_id == SESSIONS_VOIX_OFF.id:
                 return self._run_sessions_montage(episode_id, settings, reporter)
 
@@ -100,8 +109,19 @@ class MontageService:
             reporter(0.35, "Calcul de la timeline")
             plan = self._plan_timeline(episode_id, settings, sources, media_ids, songs)
             self._media.artifacts.save_timeline(episode_id, plan)
+            logger.info(
+                "Timeline calculée : épisode=%s segments=%d durée=%.2f min conflits_bloquants=%d avertissements=%d",
+                episode_id, len(plan.segments), plan.total_duration_ms / 60_000.0,
+                sum(check.state is CheckState.BLOCKED for check in plan.checks),
+                sum(check.state is CheckState.WARNING for check in plan.checks),
+            )
 
             if plan.has_blocking_conflicts:
+                logger.warning(
+                    "Rendu annulé : épisode=%s contrôles bloquants=%s",
+                    episode_id,
+                    ", ".join(check.check_id for check in plan.checks if check.state is CheckState.BLOCKED),
+                )
                 # 5. Conflit signalé, aucune règle violée, aucun rendu.
                 self._episodes.set_status(episode_id, EpisodeStatus.CONFLICT_DETECTED)
                 reporter(1.0, "Conflits détectés : correction requise")
@@ -115,12 +135,21 @@ class MontageService:
 
             # 6. Rendu par blocs.
             output = self._media.output_path(episode_id, "montage.wav")
+            logger.info(
+                "Rendu audio lancé : épisode=%s sortie=%s fréquence=%d Hz format=%s",
+                episode_id, output.name, settings.sample_rate, settings.output_format,
+            )
             renderer = TimelineRenderer(plan, sources, settings)
             result = renderer.render(
                 output,
                 progress=lambda fraction, message: reporter(0.4 + 0.58 * fraction, message),
             )
             self._persist_render_info(episode_id, result)
+            logger.info(
+                "Rendu audio terminé : épisode=%s fichier=%s durée=%.2f min crête=%.2f dBFS taille=%d octets",
+                episode_id, output.name, result["duration_ms"] / 60_000.0,
+                result["peak_dbfs"], result["size_bytes"],
+            )
             self._episodes.set_status(episode_id, EpisodeStatus.COMPLETED)
             reporter(1.0, "Montage terminé")
             return {
@@ -138,7 +167,11 @@ class MontageService:
                 },
                 "segments": len(plan.segments),
             }
-        except ApplicationError:
+        except ApplicationError as exc:
+            logger.error(
+                "Erreur applicative pendant le montage : épisode=%s code=%s message=%s",
+                episode_id, exc.code, exc.message,
+            )
             self._episodes.set_status(episode_id, EpisodeStatus.FAILED)
             raise
         except Exception as exc:
@@ -156,8 +189,10 @@ class MontageService:
         ending = self._media.find_by_role(episode_id, MediaRole.ENDING_JINGLE)
         if not voice or not opening or not ending:
             raise ConflictError("profile_media_missing", "Le profil 02 exige la voix off et les deux génériques.")
+        logger.info("Profil sessions voix off : début épisode=%s", episode_id)
         voice_clean = self._ensure_voice_clean(episode_id, settings, reporter)
         bounds = self._read_stored_segments(episode_id)
+        logger.info("Profil sessions voix off : épisode=%s sessions_détectées=%d", episode_id, len(bounds))
         if not bounds:
             raise ApplicationError("segmentation_failed", "Aucune session vocale n'a été détectée.")
         audio_dir = self._media.work_path(episode_id, "audio_placeholder").parent / "audio"
@@ -203,6 +238,10 @@ class MontageService:
                             "size_bytes": rendered["size_bytes"], "sample_rate": rendered["sample_rate"],
                             "channels": rendered["channels"], "peak_dbfs": rendered["peak_dbfs"]})
             cursor += duration
+        logger.info(
+            "Profil sessions voix off terminé : épisode=%s podcasts_générés=%d",
+            episode_id, len(outputs),
+        )
         manifest = {"profile_id": SESSIONS_VOIX_OFF.id, "output_count": len(outputs), "outputs": outputs}
         path = self._media.output_path(episode_id, "montage.json")
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -234,8 +273,16 @@ class MontageService:
                 and int(stored_data.get("minimum_marker_duration_ms", 0)) == minimum_marker_ms
             )
             if duration_matches and settings_match:
+                logger.info(
+                    "Segmentation réutilisée : épisode=%s interventions=%d durée_nettoyée=%.2f min",
+                    episode_id, len(stored), probe_audio(cleaned).duration_ms / 60_000.0,
+                )
                 return cleaned
 
+        logger.info(
+            "Segmentation de la voix off : épisode=%s seuil=%.1f dBFS marqueur_min=%d ms",
+            episode_id, settings.silence_threshold_dbfs, minimum_marker_ms,
+        )
         reporter(0.05, "Segmentation de la voix off")
         voice = self._media.find_by_role(episode_id, MediaRole.VOICE_OFF)
         if voice is None:
@@ -253,6 +300,10 @@ class MontageService:
         self._persist_segments(
             episode_id, result.track.segments, settings.silence_threshold_dbfs,
             minimum_marker_ms, result.cleaned_duration_ms,
+        )
+        logger.info(
+            "Segmentation terminée : épisode=%s interventions=%d durée_nettoyée=%.2f min",
+            episode_id, len(result.track.segments), result.cleaned_duration_ms / 60_000.0,
         )
         return cleaned
 
@@ -305,6 +356,10 @@ class MontageService:
         jingle_out = self._media.find_by_role(episode_id, MediaRole.ENDING_JINGLE)
         bed = self._media.find_by_role(episode_id, MediaRole.DEDICATED_BED)
         songs = self._media.songs_in_order(episode_id)
+        logger.info(
+            "Préparation des médias : épisode=%s voix=%s générique_ouverture=%s générique_fin=%s fond_dédié=%s chants=%d",
+            episode_id, bool(voice_item), bool(jingle_in), bool(jingle_out), bool(bed), len(songs),
+        )
 
         media_ids: dict[str, str | None] = {
             "jingle_in": jingle_in.id if jingle_in else None,
@@ -362,7 +417,21 @@ class MontageService:
             voice_rms_dbfs=tuple(voice_levels),
             song_rms_dbfs=tuple(item.rms_dbfs for item in song_probes),
         )
+        logger.info(
+            "Mesures sources : épisode=%s voix=%d chants=%d rms_voix=%s rms_chants=%s",
+            episode_id, len(voice_durations), len(song_probes),
+            [round(value, 1) for value in voice_levels],
+            [round(item.rms_dbfs, 1) for item in song_probes],
+        )
         plan = plan_alternance_timeline(inputs, settings)
+        for segment in plan.segments:
+            if segment.kind is SegmentKind.SONG and segment.duck_gain_intervals_db:
+                logger.info(
+                    "Ducking calculé : épisode=%s %s gains=%s dB (marge cible=%.1f dB)",
+                    episode_id, segment.label,
+                    [round(gain, 1) for _, _, gain in segment.duck_gain_intervals_db],
+                    settings.voice_background_margin_db,
+                )
 
         # Association des fichiers réels aux segments (le planificateur ne
         # connaît que les durées).
