@@ -75,16 +75,13 @@ class MontageSettingsModel(BaseModel):
     bed_lead_in_s: float = Field(default=5.0)
     bed_tail_out_s: float = Field(default=5.0)
     bed_attenuation_db: float = Field(default=-18.0)
-    song_duck_attenuation_db: float = Field(default=-18.0)
-    song_duck_min_attenuation_db: float = Field(default=-1.0)
-    voice_background_margin_db: float = Field(default=18.0)
-    duck_attack_s: float = Field(default=0.25)
-    duck_release_s: float = Field(default=1.0)
+    song_duck_attenuation_db: float = Field(default=-12.0)
+    duck_attack_s: float = Field(default=0.5)
+    duck_release_s: float = Field(default=1.5)
     sample_rate: int = Field(default=48_000)
     output_format: str = Field(default="wav_16")
     target_duration_min_s: float = Field(default=5_100.0)
     target_duration_max_s: float = Field(default=5_700.0)
-    target_duration_ideal_s: float = Field(default=5_400.0)
 
 
 class MediaOut(BaseModel):
@@ -153,7 +150,6 @@ class SegmentOut(BaseModel):
     gain_db: float
     duck_gain_db: float | None = None
     duck_intervals_ms: list[list[int]]
-    duck_gain_intervals_db: list[list[float]] = Field(default_factory=list)
     protected: bool
 
 
@@ -173,6 +169,12 @@ class MontageStatusOut(BaseModel):
     render: dict[str, Any] | None = None
 
 
+class TaskLogOut(BaseModel):
+    timestamp: str
+    level: str
+    message: str
+
+
 class TaskOut(BaseModel):
     id: str
     kind: str
@@ -184,3 +186,4 @@ class TaskOut(BaseModel):
     error: ErrorBody | None
     created_at: datetime
     updated_at: datetime
+    logs: list[TaskLogOut] = []

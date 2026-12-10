@@ -10,7 +10,9 @@ import re
 
 from autopodcast.application.errors import ApplicationError, PayloadTooLargeError
 
-_SAFE_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+_WHITESPACE = re.compile(r"\s+")
+_PATH_SEPARATORS = re.compile(r"[/\\]+")
 
 # 5 Go (GiB) par fichier : les enregistrements source longs dépassent 1 Gio.
 DEFAULT_MAX_UPLOAD_BYTES = 5 * 1024 * 1024 * 1024
@@ -36,11 +38,19 @@ class UploadPolicy:
     max_size_bytes: int = DEFAULT_MAX_UPLOAD_BYTES
 
     def sanitize_filename(self, raw_name: str) -> str:
-        """Retourne un nom sûr (sans chemin) ou lève ApplicationError."""
+        """Retourne un nom sûr (sans chemin, sans caractère de contrôle)
+        ou lève ApplicationError.
+
+        Le nom sert uniquement d'affichage et de téléchargement : le fichier
+        est stocké sous un identifiant interne. Les lettres accentuées sont
+        donc conservées (« Générique d'été.wav » ne devient plus
+        « G_n_rique_d_t_.wav »).
+        """
         if not raw_name or "\x00" in raw_name:
             raise ApplicationError("invalid_filename", "Le nom de fichier est invalide.")
         base = PureWindowsPath(PurePosixPath(raw_name).name).name
-        cleaned = _SAFE_CHARS.sub("_", base).strip("._")
+        base = _CONTROL_CHARS.sub("", base)
+        cleaned = _PATH_SEPARATORS.sub("_", _WHITESPACE.sub("_", base)).strip("._")
         if not cleaned:
             raise ApplicationError("invalid_filename", "Le nom de fichier est invalide.")
         extension = PurePosixPath(cleaned).suffix.lower()

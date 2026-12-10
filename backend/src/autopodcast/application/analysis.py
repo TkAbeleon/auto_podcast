@@ -84,9 +84,18 @@ class MediaAnalysisService:
                     "audio_format": probe.format,
                     "error": None,
                 })
+                reporter.log(
+                    f"« {item.original_filename} » lu : {probe.duration_ms / 1000.0:.1f} s, "
+                    f"{probe.sample_rate} Hz, {probe.channels} canal(aux), "
+                    f"crête {_safe_round(probe.peak_dbfs)} dBFS."
+                )
             except (OSError, ValueError, RuntimeError) as exc:
                 entry.update({"error": "audio_unreadable",
                               "message": "Le fichier audio n'a pas pu être lu ou décodé."})
+                reporter.log(
+                    f"« {item.original_filename} » illisible : le fichier n'a pas pu être décodé.",
+                    level="error",
+                )
                 _log_unreadable(item, exc)
             report.append(entry)
         reporter(1.0, "Analyse terminée")

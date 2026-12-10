@@ -15,7 +15,6 @@ from autopodcast.application.media import MediaService
 from autopodcast.application.segment_voice_off import segment_voice_off
 from autopodcast.application.tasks import TaskManager
 from autopodcast.domain.media import MediaRole
-from autopodcast.domain.profiles import SESSIONS_VOIX_OFF
 from autopodcast.domain.tasks import Task
 from autopodcast.infrastructure.audio.voice_off_segmenter import SilenceMarkerSettings
 
@@ -33,11 +32,10 @@ class VoiceOffProcessingService:
         self._default_threshold = default_threshold_dbfs
 
     def start_segmentation(self, episode_id: str, threshold_dbfs: float | None) -> Task:
-        episode = self._episodes.get_episode(episode_id)
+        self._episodes.get_episode(episode_id)
         threshold = self._default_threshold if threshold_dbfs is None else threshold_dbfs
-        minimum_marker_ms = 7_000 if episode.profile_id == SESSIONS_VOIX_OFF.id else 20_000
         try:
-            settings = SilenceMarkerSettings(silence_threshold_dbfs=threshold, minimum_marker_duration_ms=minimum_marker_ms)
+            settings = SilenceMarkerSettings(silence_threshold_dbfs=threshold)
         except ValueError as exc:
             raise ApplicationError("invalid_threshold", str(exc)) from exc
 
@@ -50,7 +48,17 @@ class VoiceOffProcessingService:
 
         def job(reporter) -> dict[str, Any]:
             reporter(0.05, "Analyse du marqueur de silence")
-            return self._segment(source, output, bounds_path, settings)
+            reporter.log(
+                f"Segmentation de « {voice.original_filename} » (seuil {settings.silence_threshold_dbfs} dBFS)"
+            )
+            result = self._segment(source, output, bounds_path, settings)
+            reporter.log(
+                f"{len(result['segments'])} intervention(s) conservée(s), "
+                f"{result['removed_marker_duration_ms'] / 1000.0:.1f} s de marqueurs retirés, "
+                f"piste nettoyée écrite ({result['cleaned_duration_ms'] / 1000.0:.1f} s).",
+                level="success",
+            )
+            return result
 
         return self._tasks.submit(TASK_KIND, episode_id, job)
 
@@ -68,8 +76,6 @@ class VoiceOffProcessingService:
 
         payload = {
             "silence_threshold_dbfs": settings.silence_threshold_dbfs,
-            "minimum_marker_duration_ms": settings.minimum_marker_duration_ms,
-            "cleaned_duration_ms": result.cleaned_duration_ms,
             "segments": [
                 {"start_ms": segment.start_ms, "end_ms": segment.end_ms}
                 for segment in result.track.segments
