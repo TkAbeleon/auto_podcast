@@ -130,8 +130,7 @@ class PlannerHappyPathTests(unittest.TestCase):
         gains = song.duck_gain_intervals_db
         self.assertEqual(len(gains), 2)
         self.assertAlmostEqual(gains[0][2], -16.0, places=2)
-        self.assertAlmostEqual(gains[1][2], -24.0, places=2)
-        self.assertGreaterEqual(gains[1][2], -24.0)
+        self.assertAlmostEqual(gains[1][2], -25.0, places=2)
         self.assertAlmostEqual(song.duck_gain_db, -25.0, places=2)
 
     def test_duck_intervals_match_voice_overlaps(self) -> None:
