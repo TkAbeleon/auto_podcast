@@ -302,7 +302,14 @@ class MontageService:
         except ValueError as exc:
             raise ApplicationError("segmentation_failed", str(exc)) from exc
         except (OSError, RuntimeError) as exc:
-            raise ApplicationError("audio_unreadable", "Le fichier audio n'a pas pu être lu.") from exc
+            logger.exception(
+                "Lecture de la voix off impossible : épisode=%s fichier=%s chemin=%s détail=%s",
+                episode_id, voice.original_filename, self._media.source_path(voice), exc,
+            )
+            raise ApplicationError(
+                "audio_unreadable",
+                f"Impossible de lire « {voice.original_filename} » : {exc}",
+            ) from exc
         self._persist_segments(
             episode_id, result.track.segments, settings.silence_threshold_dbfs,
             minimum_marker_ms, result.cleaned_duration_ms,
