@@ -78,9 +78,16 @@ class VoiceOffAudioSegmenterTests(unittest.TestCase):
             def __iter__(self):
                 yield samples
 
+        real_soundfile_open = sf.SoundFile
+
+        def open_only_decoded_wav(path, *args, **kwargs):
+            if Path(path) == source:
+                raise RuntimeError("MP3 unsupported")
+            return real_soundfile_open(path, *args, **kwargs)
+
         with patch(
             "autopodcast.infrastructure.audio.audio_analysis.sf.SoundFile",
-            side_effect=[RuntimeError("MP3 unsupported"), unittest.mock.DEFAULT],
+            side_effect=open_only_decoded_wav,
         ), patch(
             "autopodcast.infrastructure.audio.audio_analysis.audioread.audio_open",
             return_value=FakeDecoder(),
