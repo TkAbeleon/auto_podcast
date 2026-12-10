@@ -32,14 +32,14 @@ class MontageSettings:
     # Fond dédié : atténuation constante (convention, en dB négatifs).
     bed_attenuation_db: float = -18.0
     # Chant sous une voix : gain de secours si une mesure RMS est indisponible.
-    song_duck_attenuation_db: float = -12.0
+    song_duck_attenuation_db: float = -18.0
     # Réduction minimale même quand le chant est déjà sous la voix (convention).
     song_duck_min_attenuation_db: float = -1.0
     # Ducking adaptatif : écart RMS cible entre la voix et le chant (convention, dB).
-    voice_background_margin_db: float = 10.0
+    voice_background_margin_db: float = 18.0
     # Ducking : durée des transitions (conventions).
-    duck_attack_s: float = 0.5
-    duck_release_s: float = 1.5
+    duck_attack_s: float = 0.25
+    duck_release_s: float = 1.0
     # Sortie audio.
     sample_rate: int = 48_000
     output_format: str = "wav_16"  # wav_16 | wav_24 | wav_float
