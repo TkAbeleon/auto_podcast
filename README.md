@@ -4,7 +4,7 @@
 
 Le projet utilise des traitements audio déterministes par **DSP**, sans intelligence artificielle ni machine learning.
 
-> **État du projet : première version complète (v0.2.1).** Le cycle complet est utilisable : création d'épisode, import des médias par rôle (jusqu'à 5 Go par fichier), analyse réelle, segmentation de la voix off, planification de la timeline du profil 01 (règles A–G avec signalement des conflits), rendu du mélange par blocs (ducking des chants, fond dédié atténué), écoute et téléchargement du résultat. La bibliothèque audio permet l'import, la recherche, le tri et l'envoi vers l'éditeur, qui embarque lui aussi un panneau d'import des médias. Les points encore ouverts sont listés en section 11.
+> **État du projet : v0.3.0 — refonte complète de l'interface.** Le cycle complet est utilisable : création d'épisode, import des médias par rôle (jusqu'à 5 Go par fichier), analyse réelle, segmentation de la voix off, planification de la timeline du profil 01 (règles A–G avec signalement des conflits), rendu du mélange par blocs (ducking des chants, fond dédié atténué), écoute et téléchargement du résultat. La bibliothèque audio permet l'import, la recherche, le tri et l'envoi vers l'éditeur, qui embarque lui aussi un panneau d'import des médias. La v0.3.0 harmonise les sept écrans (identité visuelle unique, bibliothèque d'icônes SVG commune, responsive complet), corrige le téléchargement des rendus longs (flux continu sans chargement en mémoire, noms de fichiers préservés), ajoute un vumètre temps réel (dBFS, RMS, crête, écrêtage, stéréo/mono), un journal des traitements horodaté et l'écoute/téléchargement de la voix off nettoyée. Les points encore ouverts sont listés en section 11.
 
 ## 1. Objectifs
 
@@ -34,6 +34,7 @@ Le projet utilise des traitements audio déterministes par **DSP**, sans intelli
 - [Contrat API épisodes](docs/conception/backend/02-contrat-api-episodes.md) et [contrat API montage](docs/conception/backend/03-contrat-api-montage.md) — contrats HTTP implémentés.
 - [Règle commune de voix off](docs/conception/regles-communes/01-voix-off.md) — enregistrement unique et silences-marqueurs de 20 secondes.
 - [Profil 01 — Alternance voix / chants](docs/conception/profils/01-alternance-voix-chants.md) — contraintes propres au premier format étudié, avec les décisions d'implémentation de la v1.
+- [Refonte de l'interface — décembre 2026](docs/conception/interface/02-refonte-interface-2026-12.md) — contenu de la v0.3.0, cause et correction du problème de téléchargement, vérifications exécutées.
 
 ## Démarrer l'application
 
@@ -86,7 +87,7 @@ auto_podcast/
 ├── frontend/                    # Interface Web de production (servie sous /app)
 │   ├── index.html
 │   ├── css/                     # tokens.css (palette officielle) + app.css
-│   └── js/                      # modules ES : api, écrans, timeline SVG
+│   └── js/                      # modules ES : api, icônes, ui, journal, vumètre, écrans, timeline SVG
 │
 ├── backend/
 │   ├── README.md
@@ -121,6 +122,10 @@ auto_podcast/
 - HTML, CSS et JavaScript natifs (modules ES), sans framework ni dépendance de build.
 - Palette officielle et direction « Clean Studio / Soft Professional ».
 - Timeline multipiste rendue en SVG dans le navigateur.
+- Bibliothèque d'icônes SVG unique (`frontend/js/icons.js`) : mêmes proportions et épaisseur de trait partout, aucun mélange d'émojis ou de symboles improvisés.
+- Vumètre temps réel (`frontend/js/audio/level-meter.js`) : mesure Web Audio du flux réellement lu (AnalyserNode), dBFS, RMS avec ballistique, crête avec marqueur maintenu, indicateur d'écrêtage réarmable, barres gauche/droite (une barre pour une source mono), échelle graduée -60…0 dBFS et historique de 10 s.
+- Journal des traitements (`frontend/js/journal.js`) : historique horodaté des tâches (analyse, segmentation, montage) avec niveau de gravité et détails d'erreur consultables ; les entrées proviennent du champ `Task.logs` écrit réellement par le backend.
+- Responsive : navigation repliable sur mobile (hamburger), dispositions empilées sur tablette, aucun débordement horizontal.
 
 ### Dépendances système
 
@@ -165,7 +170,7 @@ Réponse indicative :
 {
   "status": "ok",
   "service": "auto-podcast-backend",
-  "version": "0.2.1"
+  "version": "0.3.0"
 }
 ```
 
@@ -176,8 +181,6 @@ Variables d'environnement :
 | `AUTO_PODCAST_HOST` | `127.0.0.1` | Adresse d'écoute |
 | `AUTO_PODCAST_PORT` | `8765` | Port HTTP |
 | `AUTO_PODCAST_LOG_LEVEL` | `INFO` | Niveau de journalisation |
-
-Les journaux ne se limitent pas aux accès HTTP : le backend affiche aussi les étapes applicatives (segmentation, préparation des médias, mesures RMS, calcul de timeline, gains de ducking, rendu et erreurs). Chaque ligne contient l'heure, le niveau, le module et le message. La progression du mixage est journalisée par étapes et paliers de 10 %, sans écrire une ligne pour chaque bloc audio. Les messages sont visibles dans le terminal qui exécute `./start.sh` ou `./start-with-venv.sh`.
 | `AUTO_PODCAST_DATA_DIR` | `data/` à la racine | Métadonnées, sources et résultats |
 | `AUTO_PODCAST_FRONTEND_DIR` | `frontend/` à la racine | Dossier du frontend servi sous `/app` |
 | `AUTO_PODCAST_MAX_UPLOAD_BYTES` | `5368709120` (5 Go) | Taille maximale d'un fichier audio importé, en octets |
@@ -199,7 +202,7 @@ Ou avec pytest :
 PYTHONPATH=src pytest -q
 ```
 
-Les tests génèrent des fichiers audio synthétiques temporaires ; aucun fichier audio réel n'est nécessaire. La suite couvre le domaine (voix off, réglages, planification profil 01), le DSP (segmentation, rééchantillonnage, mixeur) et les contrats HTTP (épisodes, médias, analyse, montage, audio).
+Les tests génèrent des fichiers audio synthétiques temporaires ; aucun fichier audio réel n'est nécessaire. La suite couvre le domaine (voix off, réglages, planification profil 01), le DSP (segmentation, rééchantillonnage, mixeur) et les contrats HTTP (épisodes, médias, analyse, montage, audio, journal des tâches).
 
 **Important :** la présence de tests dans le dépôt ne signifie pas qu'ils ont été exécutés dans tous les environnements. Toujours exécuter les tests après une modification et rapporter leur résultat réel.
 
@@ -239,8 +242,13 @@ Le seuil dBFS n'est pas calibré avec des enregistrements réels : la valeur par
 | Planificateur de timeline du profil 01 (règles A–G + validation) | Implémenté |
 | Mixage DSP par blocs (ducking des chants, fond dédié, WAV 16/24/float) | Implémenté |
 | Suivi des traitements longs (progression réelle, messages) | Implémenté |
-| Écoute et téléchargement des résultats (HTTP 206) | Implémenté |
-| Interface Web de production (7 écrans connectés) | Implémentée |
+| Journal des traitements horodaté (étapes, fichiers, erreurs) par tâche | Implémenté |
+| Écoute des résultats (HTTP 206, recherche temporelle) | Implémenté |
+| Téléchargement des résultats en flux continu (montage, voix off nettoyée, sources) avec nom de fichier préservé (accents compris) et sondage de disponibilité | Implémenté |
+| Vumètre temps réel (dBFS, RMS, crête, écrêtage, mono/stéréo, historique) dans l'éditeur, la bibliothèque et l'export | Implémenté |
+| Interface Web de production (7 écrans connectés, identité visuelle unique, icônes cohérentes) | Implémentée |
+| Responsivité (bureau, portable, tablette, smartphone) | Implémentée |
+| Notifications et confirmations ergonomiques (toasts, modale de confirmation des suppressions) | Implémentées |
 | Calibration du seuil de silence sur des voix réelles | À faire |
 | Gestion manuelle de la timeline après génération | Non décidé (hors v1) |
 | Formats d'export autres que WAV (MP3/FLAC selon libsndfile) | À préciser et valider |
@@ -251,14 +259,13 @@ Le seuil dBFS n'est pas calibré avec des enregistrements réels : la valeur par
 
 - Lire `CLAUDE.md` avant de modifier le code.
 - Lire les documents de conception qui concernent la fonctionnalité.
-- Créer une branche de travail ; ne pas pousser directement sur `main`.
+- Créer une branche de travail ; ne pas pousser directement sur `main` sans demande explicite du propriétaire.
 - Garder les modules spécialisés et les fonctions courtes.
 - Ajouter des tests pour les nouvelles règles métier et les traitements audio.
 - Définir les contrats API avant de relier un écran à un endpoint.
 - Ne pas introduire de dépendance Python non autorisée.
 - Ne pas inventer de règle métier à partir d'une valeur d'exemple des maquettes.
 - Mettre à jour le README et les documents de conception lorsque le comportement du projet évolue.
-- Ouvrir une pull request avec un résumé, les tests exécutés et les points restant à valider.
 
 ## Licence
 

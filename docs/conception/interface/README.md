@@ -4,6 +4,8 @@ Ce dossier contient les **sept maquettes HTML de référence** utilisées pour c
 
 Ces fichiers servent de références visuelles et ergonomiques. Ils ne constituent pas le frontend de production et ne définissent pas, à eux seuls, les règles métier ni les contrats API.
 
+**Document associé :** [Refonte de l'interface — décembre 2026 (v0.3.0)](02-refonte-interface-2026-12.md) — écrans modifiés, composants créés, correction du téléchargement du profil 01, vumètre temps réel, journal des traitements et vérifications exécutées.
+
 ## 1. Inventaire
 
 | N° | Écran | Fichier |
