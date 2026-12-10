@@ -240,19 +240,19 @@ vérifient que le validateur attrape des géométries invalides indépendamment 
 Le moteur mesure le niveau RMS de chaque intervention vocale directement sur sa plage d'origine, ainsi que le RMS de chaque chant complet. Les mesures sont déterministes et effectuées par blocs ; les fichiers sources ne sont pas modifiés.
 
 Pour chaque chevauchement voix/chant, le gain est calculé séparément :
-`gain_dB = min(atténuation_minimale, RMS_voix_dBFS − marge_cible_dB − RMS_chant_dBFS)`.
+`gain_dB = clamp(RMS_voix_dBFS − marge_cible_dB − RMS_chant_dBFS, −24 dB, −1 dB)`. Le gain de secours est également borné dans cette plage de sécurité.
 
-Le gain est borné entre −60 dB et 0 dB. Le chant n'est jamais amplifié pour atteindre la marge. Une atténuation minimale stricte reste appliquée même lorsqu'un chant est déjà faible. Si une mesure est indisponible ou non finie, le moteur utilise l'atténuation de secours configurée.
+Pour les chants, le gain est borné entre −24 dB et −1 dB : la voix reste prioritaire, mais le chant n'est pas supprimé du mixage. Le chant n'est jamais amplifié pour atteindre la marge. Une atténuation minimale stricte reste appliquée même lorsqu'un chant est déjà faible. Si une mesure est indisponible ou non finie, le moteur utilise l'atténuation de secours configurée, elle aussi bornée.
 
 Réglages configurables par épisode :
-- `voice_background_margin_db` (défaut 10 dB) : écart RMS visé entre la voix et le chant pendant le chevauchement ;
+- `voice_background_margin_db` (défaut 18 dB) : écart RMS visé entre la voix et le chant pendant le chevauchement ;
 - `song_duck_min_attenuation_db` (défaut −1 dB) : atténuation minimale stricte ;
-- `song_duck_attenuation_db` (défaut −12 dB) : gain de secours si les niveaux ne peuvent pas être mesurés ;
-- `duck_attack_s` (défaut 0,5 s) et `duck_release_s` (défaut 1,5 s) : rampes linéaires appliquées à chaque entrée/sortie de voix.
+- `song_duck_attenuation_db` (défaut −18 dB) : gain de secours si les niveaux ne peuvent pas être mesurés ;
+- `duck_attack_s` (défaut 0,25 s) et `duck_release_s` (défaut 1 s) : rampes linéaires appliquées à chaque entrée/sortie de voix.
 
 Un chant qui chevauche deux interventions peut recevoir deux gains différents, chacun calculé avec le niveau RMS de la voix concernée. La timeline conserve ces gains et le mixeur les applique avec leurs rampes d'attaque et de relâchement. Le chant retrouve son niveau nominal après la voix. Le fond dédié conserve son atténuation fixe (`bed_attenuation_db`, défaut −18 dB) et n'est pas traité par ce ducking adaptatif.
 
-Les valeurs RMS mesurent le niveau moyen d'une plage audio ; elles ne remplacent pas une mesure de sonie intégrée LUFS ni une analyse fréquentielle de masquage. La marge par défaut de 10 dB et l'atténuation minimale de 1 dB sont des conventions initiales, configurables et à calibrer sur des enregistrements réels. La référence radio EBU R 128 concerne la sonie du programme complet, pas l'atténuation individuelle des fonds. La v1 ne réalise pas de mastering EBU R 128.
+Les valeurs RMS mesurent le niveau moyen d'une plage audio ; elles ne remplacent pas une mesure de sonie intégrée LUFS ni une analyse fréquentielle de masquage. La marge par défaut de 18 dB, le plafond d'atténuation de 24 dB et l'atténuation minimale de 1 dB sont des conventions initiales, configurables pour la marge et à calibrer sur des enregistrements réels. Le plafond à −24 dB évite d'effacer le chant même lorsque sa source est beaucoup plus forte que la voix. La référence radio EBU R 128 concerne la sonie du programme complet, pas l'atténuation individuelle des fonds. La v1 ne réalise pas de mastering EBU R 128.
 
 ### Entrée des chants
 
