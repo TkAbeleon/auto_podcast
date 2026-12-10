@@ -75,10 +75,43 @@ export const listEpisodeTasks = (episodeId) => request(`/episodes/${episodeId}/t
 // URLs audio directes (lecture et téléchargement dans le navigateur).
 export const audioUrl = {
   montage: (episodeId) => `${API_BASE}/episodes/${episodeId}/audio/montage`,
-  generatedOutput: (episodeId, filename) => `${API_BASE}/episodes/${episodeId}/audio/outputs/${encodeURIComponent(filename)}`,
   voiceOffClean: (episodeId) => `${API_BASE}/episodes/${episodeId}/audio/voice-off-clean`,
   media: (episodeId, mediaId) => `${API_BASE}/episodes/${episodeId}/audio/media/${mediaId}`,
 };
+
+// URL de téléchargement réel : le backend répond alors en
+// « Content-Disposition: attachment » avec le nom de fichier demandé
+// (RFC 5987 pour les accents), le navigateur l'enregistre tel quel.
+function buildDownloadUrl(base, filename) {
+  const url = new URL(base, window.location.origin);
+  url.searchParams.set("download", "1");
+  if (filename) url.searchParams.set("filename", filename);
+  return url.pathname + url.search;
+}
+
+export const downloadUrl = {
+  montage: (episodeId, filename) => buildDownloadUrl(audioUrl.montage(episodeId), filename),
+  voiceOffClean: (episodeId, filename) => buildDownloadUrl(audioUrl.voiceOffClean(episodeId), filename),
+  media: (episodeId, mediaId, filename) => buildDownloadUrl(audioUrl.media(episodeId, mediaId), filename),
+};
+
+// Sonde légère : le fichier existe-t-il réellement sur le serveur ?
+// (évite de proposer un bouton qui enregistrerait une réponse d'erreur JSON)
+// HEAD d'abord ; repli sur un GET d'une plage d'un octet si HEAD est refusé.
+export async function audioAvailable(url) {
+  try {
+    const response = await fetch(url, { method: "HEAD" });
+    if (response.ok || response.status === 404) return response.ok;
+  } catch {
+    /* serveur injoignable : repli ci-dessous */
+  }
+  try {
+    const response = await fetch(url, { headers: { Range: "bytes=0-0" } });
+    return response.status === 206 || response.status === 200;
+  } catch {
+    return false;
+  }
+}
 
 // Interroge une tâche jusqu'à sa fin (polling régulier).
 export async function waitForTask(taskId, onTick = null, intervalMs = 500) {
