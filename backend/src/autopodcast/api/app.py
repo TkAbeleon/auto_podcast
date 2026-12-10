@@ -1,6 +1,6 @@
 """Fabrique de l'application FastAPI."""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -67,6 +67,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             500: {"model": ErrorResponse},
         },
     )
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> Response:
+        """Évite une 404 inutile lorsque le navigateur demande le favicon."""
+        return Response(status_code=204)
+
     episode_service = EpisodeService(JsonEpisodeRepository(settings.data_dir), settings.data_dir)
     artifacts = EpisodeArtifactStore(settings.data_dir)
     task_manager = TaskManager()
