@@ -17,6 +17,7 @@ import json
 import math
 from pathlib import Path
 
+import audioread
 import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
@@ -211,6 +212,76 @@ def resample_file_by_blocks(
     return destination
 
 
+
+def ensure_soundfile_compatible(
+    source_path: str | Path, work_dir: str | Path, key: str,
+) -> Path:
+    """Fournit un WAV décodable par SoundFile, en conservant la source intacte.
+
+    libsndfile ne sait pas toujours décoder le MP3 selon sa version système.
+    Dans ce cas, audioread utilise un backend disponible (FFmpeg ou GStreamer)
+    et décode par blocs : les longs enregistrements ne sont pas chargés en RAM.
+    """
+    source = Path(source_path)
+    if not source.is_file():
+        raise FileNotFoundError(f"Fichier audio introuvable : {source}")
+    try:
+        with sf.SoundFile(str(source), mode="r"):
+            return source
+    except (OSError, RuntimeError, sf.LibsndfileError):
+        pass
+
+    work = Path(work_dir)
+    work.mkdir(parents=True, exist_ok=True)
+    output = work / f"{key}_decoded.wav"
+    meta_path = work / f"{key}_decoded.json"
+    stat = source.stat()
+    meta = {
+        "source": str(source.resolve()),
+        "source_mtime_ns": stat.st_mtime_ns,
+        "source_size": stat.st_size,
+    }
+    if output.is_file() and meta_path.is_file():
+        try:
+            if json.loads(meta_path.read_text(encoding="utf-8")) == meta:
+                with sf.SoundFile(str(output), mode="r"):
+                    return output
+        except (OSError, RuntimeError, ValueError, json.JSONDecodeError):
+            pass
+
+    temporary = output.with_name(f".{output.stem}.partial.wav")
+    try:
+        with audioread.audio_open(str(source)) as decoder:
+            rate = int(decoder.samplerate)
+            channels = int(decoder.channels)
+            if rate <= 0 or channels <= 0:
+                raise RuntimeError("Métadonnées audio invalides après décodage.")
+            with sf.SoundFile(
+                str(temporary), mode="w", samplerate=rate, channels=channels,
+                format="WAV", subtype="PCM_16",
+            ) as writer:
+                decoded_frames = 0
+                for raw_block in decoder:
+                    samples = np.frombuffer(raw_block, dtype="<i2")
+                    usable = (samples.size // channels) * channels
+                    if usable == 0:
+                        continue
+                    block = samples[:usable].reshape(-1, channels)
+                    writer.write((block.astype(np.float32) / 32768.0))
+                    decoded_frames += block.shape[0]
+                if decoded_frames == 0:
+                    raise RuntimeError("Le décodeur n'a produit aucun échantillon audio.")
+        temporary.replace(output)
+        meta_path.write_text(json.dumps(meta), encoding="utf-8")
+        return output
+    except Exception as exc:
+        temporary.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"Impossible de décoder « {source.name} » avec SoundFile ou audioread. "
+            "Vérifiez que le backend FFmpeg ou GStreamer est installé."
+        ) from exc
+
+
 def ensure_at_sample_rate(
     source_path: str | Path,
     target_rate: int,
@@ -223,9 +294,10 @@ def ensure_at_sample_rate(
     Sinon une copie rééchantillonnée (WAV float32) est créée dans ``work_dir``
     sous le nom ``<key>.wav``, réutilisée tant que la source n'a pas changé.
     """
-    source = Path(source_path)
+    original = Path(source_path)
     work = Path(work_dir)
     work.mkdir(parents=True, exist_ok=True)
+    source = ensure_soundfile_compatible(original, work, key)
 
     with sf.SoundFile(str(source), mode="r") as audio:
         if int(audio.samplerate) == target_rate:
@@ -233,8 +305,8 @@ def ensure_at_sample_rate(
 
     output = work / f"{key}.wav"
     meta_path = work / f"{key}.json"
-    stat = source.stat()
-    meta = {"source_mtime_ns": stat.st_mtime_ns, "source_size": stat.st_size}
+    stat = original.stat()
+    meta = {"source": str(original.resolve()), "source_mtime_ns": stat.st_mtime_ns, "source_size": stat.st_size}
     if output.is_file() and meta_path.is_file():
         try:
             if json.loads(meta_path.read_text(encoding="utf-8")) == meta:
