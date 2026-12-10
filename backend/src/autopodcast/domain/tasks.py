@@ -1,4 +1,9 @@
-"""Modèle des tâches longues (identifiant, état, progression, résultat, erreur)."""
+"""Modèle des tâches longues (identifiant, état, progression, journal, résultat, erreur).
+
+Chaque tâche conserve un journal horodaté des étapes réellement exécutées :
+c'est ce journal que l'interface affiche pour expliquer ce que fait le
+moteur (segmentation, préparation des sources, timeline, mixage…).
+"""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -20,6 +25,13 @@ class TaskError:
 
 
 @dataclass(frozen=True, slots=True)
+class TaskLogEntry:
+    timestamp: str
+    level: str
+    message: str
+
+
+@dataclass(frozen=True, slots=True)
 class Task:
     id: str
     kind: str
@@ -31,6 +43,7 @@ class Task:
     created_at: datetime
     updated_at: datetime
     message: str | None = None
+    logs: tuple[TaskLogEntry, ...] = ()
 
     @property
     def is_active(self) -> bool:
