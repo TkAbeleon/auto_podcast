@@ -176,6 +176,8 @@ Variables d'environnement :
 | `AUTO_PODCAST_HOST` | `127.0.0.1` | Adresse d'écoute |
 | `AUTO_PODCAST_PORT` | `8765` | Port HTTP |
 | `AUTO_PODCAST_LOG_LEVEL` | `INFO` | Niveau de journalisation |
+
+Les journaux ne se limitent pas aux accès HTTP : le backend affiche aussi les étapes applicatives (segmentation, préparation des médias, mesures RMS, calcul de timeline, gains de ducking, rendu et erreurs). Chaque ligne contient l'heure, le niveau, le module et le message. La progression du mixage est journalisée par étapes et paliers de 10 %, sans écrire une ligne pour chaque bloc audio. Les messages sont visibles dans le terminal qui exécute `./start.sh` ou `./start-with-venv.sh`.
 | `AUTO_PODCAST_DATA_DIR` | `data/` à la racine | Métadonnées, sources et résultats |
 | `AUTO_PODCAST_FRONTEND_DIR` | `frontend/` à la racine | Dossier du frontend servi sous `/app` |
 | `AUTO_PODCAST_MAX_UPLOAD_BYTES` | `5368709120` (5 Go) | Taille maximale d'un fichier audio importé, en octets |
