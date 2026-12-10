@@ -404,7 +404,6 @@ def _song_duck_gain_intervals_db(
             settings.song_duck_attenuation_db,
             settings.voice_background_margin_db,
             settings.song_duck_min_attenuation_db,
-            maximum_attenuation_db=-24.0,
         )
         intervals.append((overlap_start, overlap_end, gain_db))
     return tuple(intervals)
