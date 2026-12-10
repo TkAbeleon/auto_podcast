@@ -19,6 +19,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 import math
+import logging
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +34,8 @@ JOINT_FADE_MS = 5.0  # Raccord bord à bord entre deux répétitions du fond dé
 OUTPUT_CHANNELS = 2
 
 ProgressCallback = Callable[[float, str], None]
+
+logger = logging.getLogger(__name__)
 
 
 class MissingSourceError(RuntimeError):
@@ -193,6 +196,10 @@ class TimelineRenderer:
             raise ValueError("La timeline ne contient aucun segment à rendre.")
 
         total_ms = max(segment.end_ms for segment in segments)
+        logger.info(
+            "Mixage DSP : sortie=%s segments=%d durée=%.2f min fréquence=%d Hz",
+            output.name, len(segments), total_ms / 60_000.0, self._sample_rate,
+        )
         total_frames = int(math.ceil(total_ms * self._sample_rate / 1000.0))
         block_frames = int(BLOCK_SECONDS * self._sample_rate)
         peak = 0.0
@@ -231,12 +238,17 @@ class TimelineRenderer:
 
         self._close_handles()
         temporary.replace(output)
+        peak_dbfs = _db_to_linear_to_dbfs(peak)
+        logger.info(
+            "Mixage DSP terminé : sortie=%s durée=%.2f min crête=%.2f dBFS taille=%d octets",
+            output.name, total_ms / 60_000.0, peak_dbfs, output.stat().st_size,
+        )
         return {
             "duration_ms": total_ms,
             "frames": total_frames,
             "sample_rate": self._sample_rate,
             "channels": OUTPUT_CHANNELS,
-            "peak_dbfs": _db_to_linear_to_dbfs(peak),
+            "peak_dbfs": peak_dbfs,
             "size_bytes": output.stat().st_size,
             "path": str(output),
         }
