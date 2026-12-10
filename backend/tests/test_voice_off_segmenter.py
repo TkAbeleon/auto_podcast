@@ -3,11 +3,13 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import soundfile as sf
 
 from autopodcast.application.segment_voice_off import segment_voice_off
+from autopodcast.infrastructure.audio.audio_analysis import ensure_soundfile_compatible
 from autopodcast.infrastructure.audio.voice_off_segmenter import (
     SilenceMarkerSettings,
     VoiceOffAudioSegmenter,
@@ -56,6 +58,41 @@ class VoiceOffAudioSegmenterTests(unittest.TestCase):
         path = self.root / name
         sf.write(path, samples, SAMPLE_RATE, subtype="PCM_16")
         return path
+
+
+    def test_mp3_is_decoded_to_cached_wav_when_soundfile_cannot_open_it(self) -> None:
+        source = self.root / "voice.mp3"
+        source.write_bytes(b"ID3" + b"fake-mp3-data")
+        samples = np.array([0, 8192, -8192, 16384], dtype="<i2").tobytes()
+
+        class FakeDecoder:
+            samplerate = SAMPLE_RATE
+            channels = 1
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return None
+
+            def __iter__(self):
+                yield samples
+
+        with patch(
+            "autopodcast.infrastructure.audio.audio_analysis.sf.SoundFile",
+            side_effect=[RuntimeError("MP3 unsupported"), unittest.mock.DEFAULT],
+        ), patch(
+            "autopodcast.infrastructure.audio.audio_analysis.audioread.audio_open",
+            return_value=FakeDecoder(),
+        ) as decoder:
+            decoded = ensure_soundfile_compatible(source, self.root / "work", "voice")
+            self.assertEqual(decoded.suffix, ".wav")
+            self.assertTrue(decoded.is_file())
+            self.assertEqual(sf.info(decoded).samplerate, SAMPLE_RATE)
+            self.assertEqual(sf.info(decoded).frames, 4)
+            cached = ensure_soundfile_compatible(source, self.root / "work", "voice")
+            self.assertEqual(cached, decoded)
+            decoder.assert_called_once()
 
     def test_detects_and_removes_internal_twenty_second_marker(self) -> None:
         source = self.write_source(
