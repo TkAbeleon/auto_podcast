@@ -38,7 +38,9 @@ from autopodcast.domain.profiles import SESSIONS_VOIX_OFF
 from autopodcast.domain.planning import PlanningInputs, plan_alternance_timeline
 from autopodcast.domain.timeline import CheckState, SegmentKind, TimelinePlan, TimelineSegment, ValidationCheck
 from autopodcast.domain.voice_off import MINIMUM_VOICE_GAP_MS
-from autopodcast.infrastructure.audio.audio_analysis import ensure_at_sample_rate, measure_rms_dbfs, probe_audio
+from autopodcast.infrastructure.audio.audio_analysis import (
+    ensure_at_sample_rate, ensure_soundfile_compatible, measure_rms_dbfs, probe_audio,
+)
 from autopodcast.infrastructure.audio.mixer import RenderSources, TimelineRenderer
 from autopodcast.infrastructure.audio.voice_off_segmenter import (
     SilenceMarkerSettings,
@@ -287,12 +289,16 @@ class MontageService:
         voice = self._media.find_by_role(episode_id, MediaRole.VOICE_OFF)
         if voice is None:
             raise ConflictError("voice_off_missing", "Importez d'abord la source de voix off de cet épisode.")
+        work_audio = self._media.work_path(episode_id, "audio_placeholder").parent / "audio"
+        voice_source = ensure_soundfile_compatible(
+            self._media.source_path(voice), work_audio, voice.id,
+        )
         try:
             marker_settings = SilenceMarkerSettings(
                 silence_threshold_dbfs=settings.silence_threshold_dbfs,
                 minimum_marker_duration_ms=minimum_marker_ms,
             )
-            result = segment_voice_off(self._media.source_path(voice), cleaned, marker_settings)
+            result = segment_voice_off(voice_source, cleaned, marker_settings)
         except ValueError as exc:
             raise ApplicationError("segmentation_failed", str(exc)) from exc
         except (OSError, RuntimeError) as exc:
@@ -398,7 +404,10 @@ class MontageService:
         voice_item = self._media.find_by_role(episode_id, MediaRole.VOICE_OFF)
         stored_voice_bounds = self._read_stored_segments(episode_id)
         if voice_item is not None and voice_durations and len(stored_voice_bounds) == len(voice_durations):
-            voice_source = self._media.source_path(voice_item)
+            work_audio = self._media.work_path(episode_id, "audio_placeholder").parent / "audio"
+            voice_source = ensure_soundfile_compatible(
+                self._media.source_path(voice_item), work_audio, voice_item.id,
+            )
             for bounds in stored_voice_bounds:
                 voice_start_ms = int(bounds["start_ms"])
                 voice_end_ms = int(bounds["end_ms"])
