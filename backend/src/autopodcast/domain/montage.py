@@ -90,9 +90,27 @@ class MontageSettings:
 
     @classmethod
     def from_dict(cls, data: dict) -> "MontageSettings":
-        """Reconstruit les réglages depuis leur dictionnaire, avec tolérance aux clés inconnues."""
+        """Reconstruit les réglages et migre l'ancien ducking par défaut.
+
+        Les réglages personnalisés restent inchangés. Seule l'ancienne
+        combinaison complète de valeurs par défaut est migrée vers le nouveau
+        préréglage voix-prioritaire pour les épisodes déjà enregistrés.
+        """
         known = {f.name for f in fields(cls)}
         filtered = {k: v for k, v in dict(data).items() if k in known}
+        legacy_ducking_defaults = {
+            "song_duck_attenuation_db": -12.0,
+            "voice_background_margin_db": 10.0,
+            "duck_attack_s": 0.5,
+            "duck_release_s": 1.5,
+        }
+        if all(filtered.get(name) == value for name, value in legacy_ducking_defaults.items()):
+            filtered.update({
+                "song_duck_attenuation_db": -18.0,
+                "voice_background_margin_db": 18.0,
+                "duck_attack_s": 0.25,
+                "duck_release_s": 1.0,
+            })
         return cls(**filtered)
 
     def to_dict(self) -> dict:
