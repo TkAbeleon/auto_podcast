@@ -60,46 +60,59 @@ class VoiceOffAudioSegmenterTests(unittest.TestCase):
         return path
 
 
-    def test_mp3_is_decoded_to_cached_wav_when_soundfile_cannot_open_it(self) -> None:
+    def test_mp3_is_decoded_by_system_ffmpeg_and_cached(self) -> None:
         source = self.root / "voice.mp3"
         source.write_bytes(b"ID3" + b"fake-mp3-data")
-        samples = np.array([0, 8192, -8192, 16384], dtype="<i2").tobytes()
+        calls = []
 
-        class FakeDecoder:
-            samplerate = SAMPLE_RATE
-            channels = 1
+        def fake_run(command, **kwargs):
+            calls.append(command)
+            output = Path(command[-1])
+            sf.write(output, tone_block(1.0), SAMPLE_RATE, subtype="PCM_16", format="WAV")
 
-            def __enter__(self):
-                return self
+            class Result:
+                returncode = 0
+                stdout = ""
+                stderr = ""
 
-            def __exit__(self, *_args):
-                return None
-
-            def __iter__(self):
-                yield samples
-
-        real_soundfile_open = sf.SoundFile
-
-        def open_only_decoded_wav(path, *args, **kwargs):
-            if Path(path) == source:
-                raise RuntimeError("MP3 unsupported")
-            return real_soundfile_open(path, *args, **kwargs)
+            return Result()
 
         with patch(
-            "autopodcast.infrastructure.audio.audio_analysis.sf.SoundFile",
-            side_effect=open_only_decoded_wav,
+            "autopodcast.infrastructure.audio.audio_analysis.shutil.which",
+            return_value="/usr/bin/ffmpeg",
         ), patch(
-            "autopodcast.infrastructure.audio.audio_analysis.audioread.audio_open",
-            return_value=FakeDecoder(),
-        ) as decoder:
+            "autopodcast.infrastructure.audio.audio_analysis.subprocess.run",
+            side_effect=fake_run,
+        ):
             decoded = ensure_soundfile_compatible(source, self.root / "work", "voice")
             self.assertEqual(decoded.suffix, ".wav")
             self.assertTrue(decoded.is_file())
             self.assertEqual(sf.info(decoded).samplerate, SAMPLE_RATE)
-            self.assertEqual(sf.info(decoded).frames, 4)
+            self.assertEqual(sf.info(decoded).frames, SAMPLE_RATE)
             cached = ensure_soundfile_compatible(source, self.root / "work", "voice")
             self.assertEqual(cached, decoded)
-            decoder.assert_called_once()
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0][0], "/usr/bin/ffmpeg")
+            self.assertIn("-map", calls[0])
+
+    def test_mp3_reports_ffmpeg_stderr(self) -> None:
+        source = self.root / "broken.mp3"
+        source.write_bytes(b"ID3broken")
+
+        class Result:
+            returncode = 1
+            stdout = ""
+            stderr = "Invalid data found when processing input"
+
+        with patch(
+            "autopodcast.infrastructure.audio.audio_analysis.shutil.which",
+            return_value="/usr/bin/ffmpeg",
+        ), patch(
+            "autopodcast.infrastructure.audio.audio_analysis.subprocess.run",
+            return_value=Result(),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "Invalid data found"):
+                ensure_soundfile_compatible(source, self.root / "work", "broken")
 
     def test_detects_and_removes_internal_twenty_second_marker(self) -> None:
         source = self.write_source(
