@@ -64,6 +64,34 @@ class MontageSettingsTests(unittest.TestCase):
         self.assertEqual(restored.song_entry_delay_s, 22.0)
         self.assertEqual(restored, settings)
 
+    def test_legacy_default_ducking_is_migrated_for_existing_episodes(self) -> None:
+        payload = MontageSettings().to_dict()
+        payload.update({
+            "song_duck_attenuation_db": -12.0,
+            "voice_background_margin_db": 10.0,
+            "duck_attack_s": 0.5,
+            "duck_release_s": 1.5,
+        })
+        restored = MontageSettings.from_dict(payload)
+        self.assertEqual(restored.song_duck_attenuation_db, -18.0)
+        self.assertEqual(restored.voice_background_margin_db, 18.0)
+        self.assertEqual(restored.duck_attack_s, 0.25)
+        self.assertEqual(restored.duck_release_s, 1.0)
+
+    def test_custom_ducking_settings_are_not_migrated(self) -> None:
+        payload = MontageSettings().to_dict()
+        payload.update({
+            "song_duck_attenuation_db": -10.0,
+            "voice_background_margin_db": 12.0,
+            "duck_attack_s": 0.4,
+            "duck_release_s": 1.2,
+        })
+        restored = MontageSettings.from_dict(payload)
+        self.assertEqual(restored.song_duck_attenuation_db, -10.0)
+        self.assertEqual(restored.voice_background_margin_db, 12.0)
+        self.assertEqual(restored.duck_attack_s, 0.4)
+        self.assertEqual(restored.duck_release_s, 1.2)
+
     def test_bools_are_rejected_as_numbers(self) -> None:
         with self.assertRaises(ValueError):
             MontageSettings(bed_lead_in_s=True)
