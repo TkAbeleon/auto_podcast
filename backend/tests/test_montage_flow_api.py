@@ -289,10 +289,11 @@ class MontageFlowApiTests(unittest.TestCase):
         timeline = self.client.get(f"/api/v1/episodes/{self.episode}/timeline").json()
         song = next(item for item in timeline["segments"] if item["kind"] == "song")
         self.assertEqual(len(song["duck_gain_intervals_db"]), 1)
-        # Song amplitude is four times the first voice amplitude (≈12 dB).
-        # With a 10 dB target margin, the planner therefore applies ≈−22 dB.
+        # Le chant est environ 12 dB au-dessus de la première voix.
+        # Avec la marge cible par défaut de 18 dB, le gain attendu est
+        # voice_rms - marge - song_rms, soit environ −30 dB.
         adaptive_gain = song["duck_gain_intervals_db"][0][2]
-        self.assertAlmostEqual(adaptive_gain, -22.0, delta=0.5)
+        self.assertAlmostEqual(adaptive_gain, -30.0, delta=0.5)
 
     def test_sessions_profile_creates_one_numbered_podcast_per_seven_second_marker(self) -> None:
         self.episode = self.client.post(
