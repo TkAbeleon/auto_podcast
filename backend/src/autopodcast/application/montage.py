@@ -290,10 +290,10 @@ class MontageService:
         if voice is None:
             raise ConflictError("voice_off_missing", "Importez d'abord la source de voix off de cet épisode.")
         work_audio = self._media.work_path(episode_id, "audio_placeholder").parent / "audio"
-        voice_source = ensure_soundfile_compatible(
-            self._media.source_path(voice), work_audio, voice.id,
-        )
         try:
+            voice_source = ensure_soundfile_compatible(
+                self._media.source_path(voice), work_audio, voice.id,
+            )
             marker_settings = SilenceMarkerSettings(
                 silence_threshold_dbfs=settings.silence_threshold_dbfs,
                 minimum_marker_duration_ms=minimum_marker_ms,
