@@ -32,6 +32,8 @@ class ProgressReporter:
         self._task_id = task_id
         self._manager = manager
         self._last = 0.0
+        self._last_stage = ""
+        self._last_logged_bucket = -1
 
     def __call__(self, progress: float, message: str = "") -> None:
         progress = max(0.0, min(1.0, float(progress)))
@@ -39,6 +41,15 @@ class ProgressReporter:
             progress = self._last
         self._last = progress
         self._manager._update(self._task_id, progress=progress, message=message or None)
+        bucket = int(progress * 10)
+        stage_changed = bool(message) and message != self._last_stage
+        if stage_changed or bucket > self._last_logged_bucket:
+            logger.info(
+                "Tâche %s — %s (%.0f%%)",
+                self._task_id, message or "Traitement en cours", progress * 100.0,
+            )
+            self._last_stage = message
+            self._last_logged_bucket = max(self._last_logged_bucket, bucket)
 
 
 class TaskManager:
@@ -54,6 +65,10 @@ class TaskManager:
                 raise ConflictError("task_already_running", "Ce traitement est déjà en cours pour cet épisode.")
             task = Task(uuid4().hex, kind, episode_id, TaskStatus.QUEUED, 0.0, None, None, now, now, None)
             self._tasks[task.id] = task
+        logger.info(
+            "Tâche mise en file : type=%s épisode=%s tâche=%s",
+            kind, episode_id, task.id,
+        )
         reporter = ProgressReporter(task.id, self)
         self._executor.submit(self._run, task.id, job, reporter)
         return task
@@ -81,15 +96,28 @@ class TaskManager:
 
     def _run(self, task_id: str, job: TaskJob, reporter: ProgressReporter) -> None:
         self._update(task_id, status=TaskStatus.RUNNING)
+        task = self.get(task_id)
+        logger.info(
+            "Démarrage de tâche : type=%s épisode=%s tâche=%s",
+            task.kind, task.episode_id, task_id,
+        )
         try:
             result = job(reporter)
         except ApplicationError as exc:
+            logger.error(
+                "Tâche échouée : épisode=%s tâche=%s code=%s message=%s",
+                task.episode_id, task_id, exc.code, exc.message,
+            )
             self._update(task_id, status=TaskStatus.FAILED, error=TaskError(exc.code, exc.message))
         except Exception:
             logger.exception("Échec inattendu de la tâche %s", task_id)
             self._update(task_id, status=TaskStatus.FAILED,
                          error=TaskError("task_failed", "Le traitement a échoué."))
         else:
+            logger.info(
+                "Tâche terminée : épisode=%s tâche=%s résultat=%s",
+                task.episode_id, task_id, result.get("status", "succès"),
+            )
             self._update(task_id, status=TaskStatus.SUCCEEDED, progress=1.0, message=None, result=result)
 
     def shutdown(self) -> None:
