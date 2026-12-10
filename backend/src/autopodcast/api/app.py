@@ -27,6 +27,7 @@ from autopodcast.application.montage import MontageService
 from autopodcast.application.tasks import TaskManager
 from autopodcast.application.voice_off_processing import VoiceOffProcessingService
 from autopodcast.config.settings import Settings
+from autopodcast.infrastructure.logging_config import configure_logging
 from autopodcast.infrastructure.storage.episode_artifacts import EpisodeArtifactStore
 from autopodcast.infrastructure.storage.json_episode_repository import JsonEpisodeRepository
 from autopodcast.infrastructure.storage.media_store import FileMediaStore
@@ -52,6 +53,7 @@ class TrailingSlashMiddleware:
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Construit l'application et assemble routeurs, erreurs et configuration."""
     settings = settings or Settings.from_environment()
+    configure_logging(settings.log_level)
 
     app = FastAPI(
         title="Auto Podcast API",
