@@ -2,7 +2,7 @@
 
 Backend Python modulaire de l'application Auto Podcast (FastAPI + Uvicorn).
 
-## État actuel (v0.2.1)
+## État actuel (v0.3.0)
 
 - API HTTP basée sur FastAPI, servie par Uvicorn (fabrique `api/app.py`, routeurs `APIRouter`).
 - API versionnée sous /api/v1, documentation OpenAPI interactive.
@@ -14,8 +14,10 @@ Backend Python modulaire de l'application Auto Podcast (FastAPI + Uvicorn).
 - Segmentation de la voix off (marqueurs de 20 s retirés, bornes persistées).
 - Planificateur de timeline du profil 01 : placement déterministe, validateur indépendant des règles A–G, rapport de validation consultable.
 - Mixeur DSP par blocs : ducking des chants sous les voix, fond dédié atténué, sorties WAV 16/24 bits ou float32, progression réelle.
-- Diffusion audio des résultats (montage, voix nettoyée, sources) avec support HTTP Range.
-- Tests automatisés : domaine, DSP et contrats HTTP (130 tests).
+- Diffusion audio des résultats (montage, voix nettoyée, sources) : flux continu à mémoire constante, support HTTP Range pour la recherche temporelle, mode téléchargement (`?download=1&filename=…`) avec `Content-Disposition: attachment` et nom de fichier RFC 5987, réponses HEAD acceptées pour la sondage de disponibilité.
+- Journal des traitements par tâche (`Task.logs`) : étapes horodatées avec niveau (info, succès, avertissement, erreur), noms de fichiers concernés et messages compréhensibles.
+- Noms de fichiers importés préservés (lettres accentuées conservées ; le fichier est stocké sous identifiant interne, le nom n'est jamais utilisé comme chemin).
+- Tests automatisés : domaine, DSP et contrats HTTP (143 tests).
 
 Le serveur ne contient pas les règles de montage. Celles-ci résident dans les services applicatifs et le domaine.
 
@@ -58,7 +60,7 @@ Tester l'API :
 - api/errors.py : erreurs au format `{"error": {"code", "message"}}` (404, 405, 422, 400 métier, 409 conflit, 413, 500 sans fuite de détails).
 - api/dependencies.py : dépendances centralisées (services, tâches).
 
-Les traitements longs (analyse, segmentation, montage) s'exécutent hors des requêtes HTTP via un `TaskManager` à un seul travailleur (en mémoire, sans queue externe) ; chaque tâche expose id, état, progression réelle, message courant, résultat et erreur.
+Les traitements longs (analyse, segmentation, montage) s'exécutent hors des requêtes HTTP via un `TaskManager` à un seul travailleur (en mémoire, sans queue externe) ; chaque tâche expose id, état, progression réelle, message courant, résultat, erreur et journal horodaté des étapes.
 
 ## Contrats API
 
@@ -126,7 +128,7 @@ Le fichier de sortie est un WAV float32. Le fichier source est préservé. Les s
 ## Montage automatique (profil 01)
 
 - domain/planning.py : placement déterministe (génériques protégés, voix dans l'ordre, chants associés aux voix, fond dédié en relais) et validateur indépendant des règles A–G.
-- application/montage.py : orchestration complète (segmentation si nécessaire, rééchantillonnage à la fréquence du projet, planification, validation, rendu) exécutée comme tâche longue avec progression.
+- application/montage.py : orchestration complète (segmentation si nécessaire, rééchantillonnage à la fréquence du projet, planification, validation, rendu) exécutée comme tâche longue avec progression et journal des étapes.
 - infrastructure/audio/audio_analysis.py : mesures et rééchantillonnage polyphase par blocs (résultat identique au traitement monobloc, mémoire bornée).
 - infrastructure/audio/mixer.py : mixage par blocs d'une seconde, enveloppes de ducking linéaires (attaque/relâchement), fondus de bornes 20 ms du fond et des chants.
 
@@ -136,6 +138,6 @@ Si une règle absolue ne peut pas être satisfaite (chant trop court, chant sans
 
 - Les formats lisibles dépendent des formats pris en charge par libsndfile/SoundFile (wav, flac, mp3, ogg à la lecture ; wav à l'écriture pour l'export v1).
 - Le seuil de silence par défaut (-40 dBFS) est une convention non calibrée sur les enregistrements du projet.
-- Les tâches sont gardées en mémoire (perdues au redémarrage) ; les artefacts persistés (bornes, timeline, rendu) restent consultables.
+- Les tâches et leur journal sont gardés en mémoire (perdus au redémarrage) ; les artefacts persistés (bornes, timeline, rendu) restent consultables.
 - Aucun mastering/loudness EBU R128 : le moteur mesure crête et RMS mais n'applique pas de normalisation (à spécifier).
 - La timeline est calculée par le moteur ; l'édition manuelle des blocs n'est pas prévue en v1.

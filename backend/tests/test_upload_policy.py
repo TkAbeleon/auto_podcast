@@ -13,6 +13,13 @@ class UploadPolicyTests(unittest.TestCase):
         self.assertEqual(self.policy.sanitize_filename("../../etc/voix off.WAV"), "voix_off.WAV")
         self.assertEqual(self.policy.sanitize_filename("C:\\tmp\\a.mp3"), "a.mp3")
 
+    def test_preserves_accents(self) -> None:
+        # Les lettres accentuées restent lisibles : le nom n'est jamais utilisé
+        # comme chemin de stockage (fichier identifié par UUID).
+        self.assertEqual(self.policy.sanitize_filename("Générique d'ouverture.wav"),
+                         "Générique_d'ouverture.wav")
+        self.assertEqual(self.policy.sanitize_filename("Épisode Été.flac"), "Épisode_Été.flac")
+
     def test_rejects_unsupported_extension(self) -> None:
         with self.assertRaises(ApplicationError) as ctx:
             self.policy.sanitize_filename("script.exe")
