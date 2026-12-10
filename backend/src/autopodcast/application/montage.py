@@ -480,7 +480,9 @@ class MontageService:
         if voice is None or voice_clean is None:
             return ()
         source = self._media.source_path(voice)
+        work_audio = self._media.work_path(episode_id, "audio_placeholder").parent / "audio"
         try:
+            source = ensure_soundfile_compatible(source, work_audio, voice.id)
             settings = SilenceMarkerSettings(
                 silence_threshold_dbfs=self._threshold_for(episode_id)
             )
