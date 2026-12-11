@@ -35,13 +35,13 @@ Depuis la racine du dépôt, `./start-with-venv.sh` fait tout (venv, dépendance
 
 Puis, depuis le dossier backend :
 
-    PYTHONPATH=src uvicorn autopodcast.api.app:get_app --factory --host 127.0.0.1 --port 8765
+    PYTHONPATH=src uvicorn autopodcast.api.app:get_app --factory --host 0.0.0.0 --port 8765
 
 Ou, avec la configuration par variables d'environnement :
 
     PYTHONPATH=src python -m autopodcast
 
-Interface Web : http://127.0.0.1:8765/app/
+Interface Web : http://127.0.0.1:8765/app/ (local) ou http://<IP_DU_SERVEUR>:8765/app/ (réseau local).
 Documentation OpenAPI interactive : http://127.0.0.1:8765/api/v1/docs
 
 Adresse locale par défaut :
@@ -71,7 +71,7 @@ Les traitements longs (analyse, segmentation, montage) s'exécutent hors des req
 
 | Variable | Valeur par défaut | Description |
 |---|---|---|
-| AUTO_PODCAST_HOST | 127.0.0.1 | Adresse d'écoute |
+| AUTO_PODCAST_HOST | 0.0.0.0 | Adresse d'écoute |
 | AUTO_PODCAST_PORT | 8765 | Port HTTP |
 | AUTO_PODCAST_LOG_LEVEL | INFO | Niveau de journalisation |
 | AUTO_PODCAST_DATA_DIR | data/ à la racine | Métadonnées, sources et résultats des épisodes |
