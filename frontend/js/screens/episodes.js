@@ -1,18 +1,22 @@
 // Écran Épisodes : liste, filtres, assistant de création en 4 étapes,
-// gestion (renommer, supprimer) et accès à l'éditeur.
+// gestion (renommer, supprimer), voix off nettoyée (écoute + téléchargement)
+// et accès à l'éditeur.
 
 import {
   listEpisodes, createEpisode, deleteEpisode, renameEpisode,
   listMedia, importMedia, deleteMedia, setMediaOrder,
-  startAnalysis, waitForTask, getAnalysis, getEpisode,
+  startAnalysis, startSegmentation, waitForTask, getAnalysis, getEpisode,
+  audioUrl, downloadUrl, audioAvailable,
 } from "../api.js";
 import {
-  el, clear, formatDate, formatDuration, formatSize, statusBadge,
+  el, formatDate, formatDuration, formatSize, statusBadge,
   errorBox, infoBox, ROLE_LABELS,
 } from "../format.js";
+import { icon } from "../icons.js";
+import { toast, confirmDialog, iconButton, setBusy } from "../ui.js";
 
 export function renderEpisodes(container, params = {}) {
-  clear(container);
+  clearScreen(container);
   const layout = el("div", { className: "episodes-layout" });
   const listPane = el("div", { className: "episodes-list-pane" });
   const wizardPane = el("div", { className: "episodes-wizard-pane" });
@@ -29,8 +33,9 @@ export function renderEpisodes(container, params = {}) {
 
 function renderListPane(pane) {
   const header = el("div", { className: "pane-header" },
-    el("h2", {}, "Épisodes"),
-    el("button", { className: "btn btn-primary", type: "button" }, "Créer un épisode"),
+    el("h2", {}, icon("podcasts", { size: 20 }), "Épisodes"),
+    el("button", { className: "btn btn-primary", type: "button" },
+      icon("plus", { size: 16 }), "Créer un épisode"),
   );
   const searchInput = el("input", {
     type: "search", placeholder: "Rechercher un épisode…", "aria-label": "Rechercher un épisode",
@@ -95,35 +100,44 @@ function renderListPane(pane) {
 function episodeRow(episode, onChange) {
   const row = el("div", { className: "row row-horizontal" });
   const main = el("div", { className: "row-main" },
-    el("strong", {}, episode.title),
+    el("strong", {}, icon("podcasts", { size: 14 }), episode.title),
     el("span", { className: "muted" },
       `Profil ${episode.profile_id} · modifié le ${formatDate(episode.updated_at)}`),
   );
   row.append(main, statusBadge(episode.status));
 
   const actions = el("div", { className: "row-actions" });
-  actions.append(el("a", { className: "btn btn-secondary", href: `#editeur/${episode.id}` }, "Ouvrir"));
-  actions.append(el("a", { className: "btn btn-secondary", href: `#export/${episode.id}` }, "Exporter"));
+  actions.append(el("a", { className: "btn btn-secondary", href: `#editeur/${episode.id}` },
+    icon("timeline", { size: 16 }), "Ouvrir"));
+  actions.append(el("a", { className: "btn btn-secondary", href: `#export/${episode.id}` },
+    icon("download", { size: 16 }), "Export"));
 
-  const renameButton = el("button", { className: "btn btn-ghost", type: "button" }, "Renommer");
+  const renameButton = iconButton("edit", null, { className: "btn btn-ghost btn-icon", tooltip: `Renommer ${episode.title}` });
   renameButton.addEventListener("click", async () => {
     const title = window.prompt("Nouveau titre de l'épisode :", episode.title);
     if (!title) return;
     try {
       await renameEpisode(episode.id, title);
+      toast("Épisode renommé", { kind: "success" });
       await onChange();
     } catch (error) {
-      window.alert(error.message);
+      toast(error.message, { kind: "error" });
     }
   });
-  const deleteButton = el("button", { className: "btn btn-ghost btn-danger", type: "button" }, "Supprimer");
+  const deleteButton = iconButton("delete", null, { className: "btn btn-ghost btn-danger btn-icon", tooltip: `Supprimer ${episode.title}` });
   deleteButton.addEventListener("click", async () => {
-    if (!window.confirm(`Supprimer définitivement « ${episode.title} » et tous ses fichiers ?`)) return;
+    const confirmed = await confirmDialog({
+      title: "Supprimer l'épisode",
+      message: `Supprimer définitivement « ${episode.title} » et tous ses fichiers (sources, travail, rendus) ?`,
+      confirmLabel: "Supprimer définitivement", danger: true,
+    });
+    if (!confirmed) return;
     try {
       await deleteEpisode(episode.id);
+      toast("Épisode supprimé", { kind: "success" });
       await onChange();
     } catch (error) {
-      window.alert(error.message);
+      toast(error.message, { kind: "error" });
     }
   });
   actions.append(renameButton, deleteButton);
@@ -132,19 +146,19 @@ function episodeRow(episode, onChange) {
 }
 
 // ---------------------------------------------------------------------------
-// Assistant de création (4 étapes : informations, import, rôles, vérification)
+// Assistant de création (4 étapes : informations, import, vérification, éditeur)
 // ---------------------------------------------------------------------------
 
 const IMPORT_SLOTS = [
-  { role: "voice_off", label: "Voix off (source unique)", hint: "Un seul fichier : même narrateur, silences d'au moins 20 s entre interventions." },
-  { role: "opening_jingle", label: "Générique d'ouverture", hint: "Élément protégé, placé tel quel en début d'émission." },
-  { role: "ending_jingle", label: "Générique de fin", hint: "Élément protégé, placé tel quel en fin d'émission." },
-  { role: "dedicated_bed", label: "Fond dédié", hint: "Accompagne la première et la dernière voix ; marge de 5 s maximum." },
+  { role: "voice_off", label: "Voix off (source unique)", hint: "Un seul fichier : même narrateur, silences d'au moins 20 s entre interventions.", iconName: "mic" },
+  { role: "opening_jingle", label: "Générique d'ouverture", hint: "Élément protégé, placé tel quel en début d'émission.", iconName: "wave" },
+  { role: "ending_jingle", label: "Générique de fin", hint: "Élément protégé, placé tel quel en fin d'émission.", iconName: "wave" },
+  { role: "dedicated_bed", label: "Fond dédié", hint: "Accompagne la première et la dernière voix ; marge de 5 s maximum.", iconName: "music" },
 ];
 
 function renderWizard(pane, params) {
   const card = el("section", { className: "card wizard" });
-  const title = el("h2", {}, "Nouvel épisode");
+  const title = el("h2", {}, icon("plus", { size: 20 }), "Nouvel épisode");
   card.append(title);
   pane.append(card);
 
@@ -160,10 +174,11 @@ function renderWizard(pane, params) {
   const createForm = el("form", { className: "form" },
     el("label", {}, "Titre de l'épisode", titleInput),
     el("label", {}, "Profil de podcast", profileSelect),
-    el("button", { className: "btn btn-primary", type: "submit" }, "Créer le brouillon"),
+    el("button", { className: "btn btn-primary", type: "submit" },
+      icon("plus", { size: 16 }), "Créer le brouillon"),
     createMessage,
   );
-  step1.append(el("h3", {}, "Étape 1 — Informations"), createForm);
+  step1.append(stepHeading(1, "Informations"), createForm);
   card.append(step1);
 
   // Étapes suivantes : affichées après création du brouillon.
@@ -193,9 +208,11 @@ function renderWizard(pane, params) {
       titleInput.value = "";
       await refreshMedia();
       revealSteps();
+      toast("Brouillon créé : importez vos médias", { kind: "success" });
       document.dispatchEvent(new CustomEvent("ap:episode-created", { detail: state.episode }));
     } catch (error) {
       createMessage.textContent = error.message;
+      toast(error.message, { kind: "error" });
     }
   });
 
@@ -215,14 +232,21 @@ function renderWizard(pane, params) {
     step3.hidden = false;
     step4.hidden = false;
     title.replaceChildren(
+      icon("plus", { size: 20 }),
       document.createTextNode("Nouvel épisode"),
       el("span", { className: "wizard-episode-title muted" }, ` — ${state.episode.title}`),
     );
   }
 }
 
+function stepHeading(number, text) {
+  return el("h3", {},
+    el("span", { className: "step-number", "aria-hidden": "true" }, String(number)),
+    text);
+}
+
 function buildStep2(step, state) {
-  step.append(el("h3", {}, "Étape 2 — Import des médias"));
+  step.append(stepHeading(2, "Import des médias"));
   const message = el("p", { className: "muted", role: "status" });
   const slots = el("div", { className: "import-slots" });
   const songsBox = el("div", { className: "import-songs" });
@@ -236,14 +260,6 @@ function buildStep2(step, state) {
   async function refresh() {
     if (!state.episode) return;
     state.media = await listMedia(state.episode.id);
-    const sessionsProfile = state.episode.profile_id === "sessions-voix-off";
-    songsBox.hidden = sessionsProfile;
-    for (const slotNode of slots.children) {
-      const role = slotNode.dataset.role;
-      slotNode.hidden = sessionsProfile && !["voice_off", "opening_jingle", "ending_jingle"].includes(role);
-      if (!sessionsProfile && role === "voice_off") slotNode.querySelector(".slot-hint").textContent = "Un seul fichier : interventions séparées par un silence de 20 secondes minimum.";
-      if (sessionsProfile && role === "voice_off") slotNode.querySelector(".slot-hint").textContent = "Un seul fichier : chaque silence continu d'au moins 7 s sépare deux podcasts.";
-    }
     drawSlots();
     drawSongs();
   }
@@ -280,17 +296,25 @@ function buildStep2(step, state) {
     songs.forEach((song, index) => {
       const row = el("div", { className: "row row-horizontal" },
         el("div", { className: "row-main" },
-          el("strong", {}, `Chant ${index + 1}`),
+          el("strong", {}, icon("music", { size: 14 }), `Chant ${index + 1}`),
           el("span", { className: "muted" }, `${song.original_filename} (${formatSize(song.size_bytes)})`),
         ),
       );
       const actions = el("div", { className: "row-actions" });
-      const up = el("button", { className: "btn btn-ghost", type: "button", disabled: index === 0 }, "↑");
-      const down = el("button", { className: "btn btn-ghost", type: "button", disabled: index === songs.length - 1 }, "↓");
-      const remove = el("button", { className: "btn btn-ghost btn-danger", type: "button" }, "Supprimer");
+      const up = iconButton("arrowUp", null, { className: "btn btn-ghost btn-icon", tooltip: "Monter le chant" });
+      const down = iconButton("arrowDown", null, { className: "btn btn-ghost btn-icon", tooltip: "Descendre le chant" });
+      const remove = iconButton("delete", null, { className: "btn btn-ghost btn-danger btn-icon", tooltip: `Supprimer ${song.original_filename}` });
+      up.disabled = index === 0;
+      down.disabled = index === songs.length - 1;
       up.addEventListener("click", () => reorder(song, songs[index - 1], refresh, message));
       down.addEventListener("click", () => reorder(song, songs[index + 1], refresh, message));
       remove.addEventListener("click", async () => {
+        const confirmed = await confirmDialog({
+          title: "Supprimer le chant",
+          message: `Supprimer « ${song.original_filename} » ?`,
+          confirmLabel: "Supprimer", danger: true,
+        });
+        if (!confirmed) return;
         try {
           await deleteMedia(state.episode.id, song.id);
           await refresh();
@@ -316,12 +340,13 @@ async function reorder(song, other, refresh, message) {
 
 function importSlot(slot, state, refresh, message) {
   const picker = el("input", { type: "file", accept: ".wav,.flac,.mp3,.ogg", hidden: true });
-  const button = el("button", { className: "btn btn-secondary", type: "button" }, "Importer…");
+  const button = el("button", { className: "btn btn-secondary", type: "button" },
+    icon("upload", { size: 16 }), "Importer…");
   const status = el("span", { className: "slot-status muted" }, "Aucun fichier importé.");
   const preview = el("audio", { controls: true, hidden: true, className: "slot-preview" });
   const node = el("div", { className: "import-slot", dataset: { role: slot.role } },
     el("div", { className: "slot-head" },
-      el("strong", {}, slot.label),
+      el("strong", { className: "slot-label" }, icon(slot.iconName, { size: 16 }), slot.label),
       status,
     ),
     el("p", { className: "muted slot-hint" }, slot.hint),
@@ -336,9 +361,11 @@ function importSlot(slot, state, refresh, message) {
     try {
       await importMedia(state.episode.id, slot.role, file);
       message.textContent = "";
+      toast(`${file.name} importé`, { kind: "success" });
       await refresh();
     } catch (error) {
       message.textContent = error.message;
+      toast(error.message, { kind: "error" });
     }
     picker.value = "";
   });
@@ -347,7 +374,8 @@ function importSlot(slot, state, refresh, message) {
 
 function songImporter(state, refresh, message) {
   const picker = el("input", { type: "file", accept: ".wav,.flac,.mp3,.ogg", multiple: true, hidden: true });
-  const button = el("button", { className: "btn btn-secondary", type: "button" }, "Importer des chants…");
+  const button = el("button", { className: "btn btn-secondary", type: "button" },
+    icon("upload", { size: 16 }), "Importer des chants…");
   button.addEventListener("click", () => picker.click());
   picker.addEventListener("change", async () => {
     message.textContent = "Import des chants…";
@@ -356,9 +384,11 @@ function songImporter(state, refresh, message) {
         await importMedia(state.episode.id, "song", file);
       }
       message.textContent = "";
+      toast(`${picker.files.length} chant(s) importé(s)`, { kind: "success" });
       await refresh();
     } catch (error) {
       message.textContent = error.message;
+      toast(error.message, { kind: "error" });
     }
     picker.value = "";
   });
@@ -368,10 +398,11 @@ function songImporter(state, refresh, message) {
 }
 
 function buildStep3(step, state) {
-  step.append(el("h3", {}, "Étape 3 — Vérification et analyse"));
+  step.append(stepHeading(3, "Vérification et analyse"));
   const message = el("p", { className: "muted", role: "status" });
   const recap = el("div", { className: "list" });
-  const analyzeButton = el("button", { className: "btn btn-primary", type: "button" }, "Analyser les médias");
+  const analyzeButton = el("button", { className: "btn btn-primary", type: "button" },
+    icon("search", { size: 16 }), "Analyser les médias");
   const progressBar = el("div", { className: "progress", hidden: true },
     el("div", { className: "progress-bar" }));
   const progressLabel = el("p", { className: "muted" });
@@ -380,7 +411,7 @@ function buildStep3(step, state) {
 
   analyzeButton.addEventListener("click", async () => {
     if (!state.episode) return;
-    analyzeButton.disabled = true;
+    setBusy(analyzeButton, "Analyse en cours…", true);
     progressBar.hidden = false;
     try {
       const task = await startAnalysis(state.episode.id);
@@ -390,11 +421,13 @@ function buildStep3(step, state) {
       });
       if (finished.status === "failed") throw new Error(finished.error.message);
       message.textContent = "Analyse terminée.";
+      toast("Analyse terminée", { kind: "success" });
       await showReport();
     } catch (error) {
       message.textContent = error.message;
+      toast(error.message, { kind: "error" });
     } finally {
-      analyzeButton.disabled = false;
+      setBusy(analyzeButton, "", false);
       progressBar.hidden = true;
     }
   });
@@ -410,6 +443,64 @@ function buildStep3(step, state) {
       ));
     }
     await showReport().catch(() => { report.replaceChildren(); });
+    await refreshCleanedBox();
+  }
+
+  // Voix off nettoyée : résultat du découpage automatique par silences.
+  const cleanedBox = el("div", { className: "import-slot" });
+  step.append(cleanedBox);
+
+  async function refreshCleanedBox() {
+    cleanedBox.replaceChildren();
+    const hasVoice = state.media.some((m) => m.role === "voice_off");
+    if (!hasVoice) return;
+    cleanedBox.append(
+      el("strong", { className: "slot-label" }, icon("scissors", { size: 16 }), "Voix off nettoyée (découpage par silences)"),
+      el("p", { className: "muted slot-hint" },
+        "Interventions conservées dans l'ordre, marqueurs de 20 s retirés. Le résultat est disponible après segmentation ou génération du montage."),
+    );
+    const controls = el("div", { className: "slot-controls" });
+    const segmentButton = el("button", { className: "btn btn-secondary", type: "button" },
+      icon("scissors", { size: 16 }), "Segmenter maintenant");
+    const listen = el("a", { className: "btn btn-secondary", href: "#", hidden: true },
+      icon("headphones", { size: 16 }), "Écouter");
+    const download = el("a", { className: "btn btn-primary", href: "#", hidden: true },
+      icon("download", { size: 16 }), "Télécharger");
+    controls.append(segmentButton, listen, download);
+    cleanedBox.append(controls);
+
+    segmentButton.addEventListener("click", async () => {
+      setBusy(segmentButton, "Segmentation en cours…", true);
+      try {
+        const task = await startSegmentation(state.episode.id);
+        const finished = await waitForTask(task.id, (tick) => {
+          message.textContent = tick.message ?? "Segmentation en cours…";
+        });
+        if (finished.status === "failed") throw new Error(finished.error.message);
+        message.textContent = "Segmentation terminée.";
+        toast("Segmentation terminée", { kind: "success" });
+        await refreshCleanedBox();
+      } catch (error) {
+        message.textContent = error.message;
+        toast(error.message, { kind: "error" });
+      } finally {
+        setBusy(segmentButton, "", false);
+      }
+    });
+
+    const available = await audioAvailable(audioUrl.voiceOffClean(state.episode.id));
+    if (available) {
+      listen.href = audioUrl.voiceOffClean(state.episode.id);
+      listen.target = "_blank";
+      listen.rel = "noopener";
+      download.href = downloadUrl.voiceOffClean(state.episode.id, "voix_off_nettoyee.wav");
+      download.setAttribute("download", "voix_off_nettoyee.wav");
+      listen.hidden = false;
+      download.hidden = false;
+    } else {
+      cleanedBox.append(el("p", { className: "muted slot-hint" },
+        "Piste non générée pour le moment."));
+    }
   }
 
   async function showReport() {
@@ -436,12 +527,17 @@ function buildStep3(step, state) {
 }
 
 function buildStep4(step, state) {
-  step.append(el("h3", {}, "Étape 4 — Ouvrir l'éditeur"));
+  step.append(stepHeading(4, "Ouvrir l'éditeur"));
   const message = el("p", { className: "muted" },
     "Une fois les médias analysés, ouvrez l'éditeur : la génération du montage y est lancée.");
-  const openLink = el("a", { className: "btn btn-primary" }, "Ouvrir l'éditeur");
+  const openLink = el("a", { className: "btn btn-primary" },
+    icon("timeline", { size: 16 }), "Ouvrir l'éditeur");
   step.append(message, openLink);
   const sync = () => { openLink.href = state.episode ? `#editeur/${state.episode.id}` : "#editeur"; };
   sync();
   document.addEventListener("ap:episode-created", sync);
+}
+
+function clearScreen(container) {
+  container.replaceChildren();
 }
