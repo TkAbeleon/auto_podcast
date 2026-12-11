@@ -318,18 +318,19 @@ export async function renderEditor(container, params = {}) {
     downloadCard.append(
       el("h2", {}, icon("download", { size: 20 }), "Résultat final"),
       el("p", { className: "muted" },
-        "Le fichier est servi en flux continu par le moteur : le téléchargement fonctionne pour les rendus longs."),
+        "Les fichiers sont servis en flux continu par le moteur : le téléchargement fonctionne pour les rendus longs."),
     );
     const body = el("div", { className: "export-actions" });
     const download = el("a", { className: "btn btn-primary", href: "#", hidden: true },
       icon("download", { size: 16 }), "Télécharger le montage (WAV)");
     const listen = el("a", { className: "btn btn-secondary", href: "#", hidden: true },
       icon("headphones", { size: 16 }), "Ouvrir dans un onglet");
+    const outputsList = el("div", { className: "list" });
     const unavailable = el("p", { className: "muted export-download-note", role: "status" },
       "Aucun rendu disponible : générez le montage pour activer le téléchargement.");
     body.append(download, listen);
-    downloadCard.append(body, unavailable);
-    state.downloadRefs = { download, listen, unavailable };
+    downloadCard.append(body, outputsList, unavailable);
+    state.downloadRefs = { download, listen, unavailable, outputsList };
     updateDownloadCard();
   }
 
@@ -339,7 +340,31 @@ export async function renderEditor(container, params = {}) {
     if (!render) {
       refs.download.hidden = true;
       refs.listen.hidden = true;
+      refs.outputsList.replaceChildren();
       refs.unavailable.hidden = false;
+      refs.unavailable.textContent = "Aucun rendu disponible : générez le montage pour activer le téléchargement.";
+      return;
+    }
+    // Profil sessions (02) : plusieurs podcasts autonomes générés.
+    if (Array.isArray(render.outputs) && render.outputs.length > 0) {
+      refs.download.hidden = true;
+      refs.listen.hidden = true;
+      refs.unavailable.hidden = true;
+      refs.outputsList.replaceChildren();
+      for (const output of render.outputs) {
+        refs.outputsList.append(el("div", { className: "row row-horizontal" },
+          el("div", { className: "row-main" },
+            el("strong", {}, icon("podcasts", { size: 14 }), `Podcast ${output.index}`),
+            el("span", { className: "muted" },
+              `${output.filename} · ${formatDuration(output.duration_ms)} · ${formatSize(output.size_bytes)} · crête ${formatDb(output.peak_dbfs)}`),
+          ),
+          el("a", {
+            className: "btn btn-primary",
+            href: downloadUrl.output(state.episode.id, output.filename, output.filename),
+            download: output.filename,
+          }, icon("download", { size: 16 }), "Télécharger"),
+        ));
+      }
       return;
     }
     const url = audioUrl.montage(state.episode.id);
@@ -349,10 +374,12 @@ export async function renderEditor(container, params = {}) {
       // bouton qui enregistrerait une réponse d'erreur.
       refs.download.hidden = true;
       refs.listen.hidden = true;
+      refs.outputsList.replaceChildren();
       refs.unavailable.hidden = false;
       refs.unavailable.textContent = "Le fichier du rendu est introuvable sur le serveur : relancez la génération.";
       return;
     }
+    refs.outputsList.replaceChildren();
     const filename = suggestFilename(state.episode.title, render.duration_ms);
     refs.download.href = downloadUrl.montage(state.episode.id, filename);
     refs.download.setAttribute("download", filename);
