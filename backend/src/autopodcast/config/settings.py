@@ -18,7 +18,8 @@ DEFAULT_MAX_UPLOAD_BYTES = 5 * 1024 * 1024 * 1024
 class Settings:
     """Configuration immuable du backend."""
 
-    host: str = "127.0.0.1"
+    # Écoute sur toutes les interfaces réseau ; l'accès reste limité par le pare-feu.
+    host: str = "0.0.0.0"
     port: int = 8765
     log_level: str = "INFO"
     frontend_dir: Path = _DEFAULT_FRONTEND_DIR
@@ -30,7 +31,7 @@ class Settings:
     @classmethod
     def from_environment(cls) -> "Settings":
         """Construit la configuration depuis les variables d'environnement."""
-        host = os.getenv("AUTO_PODCAST_HOST", "127.0.0.1").strip()
+        host = os.getenv("AUTO_PODCAST_HOST", "0.0.0.0").strip()
         raw_port = os.getenv("AUTO_PODCAST_PORT", "8765").strip()
         log_level = os.getenv("AUTO_PODCAST_LOG_LEVEL", "INFO").strip().upper()
 
