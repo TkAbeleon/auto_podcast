@@ -7,10 +7,13 @@ Les tâches longues peuvent rapporter leur progression au fil du traitement
 via un callback : le rendu du mixage signale chaque bloc traité, la
 segmentation reste grossière (le segmenteur DSP n'émet pas d'étape intermédiaire).
 
-Chaque tâche tient aussi un journal d'étapes horodaté (``Task.logs``) :
-le rapporteur enregistre les messages de progression (sans dupliquer deux
-messages consécutifs identiques — le mixage signale chaque bloc) et les
-services peuvent ajouter des entrées structurées via ``reporter.log``.
+Deux niveaux de traçabilité sont tenus pour chaque tâche :
+- les **logs applicatifs** (module ``autopodcast.application.tasks``) :
+  changement d'étape ou tranche de progression de 10 %, cycle de vie complet ;
+- le **journal de la tâche** (``Task.logs``, exposé par l'API) : entrées
+  horodatées avec niveau, alimentées par les messages de progression
+  (sans dupliquer deux messages consécutifs identiques — le mixage signale
+  chaque bloc) et par les services via ``reporter.log``.
 """
 
 from collections.abc import Callable
@@ -27,20 +30,23 @@ from autopodcast.domain.tasks import Task, TaskLogEntry, TaskError, TaskStatus
 
 logger = logging.getLogger(__name__)
 
-TaskJob = Callable[["TaskReporter"], dict[str, Any]]
+TaskJob = Callable[["ProgressReporter"], dict[str, Any]]
 
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-class TaskReporter:
-    """Fusionne les signalements concurrents, borne la progression et tient le journal."""
+class ProgressReporter:
+    """Fusionne les signalements concurrents, borne la progression, tient le
+    journal de la tâche et trace les étapes dans les logs applicatifs."""
 
     def __init__(self, task_id: str, manager: "TaskManager") -> None:
         self._task_id = task_id
         self._manager = manager
         self._last = 0.0
+        self._last_stage = ""
+        self._last_logged_bucket = -1
         self._last_message: str | None = None
 
     def __call__(self, progress: float, message: str = "") -> None:
@@ -49,14 +55,36 @@ class TaskReporter:
             progress = self._last
         self._last = progress
         if message and message != self._last_message:
-            self.log(message)
+            self._append_journal(message, "info")
             self._last_message = message
         self._manager._update(self._task_id, progress=progress, message=message or None)
+        # Logs applicatifs : changement d'étape ou tranche de 10 % franchie.
+        # Les mises à jour très rapprochées restent visibles dans l'état de
+        # tâche mais ne saturent pas le journal applicatif.
+        bucket = int(progress * 10)
+        stage_changed = bool(message) and message != self._last_stage
+        if stage_changed or bucket > self._last_logged_bucket:
+            logger.info(
+                "Tâche %s — %s (%.0f%%)",
+                self._task_id, message or "Traitement en cours", progress * 100.0,
+            )
+            self._last_stage = message
+            self._last_logged_bucket = max(self._last_logged_bucket, bucket)
 
     def log(self, message: str, level: str = "info") -> None:
         """Ajoute une entrée horodatée au journal de la tâche."""
+        self._append_journal(message, level)
+
+    def _append_journal(self, message: str, level: str) -> None:
         entry = TaskLogEntry(timestamp=_now_iso(), level=level, message=message)
-        self._manager._append_log(self._task_id, entry)
+        append = getattr(self._manager, "_append_log", None)
+        if callable(append):
+            append(self._task_id, entry)
+
+
+# Ancien nom du rapporteur, conservé pour compatibilité : la classe tient
+# désormais aussi le journal de la tâche.
+TaskReporter = ProgressReporter
 
 
 class TaskManager:
@@ -73,7 +101,11 @@ class TaskManager:
             task = Task(uuid4().hex, kind, episode_id, TaskStatus.QUEUED, 0.0, None, None, now, now,
                         logs=(TaskLogEntry(_now_iso(), "info", "Tâche en file d'attente"),))
             self._tasks[task.id] = task
-        reporter = TaskReporter(task.id, self)
+        logger.info(
+            "Tâche mise en file : type=%s épisode=%s tâche=%s",
+            kind, episode_id, task.id,
+        )
+        reporter = ProgressReporter(task.id, self)
         self._executor.submit(self._run, task.id, job, reporter)
         return task
 
@@ -103,13 +135,22 @@ class TaskManager:
             task = self._tasks[task_id]
             self._tasks[task_id] = replace(task, logs=task.logs + (entry,))
 
-    def _run(self, task_id: str, job: TaskJob, reporter: TaskReporter) -> None:
+    def _run(self, task_id: str, job: TaskJob, reporter: ProgressReporter) -> None:
         self._update(task_id, status=TaskStatus.RUNNING)
+        task = self.get(task_id)
         reporter.log("Traitement démarré")
+        logger.info(
+            "Démarrage de tâche : type=%s épisode=%s tâche=%s",
+            task.kind, task.episode_id, task_id,
+        )
         try:
             result = job(reporter)
         except ApplicationError as exc:
             reporter.log(f"Échec : {exc.message}", level="error")
+            logger.error(
+                "Tâche échouée : épisode=%s tâche=%s code=%s message=%s",
+                task.episode_id, task_id, exc.code, exc.message,
+            )
             self._update(task_id, status=TaskStatus.FAILED, error=TaskError(exc.code, exc.message))
         except Exception:
             logger.exception("Échec inattendu de la tâche %s", task_id)
@@ -118,6 +159,11 @@ class TaskManager:
                          error=TaskError("task_failed", "Le traitement a échoué."))
         else:
             reporter.log("Traitement terminé", level="success")
+            result_status = result.get("status", "succès") if isinstance(result, dict) else "succès"
+            logger.info(
+                "Tâche terminée : épisode=%s tâche=%s résultat=%s",
+                task.episode_id, task_id, result_status,
+            )
             self._update(task_id, status=TaskStatus.SUCCEEDED, progress=1.0, message=None, result=result)
 
     def shutdown(self) -> None:

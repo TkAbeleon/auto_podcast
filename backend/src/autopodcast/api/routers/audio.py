@@ -2,6 +2,7 @@
 
 Artefacts disponibles par épisode :
 - ``montage`` : mélange final rendu (output/montage.wav) ;
+- ``outputs/<filename>`` : sorties multiples du profil sessions ;
 - ``voice-off-clean`` : piste de voix off nettoyée (work/voice_off_clean.wav) ;
 - ``media/<media_id>`` : source importée, pour l'aperçu dans la bibliothèque.
 
@@ -37,19 +38,55 @@ _RANGE_HEADER = re.compile(r"bytes=(\d*)-(\d*)$")
 _CHUNK_SIZE = 256 * 1024
 
 
-@router.api_route("/montage", methods=["GET", "HEAD"],
-                  summary="Écouter ou télécharger le montage final")
+def _safe_output_path(service: MediaServiceDep, episode_id: str, name: str) -> Path:
+    """Résout un chemin de sortie en traduisant un identifiant invalide en 404
+    (les autres routeurs valident d'abord l'épisode ; ici on touche les chemins
+    directement, donc la ValueError du magasin doit rester un 404, pas un 500)."""
+    try:
+        return service.output_path(episode_id, name)
+    except ValueError as exc:
+        raise NotFoundError("episode_not_found", "Cet épisode n'existe pas.") from exc
+
+
+@router.get("/montage", summary="Écouter ou télécharger le montage final")
+@router.head("/montage", include_in_schema=False)
 def get_montage_audio(episode_id: str, request: Request, service: MediaServiceDep) -> StreamingResponse:
-    path = service.output_path(episode_id, "montage.wav")
+    path = _safe_output_path(service, episode_id, "montage.wav")
     if not path.is_file():
         raise NotFoundError("artifact_not_found", "Le montage final n'a pas encore été généré.")
     return _serve_file(path, request, "montage.wav")
 
 
-@router.api_route("/voice-off-clean", methods=["GET", "HEAD"],
-                  summary="Écouter ou télécharger la piste de voix off nettoyée")
+@router.get("/outputs/{filename}", summary="Écouter ou télécharger une sortie générée (profil sessions)")
+@router.head("/outputs/{filename}", include_in_schema=False)
+def get_generated_output(episode_id: str, filename: str, request: Request,
+                         service: MediaServiceDep) -> StreamingResponse:
+    # Seuls les fichiers explicitement déclarés dans le manifeste sont accessibles.
+    manifest_path = _safe_output_path(service, episode_id, "montage.json")
+    if not manifest_path.is_file():
+        raise NotFoundError("artifact_not_found", "Aucune sortie générée.")
+    try:
+        import json
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise NotFoundError("artifact_not_found", "Le manifeste des sorties est illisible.")
+    outputs = manifest.get("outputs", []) if isinstance(manifest, dict) else []
+    allowed = {item.get("filename") for item in outputs if isinstance(item, dict)}
+    if filename not in allowed or not re.fullmatch(r"[A-Za-z0-9_-]+_[1-9][0-9]*\.wav", filename):
+        raise NotFoundError("artifact_not_found", "Cette sortie n'existe pas.")
+    path = _safe_output_path(service, episode_id, filename)
+    if not path.is_file():
+        raise NotFoundError("artifact_not_found", "Le fichier de sortie est introuvable.")
+    return _serve_file(path, request, filename)
+
+
+@router.get("/voice-off-clean", summary="Écouter ou télécharger la piste de voix off nettoyée")
+@router.head("/voice-off-clean", include_in_schema=False)
 def get_clean_voice_audio(episode_id: str, request: Request, service: MediaServiceDep) -> StreamingResponse:
-    path = service.work_path(episode_id, "voice_off_clean.wav")
+    try:
+        path = service.work_path(episode_id, "voice_off_clean.wav")
+    except ValueError as exc:
+        raise NotFoundError("episode_not_found", "Cet épisode n'existe pas.") from exc
     if not path.is_file():
         raise NotFoundError(
             "artifact_not_found", "La piste nettoyée n'existe pas : segmentez d'abord la voix off."
@@ -57,13 +94,17 @@ def get_clean_voice_audio(episode_id: str, request: Request, service: MediaServi
     return _serve_file(path, request, "voice_off_clean.wav")
 
 
-@router.api_route("/media/{media_id}", methods=["GET", "HEAD"],
-                  summary="Aperçu d'un média importé")
+@router.get("/media/{media_id}", summary="Aperçu d'un média importé")
+@router.head("/media/{media_id}", include_in_schema=False)
 def get_media_audio(
     episode_id: str, media_id: str, request: Request, service: MediaServiceDep,
 ) -> StreamingResponse:
+    try:
+        media_items = service.list_media(episode_id)
+    except ValueError as exc:
+        raise NotFoundError("episode_not_found", "Cet épisode n'existe pas.") from exc
     item = next(
-        (m for m in service.list_media(episode_id) if m.id == media_id), None
+        (m for m in media_items if m.id == media_id), None
     )
     if item is None:
         raise NotFoundError("media_not_found", "Le média demandé n'existe pas.")
