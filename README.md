@@ -51,9 +51,9 @@ Méthode manuelle :
 
     pip install -r requirements.txt
     cd backend
-    PYTHONPATH=src uvicorn autopodcast.api.app:get_app --factory --host 127.0.0.1 --port 8765
+    PYTHONPATH=src uvicorn autopodcast.api.app:get_app --factory --host 0.0.0.0 --port 8765
 
-**Interface Web : http://127.0.0.1:8765/app/** — Documentation OpenAPI : http://127.0.0.1:8765/api/v1/docs. Voir [backend/README.md](backend/README.md).
+**Interface Web : http://127.0.0.1:8765/app/ (local) ou http://<IP_DU_SERVEUR>:8765/app/ (réseau local).** — Documentation OpenAPI : http://127.0.0.1:8765/api/v1/docs. Voir [backend/README.md](backend/README.md).
 
 ## 4. Maquettes de l'interface
 
@@ -154,9 +154,7 @@ cd backend
 PYTHONPATH=src python -m autopodcast
 ```
 
-Adresse locale par défaut :
-
-`http://127.0.0.1:8765`
+Adresse locale : `http://127.0.0.1:8765` — depuis un autre appareil : `http://<IP_DU_SERVEUR>:8765`.
 
 Vérifier l'état du backend :
 
@@ -178,14 +176,14 @@ Variables d'environnement :
 
 | Variable | Défaut | Description |
 |---|---|---|
-| `AUTO_PODCAST_HOST` | `127.0.0.1` | Adresse d'écoute |
+| `AUTO_PODCAST_HOST` | `0.0.0.0` | Adresse d'écoute |
 | `AUTO_PODCAST_PORT` | `8765` | Port HTTP |
 | `AUTO_PODCAST_LOG_LEVEL` | `INFO` | Niveau de journalisation |
 | `AUTO_PODCAST_DATA_DIR` | `data/` à la racine | Métadonnées, sources et résultats |
 | `AUTO_PODCAST_FRONTEND_DIR` | `frontend/` à la racine | Dossier du frontend servi sous `/app` |
 | `AUTO_PODCAST_MAX_UPLOAD_BYTES` | `5368709120` (5 Go) | Taille maximale d'un fichier audio importé, en octets |
 
-Le serveur écoute volontairement sur l'interface locale par défaut. L'accès réseau, l'authentification et le déploiement ne sont pas configurés.
+Le serveur écoute sur toutes les interfaces réseau (`0.0.0.0`) par défaut. Depuis un autre appareil du même réseau, utilisez `http://<IP_DU_SERVEUR>:8765/app/`. L'accès dépend du pare-feu et du réseau ; aucune authentification n'est configurée. N'exposez pas directement ce serveur sur Internet.
 
 ## 9. Tests
 
