@@ -1,19 +1,25 @@
-// Écran Éditeur de montage : timeline multipiste, barre de lecture, panneau
-// d'inspection, zone de validation, réglages et génération du montage.
+// Écran Éditeur de montage : timeline multipiste, barre de lecture avec
+// vumètre temps réel, téléchargement du résultat final, voix off nettoyée
+// (découpage par silences), panneau d'inspection, validation, réglages,
+// médias et journal des traitements.
 
 import {
   getEpisode, getProfile, getTimeline, getSettings, putSettings, startMontage,
-  getMontageStatus, listEpisodeTasks, getTask, waitForTask, audioUrl,
-  startSegmentation, listMedia, importMedia, deleteMedia,
+  getMontageStatus, listEpisodeTasks, waitForTask, audioUrl, downloadUrl,
+  audioAvailable, startSegmentation, listMedia, importMedia, deleteMedia,
 } from "../api.js";
 import {
-  el, clear, formatDuration, formatClock, formatSize, formatDb,
+  el, formatDuration, formatClock, formatSize, formatDb,
   statusBadge, CHECK_STATE_LABELS, errorBox, infoBox, ROLE_LABELS,
 } from "../format.js";
+import { icon } from "../icons.js";
+import { toast, confirmDialog, iconButton, setBusy } from "../ui.js";
+import { createLevelMeter } from "../audio/level-meter.js";
 import { TimelineView, timelineLegend } from "../timeline.js";
+import { renderJournalPanel } from "../journal.js";
 
 export async function renderEditor(container, params = {}) {
-  clear(container);
+  clearScreen(container);
   if (!params.episodeId) {
     container.append(errorBox("Aucun épisode sélectionné : ouvrez un épisode depuis la liste."));
     return;
@@ -34,7 +40,6 @@ export async function renderEditor(container, params = {}) {
     audio: null,
     renderInfo: null,
     selected: null,
-    pollTimer: null,
     media: [],
   };
 
@@ -43,13 +48,11 @@ export async function renderEditor(container, params = {}) {
   const titleBlock = el("div", { className: "editor-title" });
   header.append(titleBlock);
   const actions = el("div", { className: "editor-actions" });
-  const generateButton = el("button", { className: "btn btn-primary", type: "button" }, "Générer le montage");
-  const exportButton = el("a", {
-    className: "btn btn-secondary",
-    href: `#export/${state.episode.id}`,
-  }, "Exporter");
-  const settingsToggle = el("button", { className: "btn btn-secondary", type: "button" }, "Réglages de montage");
-  actions.append(generateButton, exportButton, settingsToggle);
+  const generateButton = el("button", { className: "btn btn-primary", type: "button" },
+    icon("wave", { size: 16 }), "Générer le montage");
+  const settingsToggle = el("button", { className: "btn btn-secondary", type: "button" },
+    icon("tune", { size: 16 }), "Réglages de montage");
+  actions.append(generateButton, settingsToggle);
   header.append(actions);
   container.append(header);
 
@@ -68,8 +71,11 @@ export async function renderEditor(container, params = {}) {
 
   const timelineCard = el("section", { className: "card editor-timeline" });
   const playBar = el("div", { className: "play-bar" });
+  const downloadCard = el("section", { className: "card export-card" });
+  const cleanedCard = el("section", { className: "card" });
   const validationCard = el("section", { className: "card editor-validation" });
-  mainPane.append(timelineCard, playBar, validationCard);
+  const journalPanel = renderJournalPanel(state.episode.id);
+  mainPane.append(timelineCard, playBar, downloadCard, cleanedCard, validationCard, journalPanel);
 
   const inspectorCard = el("section", { className: "card editor-inspector" });
   const settingsCard = el("section", { className: "card editor-settings", hidden: true });
@@ -79,6 +85,8 @@ export async function renderEditor(container, params = {}) {
   drawHeader();
   drawTimelineCard();
   drawPlayBar();
+  drawDownloadCard();
+  drawCleanedCard();
   drawValidation();
   drawInspector();
   buildSettingsForm();
@@ -94,14 +102,15 @@ export async function renderEditor(container, params = {}) {
 
   // ------------------------------------------------------------------------
   function showError(error) {
-    container.prepend(errorBox(error.message));
+    toast(error.message, { kind: "error" });
   }
 
   function buildMediaPanel() {
     mediaCard.append(
       el("div", { className: "editor-media-head" },
-        el("h2", {}, "Médias de l'épisode"),
-        el("a", { className: "btn btn-ghost", href: `#bibliotheque/${state.episode.id}` }, "Bibliothèque"),
+        el("h2", {}, icon("library", { size: 18 }), "Médias de l'épisode"),
+        el("a", { className: "btn btn-ghost", href: `#bibliotheque/${state.episode.id}` },
+          icon("open", { size: 16 }), "Bibliothèque"),
       ),
     );
 
@@ -119,7 +128,8 @@ export async function renderEditor(container, params = {}) {
     importForm.append(
       el("label", {}, "Rôle", roleSelect),
       el("label", {}, "Fichiers (WAV, FLAC, MP3, OGG — 5 Go max)", fileInput),
-      el("button", { className: "btn btn-secondary", type: "submit" }, "Importer dans l'épisode"),
+      el("button", { className: "btn btn-secondary", type: "submit" },
+        icon("upload", { size: 16 }), "Importer dans l'épisode"),
       message,
     );
     mediaCard.append(importForm);
@@ -142,11 +152,13 @@ export async function renderEditor(container, params = {}) {
           imported += 1;
         } catch (error) {
           message.textContent = `${file.name} : ${error.message}`;
+          toast(`${file.name} : import refusé`, { kind: "error" });
           break;
         }
       }
       if (imported > 0) {
         message.textContent = `${imported} fichier(s) importé(s) : analyse et timeline invalidées.`;
+        toast(`${imported} fichier(s) importé(s)`, { kind: "success" });
         fileInput.value = "";
         await refreshData().catch(showError);
       } else {
@@ -172,6 +184,7 @@ export async function renderEditor(container, params = {}) {
       const row = el("div", { className: "row editor-media-row" },
         el("div", { className: "row-main" },
           el("strong", {},
+            icon(item.role === "voice_off" ? "mic" : item.role === "song" ? "music" : "wave", { size: 14 }),
             `${roleLabel}${item.role === "song" && item.order_index ? ` n°${item.order_index}` : ""}`),
           el("span", { className: "muted" },
             `${item.original_filename} · ${formatSize(item.size_bytes)}`),
@@ -182,12 +195,21 @@ export async function renderEditor(container, params = {}) {
         controls: true, preload: "none", className: "editor-media-player",
         src: audioUrl.media(item.episode_id, item.id),
       }));
-      const remove = el("button", { className: "btn btn-ghost btn-danger", type: "button" }, "Supprimer");
+      const remove = iconButton("delete", null, {
+        className: "btn btn-ghost btn-danger btn-icon",
+        tooltip: `Supprimer ${item.original_filename}`,
+      });
       remove.addEventListener("click", async () => {
-        if (!window.confirm(`Supprimer « ${item.original_filename} » ?`)) return;
+        const confirmed = await confirmDialog({
+          title: "Supprimer le média",
+          message: `Supprimer « ${item.original_filename} » ? L'analyse et la timeline seront invalidées.`,
+          confirmLabel: "Supprimer", danger: true,
+        });
+        if (!confirmed) return;
         try {
           await deleteMedia(item.episode_id, item.id);
           state.mediaMessage.textContent = "Média supprimé : analyse et timeline invalidées.";
+          toast("Média supprimé", { kind: "success" });
           await refreshData().catch(showError);
         } catch (error) {
           showError(error);
@@ -255,8 +277,13 @@ export async function renderEditor(container, params = {}) {
     state.audio.addEventListener("timeupdate", () => updatePlayhead(state.audio.currentTime));
     state.audio.addEventListener("play", () => setPlayState(true));
     state.audio.addEventListener("pause", () => setPlayState(false));
+    state.audio.addEventListener("ended", () => setPlayState(false));
 
-    const playButton = el("button", { className: "btn btn-secondary play-toggle", type: "button", disabled: true }, "Lecture");
+    const playButton = el("button", { className: "btn btn-secondary", type: "button", disabled: true, title: "Lecture / pause" });
+    const setIcon = (playing) => {
+      playButton.replaceChildren(icon(playing ? "pause" : "play", { size: 16 }), playing ? "Pause" : "Lecture");
+    };
+    setIcon(false);
     const position = el("span", { className: "mono muted" }, "0:00");
     const total = el("span", { className: "mono muted" }, "/ —");
     const notice = el("span", { className: "muted" }, "Le rendu sera disponible après la génération du montage.");
@@ -269,11 +296,15 @@ export async function renderEditor(container, params = {}) {
       playButton.disabled = false;
     });
     playBar.append(playButton, position, total, notice);
-    state.playRefs = { playButton, position, notice };
+    state.playRefs = { playButton, position, notice, setIcon };
+
+    // Vumètre temps réel : mesure le flux réellement lu (Web Audio API).
+    const meter = createLevelMeter(state.audio, { label: "Vumètre du montage en lecture" });
+    playBar.append(meter);
   }
 
   function setPlayState(playing) {
-    state.playRefs.playButton.textContent = playing ? "Pause" : "Lecture";
+    state.playRefs.setIcon(playing);
   }
 
   function updatePlayhead(seconds) {
@@ -281,8 +312,120 @@ export async function renderEditor(container, params = {}) {
     state.timelineView?.setPlayheadSeconds(seconds);
   }
 
+  // --- Téléchargement du montage final (anomalie 01:30 corrigée) -----------
+  function drawDownloadCard() {
+    downloadCard.replaceChildren();
+    downloadCard.append(
+      el("h2", {}, icon("download", { size: 20 }), "Résultat final"),
+      el("p", { className: "muted" },
+        "Le fichier est servi en flux continu par le moteur : le téléchargement fonctionne pour les rendus longs."),
+    );
+    const body = el("div", { className: "export-actions" });
+    const download = el("a", { className: "btn btn-primary", href: "#", hidden: true },
+      icon("download", { size: 16 }), "Télécharger le montage (WAV)");
+    const listen = el("a", { className: "btn btn-secondary", href: "#", hidden: true },
+      icon("headphones", { size: 16 }), "Ouvrir dans un onglet");
+    const unavailable = el("p", { className: "muted export-download-note", role: "status" },
+      "Aucun rendu disponible : générez le montage pour activer le téléchargement.");
+    body.append(download, listen);
+    downloadCard.append(body, unavailable);
+    state.downloadRefs = { download, listen, unavailable };
+    updateDownloadCard();
+  }
+
+  async function updateDownloadCard() {
+    const refs = state.downloadRefs;
+    const render = state.renderInfo;
+    if (!render) {
+      refs.download.hidden = true;
+      refs.listen.hidden = true;
+      refs.unavailable.hidden = false;
+      return;
+    }
+    const url = audioUrl.montage(state.episode.id);
+    const available = await audioAvailable(url);
+    if (!available) {
+      // montage.json présent mais fichier absent : état honnête, pas de
+      // bouton qui enregistrerait une réponse d'erreur.
+      refs.download.hidden = true;
+      refs.listen.hidden = true;
+      refs.unavailable.hidden = false;
+      refs.unavailable.textContent = "Le fichier du rendu est introuvable sur le serveur : relancez la génération.";
+      return;
+    }
+    const filename = suggestFilename(state.episode.title, render.duration_ms);
+    refs.download.href = downloadUrl.montage(state.episode.id, filename);
+    refs.download.setAttribute("download", filename);
+    refs.listen.href = url;
+    refs.listen.target = "_blank";
+    refs.listen.rel = "noopener";
+    refs.download.hidden = false;
+    refs.listen.hidden = false;
+    refs.unavailable.hidden = true;
+    refs.unavailable.textContent =
+      `Prêt : ${formatDuration(render.duration_ms)} · ${formatSize(render.size_bytes)} · crête ${formatDb(render.peak_dbfs)} — le fichier enregistré s'appellera « ${filename} ».`;
+  }
+
+  // --- Voix off nettoyée (profil de découpage par silences) -----------------
+  function drawCleanedCard() {
+    cleanedCard.replaceChildren();
+    cleanedCard.append(
+      el("h2", {}, icon("scissors", { size: 20 }), "Voix off nettoyée"),
+      el("p", { className: "muted" },
+        "Résultat du découpage automatique par silences : interventions conservées, marqueurs de 20 s retirés."),
+    );
+    const body = el("div", { className: "export-actions" });
+    const segmentButton = el("button", { className: "btn btn-secondary", type: "button" },
+      icon("scissors", { size: 16 }), "Segmenter maintenant");
+    const download = el("a", { className: "btn btn-primary", href: "#", hidden: true },
+      icon("download", { size: 16 }), "Télécharger la piste nettoyée");
+    const listen = el("a", { className: "btn btn-secondary", href: "#", hidden: true },
+      icon("headphones", { size: 16 }), "Écouter");
+    const note = el("p", { className: "muted export-download-note", role: "status" });
+    body.append(segmentButton, listen, download);
+    cleanedCard.append(body, note);
+    state.cleanedRefs = { segmentButton, download, listen, note };
+    segmentButton.addEventListener("click", () => runSegmentation());
+    updateCleanedCard();
+  }
+
+  async function updateCleanedCard() {
+    const refs = state.cleanedRefs;
+    const url = audioUrl.voiceOffClean(state.episode.id);
+    const available = await audioAvailable(url);
+    if (available) {
+      refs.download.href = downloadUrl.voiceOffClean(state.episode.id, "voix_off_nettoyee.wav");
+      refs.download.setAttribute("download", "voix_off_nettoyee.wav");
+      refs.listen.href = url;
+      refs.listen.target = "_blank";
+      refs.listen.rel = "noopener";
+      refs.listen.hidden = false;
+      refs.download.hidden = false;
+      refs.note.hidden = true;
+    } else {
+      refs.listen.hidden = true;
+      refs.download.hidden = true;
+      refs.note.hidden = false;
+      refs.note.textContent = "Piste non générée : lancez « Segmenter maintenant » ou la génération du montage.";
+    }
+  }
+
+  async function runSegmentation() {
+    setBusy(state.cleanedRefs.segmentButton, "Segmentation en cours…", true);
+    try {
+      const task = await startSegmentation(state.episode.id);
+      await pollTask(task.id, state.cleanedRefs.segmentButton);
+      toast("Segmentation terminée", { kind: "success" });
+    } catch (error) {
+      showError(error);
+    } finally {
+      setBusy(state.cleanedRefs.segmentButton, "", false);
+    }
+  }
+
+  // --- Validation ------------------------------------------------------------
   function drawValidation() {
-    validationCard.append(el("h2", {}, "Validation des contraintes du profil"));
+    validationCard.append(el("h2", {}, icon("check", { size: 20 }), "Validation des contraintes du profil"));
     state.validationList = el("div", { className: "validation-list" });
     validationCard.append(state.validationList);
     drawValidationIdle();
@@ -312,7 +455,7 @@ export async function renderEditor(container, params = {}) {
   }
 
   function drawInspector() {
-    inspectorCard.replaceChildren(el("h2", {}, "Inspecteur"));
+    inspectorCard.replaceChildren(el("h2", {}, icon("search", { size: 18 }), "Inspecteur"));
     const segment = state.selected;
     if (!segment) {
       inspectorCard.append(el("p", { className: "muted" },
@@ -324,14 +467,10 @@ export async function renderEditor(container, params = {}) {
       ["Type", typeLabel(segment.kind)],
       ["Position", `${formatClock(segment.start_ms / 1000)} → ${formatClock(segment.end_ms / 1000)}`],
       ["Durée", formatDuration(segment.duration_ms)],
-      ["Gain relatif appliqué", segment.kind === "bed" ? formatDb(segment.gain_db) : "0 dB (neutre)"],
+      ["Niveau", segment.kind === "bed" ? formatDb(segment.gain_db) : "0.0 dBFS (référence)"],
     ];
     if (segment.kind === "song") {
-      rows.push(["Gain adaptatif appliqué", formatDb(segment.duck_gain_db)]);
-      const adaptiveGains = segment.duck_gain_intervals_db ?? [];
-      if (adaptiveGains.length) {
-        rows.push(["Cibles par voix", adaptiveGains.map(([a, b, gain]) => `${formatClock(a / 1000)}–${formatClock(b / 1000)} : ${formatDb(gain)}`).join(" · ")]);
-      }
+      rows.push(["Niveau sous une voix", formatDb(segment.duck_gain_db)]);
       rows.push(["Sous une voix pendant",
         (segment.duck_intervals_ms ?? []).map(([a, b]) => `${formatClock(a / 1000)}–${formatClock(b / 1000)}`).join(", ") || "jamais"]);
     }
@@ -360,26 +499,22 @@ export async function renderEditor(container, params = {}) {
   }
 
   function buildSettingsForm() {
-    settingsCard.append(el("h2", {}, "Réglages de montage"));
+    settingsCard.append(el("h2", {}, icon("tune", { size: 18 }), "Réglages de montage"));
     const form = el("form", { className: "form settings-form" });
-    const saveButton = el("button", { className: "btn btn-primary", type: "submit" }, "Enregistrer les réglages");
+    const saveButton = el("button", { className: "btn btn-primary", type: "submit" },
+      icon("check", { size: 16 }), "Enregistrer les réglages");
     const message = el("p", { className: "muted", role: "status" });
-    form.append(el("p", { className: "muted" },
-      "Le ducking adaptatif mesure le RMS de chaque voix et de chaque chant. Pendant chaque chevauchement, il vise l’écart configuré en dB, sans jamais amplifier le chant, et applique toujours une petite atténuation minimale. L’atténuation de secours sert uniquement si une mesure est indisponible. Le fond dédié garde son gain fixe."));
     const fields = [
       ["silence_threshold_dbfs", "Seuil des silences-marqueurs (dBFS)", -120, 0, 1],
-      ["song_entry_delay_s", "Délai minimal du chant après le début de la voix N (s)", 0.1, 600, 0.1],
+      ["song_entry_delay_s", "Entrée du chant N après le début de la voix N (s)", 0.1, 600, 0.1],
       ["bed_lead_in_s", "Fond dédié : avance avant la voix (s, max 5)", 0, 5, 0.1],
       ["bed_tail_out_s", "Fond dédié : prolongation après la voix (s, max 5)", 0, 5, 0.1],
-      ["bed_attenuation_db", "Fond dédié : atténuation relative (dB)", -60, -0.1, 0.5],
-      ["song_duck_attenuation_db", "Atténuation de secours si mesure indisponible (dB)", -60, -0.1, 0.5],
-      ["song_duck_min_attenuation_db", "Atténuation minimale du chant sous une voix (dB)", -60, -0.1, 0.5],
-      ["voice_background_margin_db", "Écart RMS voix–chant visé pendant le ducking (dB)", 0.1, 40, 0.5],
+      ["bed_attenuation_db", "Fond dédié : atténuation (dB)", -60, -0.1, 0.5],
+      ["song_duck_attenuation_db", "Chant sous une voix : atténuation (dB)", -60, -0.1, 0.5],
       ["duck_attack_s", "Ducking : attaque (s)", 0.01, 10, 0.05],
       ["duck_release_s", "Ducking : relâchement (s)", 0.01, 10, 0.05],
       ["target_duration_min_s", "Durée cible minimale (s)", 0, 36000, 60],
       ["target_duration_max_s", "Durée cible maximale (s)", 0, 36000, 60],
-      ["target_duration_ideal_s", "Durée idéale visée (s)", 0, 36000, 60],
     ];
     for (const [name, label, min, max, step] of fields) {
       const input = el("input", { type: "number", min, max, step, name, "aria-label": label });
@@ -408,8 +543,10 @@ export async function renderEditor(container, params = {}) {
       try {
         state.settings = await putSettings(state.episode.id, payload);
         message.textContent = "Réglages enregistrés : relancez la génération pour les appliquer.";
+        toast("Réglages enregistrés", { kind: "success" });
       } catch (error) {
         message.textContent = error.message;
+        toast(error.message, { kind: "error" });
       }
     });
 
@@ -421,9 +558,8 @@ export async function renderEditor(container, params = {}) {
     const settings = state.settings;
     if (!settings || !form) return;
     for (const [name] of [["silence_threshold_dbfs"], ["song_entry_delay_s"], ["bed_lead_in_s"],
-      ["bed_tail_out_s"], ["bed_attenuation_db"], ["song_duck_attenuation_db"], ["song_duck_min_attenuation_db"], ["voice_background_margin_db"], ["duck_attack_s"],
-      ["duck_release_s"], ["target_duration_min_s"], ["target_duration_max_s"],
-      ["target_duration_ideal_s"]]) {
+      ["bed_tail_out_s"], ["bed_attenuation_db"], ["song_duck_attenuation_db"], ["duck_attack_s"],
+      ["duck_release_s"], ["target_duration_min_s"], ["target_duration_max_s"]]) {
       form.elements[name].value = settings[name];
     }
     form.elements.sample_rate.value = String(settings.sample_rate);
@@ -460,6 +596,8 @@ export async function renderEditor(container, params = {}) {
     state.episode = await getEpisode(state.episode.id);
     titleBlock.querySelector(".badge")?.replaceWith(statusBadge(state.episode.status));
     setComputedDuration();
+    updateDownloadCard();
+    updateCleanedCard();
   }
 
   function updateAudioSource() {
@@ -471,19 +609,18 @@ export async function renderEditor(container, params = {}) {
   }
 
   async function runMontage() {
-    const generateButton = header.querySelector(".editor-actions .btn-primary");
-    generateButton.disabled = true;
+    setBusy(generateButton, "Génération en cours…", true);
     try {
       const task = await startMontage(state.episode.id);
-      await pollTask(task.id);
+      await pollTask(task.id, generateButton);
     } catch (error) {
       showError(error);
     } finally {
-      generateButton.disabled = false;
+      setBusy(generateButton, "", false);
     }
   }
 
-  async function pollTask(taskId) {
+  async function pollTask(taskId, busyButton = null) {
     progressZone.hidden = false;
     try {
       const finished = await waitForTask(taskId, (tick) => {
@@ -493,6 +630,10 @@ export async function renderEditor(container, params = {}) {
       });
       if (finished.status === "failed") {
         showError(new Error(finished.error.message));
+      } else if (finished.status === "succeeded") {
+        toast(finished.result?.rendered === false
+          ? "Timeline calculée : des conflits bloquants sont à corriger"
+          : "Traitement terminé", { kind: finished.result?.rendered === false ? "warning" : "success" });
       }
     } finally {
       progressZone.hidden = true;
@@ -510,4 +651,23 @@ export async function renderEditor(container, params = {}) {
       } catch { /* silencieux : le suivi est un confort, pas une exigence */ }
     })();
   }
+}
+
+export function suggestFilename(title, durationMs) {
+  // Nom lisible pour l'enregistrement : titre + durée réelle du rendu.
+  const slug = (title || "montage")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\w\s.-]+/g, "").trim()
+    .replace(/\s+/g, "_") || "montage";
+  const seconds = Math.round((durationMs ?? 0) / 1000);
+  const hh = String(Math.floor(seconds / 3600)).padStart(2, "0");
+  const mm = String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
+  const ss = String(seconds % 60).padStart(2, "0");
+  return `${slug}_${hh}h${mm}m${ss}s.wav`;
+}
+
+function clearScreen(container) {
+  container.querySelectorAll("[data-meter]").forEach((node) => node.meterApi?.destroy?.());
+  container.querySelectorAll(".journal-panel").forEach((node) => node.journalApi?.dispose?.());
+  container.replaceChildren();
 }
