@@ -1,31 +1,41 @@
 // Écran Bibliothèque audio : import de fichiers dans un épisode, onglets par
-// rôle, recherche, tri, aperçu audio et envoi vers l'éditeur. Reprend la
-// structure de la maquette « Bibliothèque audio » avec les données réelles
-// du backend (les médias appartiennent à un épisode : le sélecteur choisit
-// l'épisode cible de l'import).
+// rôle, recherche, tri, aperçu audio avec vumètre temps réel, téléchargement
+// par fichier et envoi vers l'éditeur.
 
 import {
   listEpisodes, listMedia, importMedia, deleteMedia, getAnalysis, audioUrl,
+  downloadUrl, audioAvailable,
 } from "../api.js";
 import {
-  el, clear, formatDate, formatDuration, formatSize, formatDb,
+  el, formatDate, formatDuration, formatSize, formatDb,
   ROLE_LABELS, errorBox, infoBox,
 } from "../format.js";
+import { icon } from "../icons.js";
+import { toast, confirmDialog, iconButton } from "../ui.js";
+import { createLevelMeter } from "../audio/level-meter.js";
 
 const ACCEPT = ".wav,.flac,.mp3,.ogg";
 const MAX_HINT = "5 Go maximum par fichier (WAV, FLAC, MP3, OGG).";
 
-// Onglets de la maquette : regroupement par famille de rôle.
+const ROLE_ICONS = {
+  voice_off: "mic",
+  opening_jingle: "wave",
+  ending_jingle: "wave",
+  song: "music",
+  dedicated_bed: "music",
+};
+
+// Onglets : regroupement par famille de rôle.
 const TABS = [
-  { id: "all", label: "Tous", roles: null },
-  { id: "voice", label: "Voix", roles: ["voice_off"] },
-  { id: "jingle", label: "Génériques", roles: ["opening_jingle", "ending_jingle"] },
-  { id: "song", label: "Chants", roles: ["song"] },
-  { id: "bed", label: "Fonds dédiés", roles: ["dedicated_bed"] },
+  { id: "all", label: "Tous", roles: null, iconName: "library" },
+  { id: "voice", label: "Voix", roles: ["voice_off"], iconName: "mic" },
+  { id: "jingle", label: "Génériques", roles: ["opening_jingle", "ending_jingle"], iconName: "wave" },
+  { id: "song", label: "Chants", roles: ["song"], iconName: "music" },
+  { id: "bed", label: "Fonds dédiés", roles: ["dedicated_bed"], iconName: "music" },
 ];
 
 export async function renderLibrary(container, params = {}) {
-  clear(container);
+  clearScreen(container);
   let episodes;
   try {
     episodes = await listEpisodes();
@@ -47,9 +57,10 @@ export async function renderLibrary(container, params = {}) {
 
   if (episodes.length === 0) {
     const card = el("section", { className: "card library-card" },
-      el("h2", {}, "Bibliothèque audio"),
+      el("h2", {}, icon("library", { size: 20 }), "Bibliothèque audio"),
       infoBox("Aucun épisode pour le moment : créez-en un depuis l'écran Épisodes."),
-      el("p", {}, el("a", { className: "btn btn-primary", href: "#episodes" }, "Aller aux épisodes")),
+      el("p", {}, el("a", { className: "btn btn-primary", href: "#episodes" },
+        icon("podcasts", { size: 16 }), "Aller aux épisodes")),
     );
     container.append(card);
     return;
@@ -65,7 +76,8 @@ export async function renderLibrary(container, params = {}) {
     episodeSelect.append(el("option", { value: episode.id }, episode.title));
   }
   episodeSelect.value = wanted;
-  const importToggle = el("button", { className: "btn btn-primary", type: "button" }, "Importer des fichiers");
+  const importToggle = el("button", { className: "btn btn-primary", type: "button" },
+    icon("upload", { size: 16 }), "Importer des fichiers");
   bar.append(
     el("label", { className: "library-episode-picker" }, "Épisode", episodeSelect),
     importToggle,
@@ -90,10 +102,11 @@ export async function renderLibrary(container, params = {}) {
       "Astuce : sélection multiple possible (pratique pour plusieurs chants). Les rôles uniques "
       + "(voix off, génériques, fond dédié) refusent un second fichier : remplacez l'existant "
       + "après suppression."),
-    el("button", { className: "btn btn-primary", type: "submit" }, "Importer"),
+    el("button", { className: "btn btn-primary", type: "submit" },
+      icon("upload", { size: 16 }), "Importer"),
     importMessage, importResults,
   );
-  importCard.append(el("h2", {}, "Importer des fichiers"),
+  importCard.append(el("h2", {}, icon("upload", { size: 20 }), "Importer des fichiers"),
     el("p", { className: "muted" }, MAX_HINT), importForm);
   container.append(importCard);
 
@@ -129,6 +142,10 @@ export async function renderLibrary(container, params = {}) {
     importMessage.textContent = imported === files.length
       ? `Import terminé : ${imported} fichier(s).`
       : `Import terminé : ${imported}/${files.length} fichier(s) accepté(s).`;
+    toast(imported === files.length
+      ? `Import terminé : ${imported} fichier(s)`
+      : `Import : ${imported}/${files.length} fichier(s) accepté(s)`,
+      { kind: imported === files.length ? "success" : "warning" });
     fileInput.value = "";
     await load();
   });
@@ -162,7 +179,7 @@ export async function renderLibrary(container, params = {}) {
   const body = el("div", { className: "library-body" });
   const listCard = el("section", { className: "card library-list-card" });
   const list = el("div", { className: "list library-list" });
-  listCard.append(el("h2", {}, "Fichiers audio"), list);
+  listCard.append(el("h2", {}, icon("music", { size: 20 }), "Fichiers audio"), list);
   const previewCard = el("aside", { className: "card library-preview", "aria-label": "Aperçu du média" });
   body.append(listCard, previewCard);
   container.append(body);
@@ -174,7 +191,8 @@ export async function renderLibrary(container, params = {}) {
     state.episodeId = episodeSelect.value;
     state.selected = null;
     list.replaceChildren(el("p", { className: "muted" }, "Chargement…"));
-    previewCard.replaceChildren(el("p", { className: "muted" }, "Sélectionnez un fichier pour l'aperçu."));
+    previewCard.replaceChildren(el("h2", {}, icon("headphones", { size: 18 }), "Aperçu du média"),
+      el("p", { className: "muted" }, "Sélectionnez un fichier pour l'aperçu."));
     try {
       const [media, analysis] = await Promise.all([
         listMedia(state.episodeId),
@@ -217,7 +235,7 @@ export async function renderLibrary(container, params = {}) {
         className: "library-tab", type: "button", role: "tab",
         "aria-selected": String(state.tab === tab.id),
         dataset: { tab: tab.id },
-      }, `${tab.label} (${count})`);
+      }, icon(tab.iconName, { size: 15 }), `${tab.label} (${count})`);
       button.addEventListener("click", () => {
         state.tab = tab.id;
         draw();
@@ -256,7 +274,8 @@ export async function renderLibrary(container, params = {}) {
       className: `library-row${selected ? " is-selected" : ""}`,
       type: "button", "aria-pressed": String(selected),
     },
-      el("span", { className: "library-row-title" }, item.original_filename),
+      el("span", { className: "library-row-title" },
+        icon(ROLE_ICONS[item.role] ?? "music", { size: 15 }), item.original_filename),
       el("span", { className: "muted" }, meta.join(" · ")),
       analysis && !analysis.error
         ? el("span", { className: "muted" },
@@ -273,7 +292,9 @@ export async function renderLibrary(container, params = {}) {
   }
 
   function drawPreview() {
-    previewCard.replaceChildren(el("h2", {}, "Aperçu du média"));
+    // Libère le contexte audio du vumètre de l'aperçu précédent.
+    previewCard.querySelectorAll("[data-meter]").forEach((node) => node.meterApi?.destroy?.());
+    previewCard.replaceChildren(el("h2", {}, icon("headphones", { size: 18 }), "Aperçu du média"));
     const item = state.media.find((m) => m.id === state.selected);
     if (!item) {
       previewCard.append(el("p", { className: "muted" }, "Sélectionnez un fichier dans la liste."));
@@ -283,19 +304,29 @@ export async function renderLibrary(container, params = {}) {
     const roleLabel = ROLE_LABELS[item.role] ?? item.role;
     previewCard.append(
       el("div", { className: "library-preview-head" },
-        el("span", { className: "badge" }, roleLabel),
+        el("span", { className: "badge" }, icon(ROLE_ICONS[item.role] ?? "music", { size: 13 }), roleLabel),
         el("strong", { className: "library-preview-title" }, item.original_filename),
       ),
-      el("audio", {
-        controls: true, preload: "metadata", className: "library-preview-player",
-        src: audioUrl.media(item.episode_id, item.id),
-      }),
-      metadataTable(item, analysis),
-      el("div", { className: "row-actions library-preview-actions" },
-        el("a", { className: "btn btn-primary", href: `#editeur/${item.episode_id}` }, "Ouvrir dans l'éditeur"),
-        deleteButton(item),
-      ),
     );
+    const player = el("audio", {
+      controls: true, preload: "metadata", className: "library-preview-player",
+      src: audioUrl.media(item.episode_id, item.id),
+    });
+    previewCard.append(player);
+    // Vumètre du flux réellement lu (Web Audio API, mono et stéréo).
+    previewCard.append(createLevelMeter(player, { label: "Vumètre de l'aperçu" }));
+    previewCard.append(metadataTable(item, analysis));
+    const actions = el("div", { className: "row-actions library-preview-actions" },
+      el("a", { className: "btn btn-primary", href: `#editeur/${item.episode_id}` },
+        icon("timeline", { size: 16 }), "Ouvrir dans l'éditeur"),
+      el("a", {
+        className: "btn btn-secondary",
+        href: downloadUrl.media(item.episode_id, item.id, item.original_filename),
+        download: item.original_filename,
+      }, icon("download", { size: 16 }), "Télécharger"),
+      deleteButton(item),
+    );
+    previewCard.append(actions);
   }
 
   function metadataTable(item, analysis) {
@@ -324,17 +355,32 @@ export async function renderLibrary(container, params = {}) {
   }
 
   function deleteButton(item) {
-    const button = el("button", { className: "btn btn-ghost btn-danger", type: "button" }, "Supprimer");
+    const button = iconButton("delete", null, {
+      className: "btn btn-ghost btn-danger btn-icon",
+      tooltip: `Supprimer ${item.original_filename}`,
+    });
     button.addEventListener("click", async () => {
-      if (!window.confirm(`Supprimer « ${item.original_filename} » de cet épisode ?`)) return;
+      const confirmed = await confirmDialog({
+        title: "Supprimer le média",
+        message: `Supprimer « ${item.original_filename} » de cet épisode ? L'analyse et la timeline seront invalidées.`,
+        confirmLabel: "Supprimer", danger: true,
+      });
+      if (!confirmed) return;
       try {
         await deleteMedia(item.episode_id, item.id);
         state.selected = null;
+        toast("Média supprimé", { kind: "success" });
         await load();
       } catch (error) {
         previewCard.prepend(errorBox(error.message));
+        toast(error.message, { kind: "error" });
       }
     });
     return button;
   }
+}
+
+function clearScreen(container) {
+  container.querySelectorAll("[data-meter]").forEach((node) => node.meterApi?.destroy?.());
+  container.replaceChildren();
 }
