@@ -77,6 +77,7 @@ export const audioUrl = {
   montage: (episodeId) => `${API_BASE}/episodes/${episodeId}/audio/montage`,
   voiceOffClean: (episodeId) => `${API_BASE}/episodes/${episodeId}/audio/voice-off-clean`,
   media: (episodeId, mediaId) => `${API_BASE}/episodes/${episodeId}/audio/media/${mediaId}`,
+  output: (episodeId, filename) => `${API_BASE}/episodes/${episodeId}/audio/outputs/${encodeURIComponent(filename)}`,
 };
 
 // URL de téléchargement réel : le backend répond alors en
@@ -93,6 +94,7 @@ export const downloadUrl = {
   montage: (episodeId, filename) => buildDownloadUrl(audioUrl.montage(episodeId), filename),
   voiceOffClean: (episodeId, filename) => buildDownloadUrl(audioUrl.voiceOffClean(episodeId), filename),
   media: (episodeId, mediaId, filename) => buildDownloadUrl(audioUrl.media(episodeId, mediaId), filename),
+  output: (episodeId, filename, saveAs) => buildDownloadUrl(audioUrl.output(episodeId, filename), saveAs ?? filename),
 };
 
 // Sonde légère : le fichier existe-t-il réellement sur le serveur ?
