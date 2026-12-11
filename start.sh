@@ -7,8 +7,11 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REQUIREMENTS_FILE="${REQUIREMENTS_FILE:-$ROOT/requirements.txt}"
-HOST="${AUTO_PODCAST_HOST:-127.0.0.1}"
-PORT="${AUTO_PODCAST_PORT:-8765}"
+# Écoute sur toutes les interfaces réseau par défaut (surchargeable si nécessaire).
+export AUTO_PODCAST_HOST="${AUTO_PODCAST_HOST:-0.0.0.0}"
+export AUTO_PODCAST_PORT="${AUTO_PODCAST_PORT:-8765}"
+HOST="$AUTO_PODCAST_HOST"
+PORT="$AUTO_PODCAST_PORT"
 INSTALL=0; OPEN=0
 
 for arg in "$@"; do
@@ -19,7 +22,7 @@ for arg in "$@"; do
       sed -n '2,5p' "$0"
       echo "  --install  installer requirements.txt dans le venv actif avant de lancer"
       echo "  --open     ouvrir le navigateur après le démarrage"
-      echo "Variables : AUTO_PODCAST_HOST (défaut 127.0.0.1), AUTO_PODCAST_PORT (défaut 8765)"
+      echo "Variables : AUTO_PODCAST_HOST (défaut 0.0.0.0), AUTO_PODCAST_PORT (défaut 8765)"
       exit 0 ;;
     *) echo "Option inconnue : $arg (voir --help)" >&2; exit 2 ;;
   esac
@@ -46,11 +49,13 @@ fi
   || { echo "Dépendances manquantes dans l'environnement actif. Relancez avec : ./start.sh --install" >&2; exit 1; }
 
 URL="http://$HOST:$PORT"
-echo "Backend : $URL/api/v1   |   Interface : $URL/app/   |   Docs : $URL/api/v1/docs"
+echo "Écoute réseau : $HOST:$PORT"
+echo "Interface : http://<IP_DU_SERVEUR>:$PORT/app/ | API : /api/v1 | Docs : /api/v1/docs"
+echo "Pour un accès local : http://127.0.0.1:$PORT/app/"
 echo "Ctrl+C pour arrêter."
 
 if [ "$OPEN" = 1 ]; then
-  ( sleep 2; { xdg-open "$URL/app/" || open "$URL/app/"; } >/dev/null 2>&1 || true ) &
+  ( sleep 2; { xdg-open "http://127.0.0.1:$PORT/app/" || open "http://127.0.0.1:$PORT/app/"; } >/dev/null 2>&1 || true ) &
 fi
 
 cd "$ROOT/backend"
