@@ -38,6 +38,15 @@ class UploadLimitTests(unittest.TestCase):
             with mock.patch.dict(os.environ, env, clear=True), self.assertRaises(ValueError):
                 Settings.from_environment()
 
+    def test_default_host_listens_on_all_interfaces(self) -> None:
+        self.assertEqual(Settings().host, "0.0.0.0")
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(Settings.from_environment().host, "0.0.0.0")
+
+    def test_host_can_still_be_overridden(self) -> None:
+        with mock.patch.dict(os.environ, {"AUTO_PODCAST_HOST": "127.0.0.1"}, clear=True):
+            self.assertEqual(Settings.from_environment().host, "127.0.0.1")
+
     def test_format_size_limit(self) -> None:
         self.assertEqual(format_size_limit(FIVE_GIB), "5,0 Go")
         self.assertEqual(format_size_limit(600 * 1024 * 1024), "600 Mo")
