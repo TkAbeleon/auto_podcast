@@ -61,8 +61,17 @@ export async function renderExport(container, params = {}) {
       return;
     }
 
+    // Profil sessions (02) : le manifeste liste plusieurs podcasts sans
+    // mesure audio globale — on affiche uniquement des valeurs réelles.
+    const isSessions = Array.isArray(render.outputs) && render.outputs.length > 0;
     const table = el("dl", { className: "inspector-table" });
-    for (const [label, value] of [
+    for (const [label, value] of isSessions ? [
+      ["Durée totale", formatDuration(render.total_duration_ms)],
+      ["Podcasts générés", String(render.outputs.length)],
+      ["Fréquence d'échantillonnage", `${render.outputs[0].sample_rate} Hz`],
+      ["Format", settings.output_format === "wav_float" ? "WAV float 32 bits"
+        : settings.output_format === "wav_24" ? "WAV 24 bits" : "WAV 16 bits"],
+    ] : [
       ["Durée finale", formatDuration(render.duration_ms)],
       ["Crête", formatDb(render.peak_dbfs)],
       ["Fréquence d'échantillonnage", `${render.sample_rate} Hz`],
@@ -75,6 +84,31 @@ export async function renderExport(container, params = {}) {
       table.append(el("div", { className: "inspector-row" }, el("dt", {}, label), el("dd", {}, value)));
     }
     card.append(table);
+
+    // Profil sessions (02) : plusieurs podcasts autonomes, un bouton par sortie.
+    if (isSessions) {
+      card.append(el("h3", {}, icon("podcasts", { size: 18 }),
+        `${render.outputs.length} podcast(s) généré(s)`));
+      const outputsList = el("div", { className: "list" });
+      for (const output of render.outputs) {
+        outputsList.append(el("div", { className: "row row-horizontal" },
+          el("div", { className: "row-main" },
+            el("strong", {}, icon("podcasts", { size: 14 }), `Podcast ${output.index}`),
+            el("span", { className: "muted" },
+              `${output.filename} · ${formatDuration(output.duration_ms)} · ${formatSize(output.size_bytes)} · crête ${formatDb(output.peak_dbfs)}`),
+          ),
+          el("a", {
+            className: "btn btn-primary",
+            href: downloadUrl.output(episode.id, output.filename, output.filename),
+            download: output.filename,
+          }, icon("download", { size: 16 }), "Télécharger"),
+        ));
+      }
+      card.append(outputsList,
+        el("p", { className: "muted export-download-note" },
+          "Chaque podcast se compose du générique d'ouverture, de la session vocale intégrale et du générique de fermeture."));
+      return;
+    }
 
     card.append(el("h3", {}, icon("headphones", { size: 18 }), "Écouter le résultat"));
     const player = el("audio", {
