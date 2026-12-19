@@ -109,6 +109,7 @@ class MontageSettings:
             "duck_release_s": 1.0,
         }
         legacy_defaults = {
+            "bed_attenuation_db": -18.0,
             "song_duck_attenuation_db": -12.0,
             "voice_background_margin_db": 10.0,
             "duck_attack_s": 0.5,
