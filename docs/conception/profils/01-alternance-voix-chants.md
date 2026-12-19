@@ -252,7 +252,7 @@ Réglages configurables par épisode :
 
 Les transitions utilisent une courbe smoothstep plutôt qu'une interpolation linéaire : le changement de volume commence et se termine progressivement, sans mouvement brusque. Un chant qui chevauche deux interventions peut recevoir deux gains différents, chacun calculé avec le niveau RMS de la voix concernée. Le chant retrouve son niveau nominal après la voix.
 
-Le fond dédié suit une règle distincte : il n'est pas ducké dynamiquement selon le RMS de la voix. Son niveau reste fixe à `bed_attenuation_db` (défaut −18 dB), avec des fondus progressifs d'environ 180 ms aux bornes. Cela évite les variations de volume ou le « pompage » du fond dédié d'une intervention à l'autre.
+Le fond dédié suit la même logique RMS modérée, calculée une fois par intervention : sa cible est le même écart voix/fond (défaut 10 dB), et sa réduction est plafonnée à 18 dB (entre −18 et −1 dB). Si une mesure est indisponible, `bed_attenuation_db` sert de gain de secours (défaut −12 dB). Des fondus smoothstep d'environ 180 ms aux bornes évitent les changements brusques entre les segments de fond.
 
 Les valeurs RMS mesurent le niveau moyen d'une plage audio ; elles ne remplacent pas une mesure de sonie intégrée LUFS ni une analyse fréquentielle de masquage. Ces valeurs sont un préréglage plus doux à valider sur des enregistrements réels. La référence radio EBU R 128 concerne la sonie du programme complet, pas l'atténuation individuelle des fonds. La v1 ne réalise pas de mastering EBU R 128.
 
