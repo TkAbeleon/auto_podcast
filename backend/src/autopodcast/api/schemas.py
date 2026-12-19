@@ -74,7 +74,7 @@ class MontageSettingsModel(BaseModel):
     song_entry_delay_s: float = Field(default=15.0)
     bed_lead_in_s: float = Field(default=5.0)
     bed_tail_out_s: float = Field(default=5.0)
-    bed_attenuation_db: float = Field(default=-18.0)
+    bed_attenuation_db: float = Field(default=-12.0)
     song_duck_attenuation_db: float = Field(default=-12.0)
     song_duck_min_attenuation_db: float = Field(default=-1.0)
     voice_background_margin_db: float = Field(default=10.0)
