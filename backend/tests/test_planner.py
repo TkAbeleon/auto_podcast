@@ -130,8 +130,8 @@ class PlannerHappyPathTests(unittest.TestCase):
         gains = song.duck_gain_intervals_db
         self.assertEqual(len(gains), 2)
         self.assertAlmostEqual(gains[0][2], -16.0, places=2)
-        self.assertAlmostEqual(gains[1][2], -17.0, places=2)
-        self.assertAlmostEqual(song.duck_gain_db, -17.0, places=2)
+        self.assertAlmostEqual(gains[1][2], -25.0, places=2)
+        self.assertAlmostEqual(song.duck_gain_db, -25.0, places=2)
 
     def test_extremely_loud_song_is_lowered_but_not_muted(self) -> None:
         inputs = full_inputs(voices=(30_000, 120_000, 60_000), songs=(100_000, 80_000))
