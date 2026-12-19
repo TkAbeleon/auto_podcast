@@ -209,8 +209,8 @@ def _smooth_interpolate_envelope(
     ratio = np.clip(ratio, 0.0, 1.0)
     eased = ratio * ratio * (3.0 - 2.0 * ratio)
     gains = point_gains[indices] + (point_gains[indices + 1] - point_gains[indices]) * eased
-    gains = np.where(times_ms < point_times[0], 0.0, gains)
-    return np.where(times_ms >= point_times[-1], 0.0, gains)
+    gains = np.where(times_ms < point_times[0], point_gains[0], gains)
+    return np.where(times_ms >= point_times[-1], point_gains[-1], gains)
 
 
 class TimelineRenderer:
