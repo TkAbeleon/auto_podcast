@@ -30,6 +30,8 @@ from autopodcast.domain.timeline import SegmentKind, TimelinePlan, TimelineSegme
 
 BLOCK_SECONDS = 1.0
 EDGE_FADE_MS = 20.0
+SONG_EDGE_FADE_MS = 120.0  # Fondu musical doux aux bornes d'un chant.
+BED_EDGE_FADE_MS = 180.0  # Le fond dédié entre/sort sans changement brusque.
 JOINT_FADE_MS = 5.0  # Raccord bord à bord entre deux répétitions du fond dédié.
 OUTPUT_CHANNELS = 2
 
@@ -96,7 +98,9 @@ def _interpolate(points: list[tuple[float, float]], time_ms: float) -> float:
             if t1 <= t0:
                 return g1
             ratio = (time_ms - t0) / (t1 - t0)
-            return g0 + (g1 - g0) * ratio
+            # Courbe smoothstep : pente nulle au départ et à l'arrivée.
+            eased = ratio * ratio * (3.0 - 2.0 * ratio)
+            return g0 + (g1 - g0) * eased
     return points[-1][1]
 
 
@@ -105,7 +109,12 @@ def _fade_points(start_ms: float, end_ms: float, gain: float) -> list[tuple[floa
 
 
 def song_envelope_points(segment: TimelineSegment, settings: MontageSettings) -> list[tuple[float, float]]:
-    """Construit l'enveloppe avec une cible de gain propre à chaque voix."""
+    """Construit une enveloppe musicale douce, avec un gain propre à chaque voix.
+
+    Le chant qui commence déjà sous une voix monte progressivement jusqu'à son
+    niveau ducké. Les autres entrées utilisent un fondu court avant l'attaque.
+    Les attaques et relâchements sont ensuite interpolés avec une courbe smoothstep.
+    """
     start = float(segment.start_ms)
     end = float(segment.end_ms)
     full = 1.0
@@ -124,44 +133,56 @@ def song_envelope_points(segment: TimelineSegment, settings: MontageSettings) ->
             (float(a), float(b), duck) for a, b in segment.duck_intervals_ms
         )
 
-    def target(time_ms: float) -> float:
-        for interval_start, interval_end, gain in gain_intervals:
-            if interval_start <= time_ms < interval_end:
-                return gain
-        return full
+    # Détermine le niveau de départ : si le chant entre déjà sous une voix,
+    # le fondu initial rejoint progressivement le niveau ducké (pas en 20 ms).
+    first_overlap = next(
+        ((a, b, gain) for a, b, gain in gain_intervals if a <= start < b),
+        None,
+    )
+    if first_overlap is not None:
+        fade_end = min(start + max(SONG_EDGE_FADE_MS, attack_ms), first_overlap[1], end)
+        first_gain = first_overlap[2]
+    else:
+        next_duck_start = min((a for a, _, _ in gain_intervals if a > start), default=end)
+        fade_end = min(start + SONG_EDGE_FADE_MS, next_duck_start, end)
+        first_gain = full
+    if fade_end <= start:
+        fade_end = min(start + 1.0, end)
 
-    points: list[tuple[float, float]] = []
-    first_gain = target(min(start + EDGE_FADE_MS, end))
-    points.extend(_fade_points(start, end, first_gain))
+    points: list[tuple[float, float]] = [(start, 0.0), (fade_end, first_gain)]
 
     for interval_start, interval_end, duck in gain_intervals:
         a = max(interval_start, start)
         b = min(interval_end, end)
         if a >= end or b <= start:
             continue
-        if a > points[-1][0]:
-            # Attaque linéaire depuis le niveau nominal vers la cible calculée.
-            points.append((a, full))
+        if a > start and a >= points[-1][0]:
+            # Rejoint le niveau nominal, puis baisse progressivement sous la voix.
+            if a > points[-1][0]:
+                points.append((a, full))
             attack_end = min(a + attack_ms, b)
             points.append((attack_end, duck))
+        # Une voix déjà présente au début est traitée par le fondu initial.
         if b < end:
             points.append((b, duck))
-            # Remontée linéaire après la fin de la voix.
             release_end = min(b + release_ms, end)
             if release_end > b:
                 points.append((release_end, full))
+        else:
+            points.append((b, duck))
 
-    fade_start = max(end - EDGE_FADE_MS, points[-1][0])
-    if fade_start > points[-1][0]:
-        points.append((fade_start, _interpolate(points, fade_start)))
-    points.append((end, 0.0))
+    # Le fondu de fin reste présent même si la voix couvre jusqu'à la fin du chant.
+    fade_start = max(start, end - SONG_EDGE_FADE_MS)
+    fade_gain = _interpolate(points, fade_start)
+    points = [(time_ms, gain) for time_ms, gain in points if time_ms < fade_start]
+    points.extend(((fade_start, fade_gain), (end, 0.0)))
     return sorted(points, key=lambda item: item[0])
 
 
 def bed_envelope_points(
-    segment: TimelineSegment, fade_in_ms: float = EDGE_FADE_MS, fade_out_ms: float = EDGE_FADE_MS,
+    segment: TimelineSegment, fade_in_ms: float = BED_EDGE_FADE_MS, fade_out_ms: float = BED_EDGE_FADE_MS,
 ) -> list[tuple[float, float]]:
-    """Fond dédié : niveau constant atténué, fondus de bornes courts.
+    """Fond dédié à niveau fixe, avec des fondus de début et de fin progressifs.
 
     Aux raccords entre répétitions (portions consécutives du même fond), le fondu
     est réduit à ``JOINT_FADE_MS`` : aucune superposition, donc aucun gain cumulé.
@@ -172,6 +193,30 @@ def bed_envelope_points(
     fade_in = min(fade_in_ms, half)
     fade_out = min(fade_out_ms, half)
     return [(start, 0.0), (start + fade_in, gain), (end - fade_out, gain), (end, 0.0)]
+
+
+def _smooth_interpolate_envelope(
+    times_ms: np.ndarray, points: list[tuple[float, float]],
+) -> np.ndarray:
+    """Interpolation vectorisée smoothstep pour éviter les changements de gain brusques."""
+    if len(points) < 2:
+        return np.zeros_like(times_ms, dtype="float64")
+    point_times = np.asarray([point[0] for point in points], dtype="float64")
+    point_gains = np.asarray([point[1] for point in points], dtype="float64")
+    indices = np.searchsorted(point_times, times_ms, side="right") - 1
+    indices = np.clip(indices, 0, len(points) - 2)
+    left_time = point_times[indices]
+    right_time = point_times[indices + 1]
+    span = right_time - left_time
+    ratio = np.divide(
+        times_ms - left_time, span,
+        out=np.ones_like(times_ms, dtype="float64"), where=span > 0.0,
+    )
+    ratio = np.clip(ratio, 0.0, 1.0)
+    eased = ratio * ratio * (3.0 - 2.0 * ratio)
+    gains = point_gains[indices] + (point_gains[indices + 1] - point_gains[indices]) * eased
+    gains = np.where(times_ms < point_times[0], 0.0, gains)
+    return np.where(times_ms >= point_times[-1], 0.0, gains)
 
 
 class TimelineRenderer:
@@ -274,8 +319,8 @@ class TimelineRenderer:
                 )
                 cache[index] = bed_envelope_points(
                     segment,
-                    JOINT_FADE_MS if joined_before else EDGE_FADE_MS,
-                    JOINT_FADE_MS if joined_after else EDGE_FADE_MS,
+                    JOINT_FADE_MS if joined_before else BED_EDGE_FADE_MS,
+                    JOINT_FADE_MS if joined_after else BED_EDGE_FADE_MS,
                 )
         return cache
 
@@ -289,8 +334,7 @@ class TimelineRenderer:
         times = block_start_ms + np.arange(count) * 1000.0 / self._sample_rate
         if segment.kind in (SegmentKind.SONG, SegmentKind.BED):
             points = envelope_cache[self._index_of(segment)]
-            return np.interp(times, [p[0] for p in points], [p[1] for p in points],
-                             left=0.0, right=0.0)
+            return _smooth_interpolate_envelope(times, points)
         return np.full(count, _db_to_linear(segment.gain_db))
 
     def _index_of(self, segment: TimelineSegment) -> int:
