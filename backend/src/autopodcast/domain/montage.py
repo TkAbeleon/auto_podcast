@@ -30,16 +30,16 @@ class MontageSettings:
     bed_lead_in_s: float = 5.0
     bed_tail_out_s: float = 5.0
     # Fond dédié : gain de secours si la mesure RMS est indisponible (dB).
-    bed_attenuation_db: float = -12.0
+    bed_attenuation_db: float = -24.0
     # Chant sous une voix : gain de secours si une mesure RMS est indisponible.
-    song_duck_attenuation_db: float = -12.0
+    song_duck_attenuation_db: float = -24.0
     # Réduction minimale même quand le chant est déjà sous la voix (convention).
     song_duck_min_attenuation_db: float = -1.0
     # Écart RMS visé entre la voix et le chant (convention, dB).
-    voice_background_margin_db: float = 10.0
+    voice_background_margin_db: float = 20.0
     # Transitions douces : attaque progressive et remontée plus lente (secondes).
-    duck_attack_s: float = 0.65
-    duck_release_s: float = 1.8
+    duck_attack_s: float = 0.8
+    duck_release_s: float = 2.2
     # Sortie audio.
     sample_rate: int = 48_000
     output_format: str = "wav_16"  # wav_16 | wav_24 | wav_float
@@ -98,9 +98,9 @@ class MontageSettings:
         """
         known = {f.name for f in fields(cls)}
         filtered = {k: v for k, v in dict(data).items() if k in known}
-        # Migration prudente des deux anciens préréglages intégrés : seules les
-        # configurations correspondant exactement aux valeurs historiques sont
-        # adoucies. Les réglages personnalisés de l'utilisateur restent intacts.
+        # Migration prudente des anciens préréglages intégrés : seules les
+        # configurations correspondant exactement aux valeurs par défaut précédentes
+        # sont migrées. Les réglages personnalisés de l'utilisateur restent intacts.
         previous_defaults = {
             "bed_attenuation_db": -18.0,
             "song_duck_attenuation_db": -18.0,
@@ -115,15 +115,29 @@ class MontageSettings:
             "duck_attack_s": 0.5,
             "duck_release_s": 1.5,
         }
-        if all(filtered.get(name) == value for name, value in previous_defaults.items()) or all(
+        intermediate_defaults = {
+            "bed_attenuation_db": -12.0,
+            "song_duck_attenuation_db": -12.0,
+            "voice_background_margin_db": 10.0,
+            "duck_attack_s": 0.65,
+            "duck_release_s": 1.8,
+        }
+        is_previous_default = all(
+            filtered.get(name) == value for name, value in previous_defaults.items()
+        )
+        is_legacy_default = all(
             filtered.get(name) == value for name, value in legacy_defaults.items()
-        ):
+        )
+        is_intermediate_default = all(
+            filtered.get(name) == value for name, value in intermediate_defaults.items()
+        )
+        if is_previous_default or is_legacy_default or is_intermediate_default:
             filtered.update({
-                "bed_attenuation_db": -12.0,
-                "song_duck_attenuation_db": -12.0,
-                "voice_background_margin_db": 10.0,
-                "duck_attack_s": 0.65,
-                "duck_release_s": 1.8,
+                "bed_attenuation_db": -24.0,
+                "song_duck_attenuation_db": -24.0,
+                "voice_background_margin_db": 20.0,
+                "duck_attack_s": 0.8,
+                "duck_release_s": 2.2,
             })
         return cls(**filtered)
 
