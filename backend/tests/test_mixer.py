@@ -194,6 +194,20 @@ class SongEnvelopeTests(unittest.TestCase):
         points = song_envelope_points(segment, settings)
         self.assertAlmostEqual(_interpolate(points, 20_000), 1.0, places=6)
 
+    def test_attack_and_release_are_smooth_and_gradual(self) -> None:
+        from autopodcast.infrastructure.audio.mixer import _interpolate
+
+        settings = MontageSettings(duck_attack_s=0.6, duck_release_s=1.8)
+        segment = self._song(((0, 20_000),))
+        points = song_envelope_points(segment, settings)
+        duck = 10 ** (-12.0 / 20.0)
+        self.assertEqual(points[0], (0.0, 0.0))
+        self.assertEqual(points[1][0], 600.0)
+        self.assertAlmostEqual(points[1][1], duck, places=6)
+        # À mi-attaque, smoothstep atteint la moitié de l'amplitude cible.
+        self.assertAlmostEqual(_interpolate(points, 300.0), duck / 2.0, places=5)
+
+
 
 def replace_settings(settings: MontageSettings, **kwargs) -> MontageSettings:
     from dataclasses import replace
