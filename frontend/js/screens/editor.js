@@ -537,8 +537,9 @@ export async function renderEditor(container, params = {}) {
       ["bed_lead_in_s", "Fond dédié : avance avant la voix (s, max 5)", 0, 5, 0.1],
       ["bed_tail_out_s", "Fond dédié : prolongation après la voix (s, max 5)", 0, 5, 0.1],
       ["bed_attenuation_db", "Fond dédié : atténuation (dB)", -60, -0.1, 0.5],
-      ["song_duck_attenuation_db", "Chant sous une voix : atténuation (dB)", -60, -0.1, 0.5],
-      ["duck_attack_s", "Ducking : attaque (s)", 0.01, 10, 0.05],
+      ["song_duck_attenuation_db", "Chant sous une voix : atténuation de secours (dB)", -60, -0.1, 0.5],
+      ["voice_background_margin_db", "Écart cible voix / chant (dB)", 1, 30, 0.5],
+      ["duck_attack_s", "Ducking : attaque progressive (s)", 0.01, 10, 0.05],
       ["duck_release_s", "Ducking : relâchement (s)", 0.01, 10, 0.05],
       ["target_duration_min_s", "Durée cible minimale (s)", 0, 36000, 60],
       ["target_duration_max_s", "Durée cible maximale (s)", 0, 36000, 60],
@@ -585,7 +586,7 @@ export async function renderEditor(container, params = {}) {
     const settings = state.settings;
     if (!settings || !form) return;
     for (const [name] of [["silence_threshold_dbfs"], ["song_entry_delay_s"], ["bed_lead_in_s"],
-      ["bed_tail_out_s"], ["bed_attenuation_db"], ["song_duck_attenuation_db"], ["duck_attack_s"],
+      ["bed_tail_out_s"], ["bed_attenuation_db"], ["song_duck_attenuation_db"], ["voice_background_margin_db"], ["duck_attack_s"],
       ["duck_release_s"], ["target_duration_min_s"], ["target_duration_max_s"]]) {
       form.elements[name].value = settings[name];
     }
