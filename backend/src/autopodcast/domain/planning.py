@@ -353,9 +353,13 @@ def _adaptive_background_gain_db(
     fallback_attenuation_db: float,
     margin_db: float,
     minimum_attenuation_db: float = -1.0,
-    maximum_attenuation_db: float = -60.0,
+    maximum_attenuation_db: float = -18.0,
 ) -> float:
-    """Calcule le gain du fond pour laisser la voix nettement au premier plan."""
+    """Calcule le gain du chant sans le faire disparaître derrière la voix.
+
+    La réduction est plafonnée à 18 dB : un chant très fort reste audible,
+    tandis que la marge RMS cible règle le niveau usuel de ducking.
+    """
     if (
         background_rms_dbfs is None
         or voice_rms_dbfs is None
@@ -414,17 +418,10 @@ def _bed_gain_for_interval(
     inputs: PlanningInputs,
     settings: MontageSettings,
 ) -> float:
-    voice_level = (
-        inputs.voice_rms_dbfs[voice_index]
-        if voice_index < len(inputs.voice_rms_dbfs)
-        else None
-    )
-    return _adaptive_background_gain_db(
-        inputs.bed_rms_dbfs,
-        voice_level,
-        settings.bed_attenuation_db,
-        settings.voice_background_margin_db,
-    )
+    # Le fond dédié n'est pas ducké dynamiquement : son atténuation est
+    # fixe et identique d'une intervention à l'autre. Cela évite les pompages
+    # de volume causés par les variations de RMS de la voix.
+    return settings.bed_attenuation_db
 
 
 def _plan_bed_segments(
