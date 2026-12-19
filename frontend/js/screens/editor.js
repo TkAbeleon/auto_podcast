@@ -536,8 +536,8 @@ export async function renderEditor(container, params = {}) {
       ["song_entry_delay_s", "Entrée du chant N après le début de la voix N (s)", 0.1, 600, 0.1],
       ["bed_lead_in_s", "Fond dédié : avance avant la voix (s, max 5)", 0, 5, 0.1],
       ["bed_tail_out_s", "Fond dédié : prolongation après la voix (s, max 5)", 0, 5, 0.1],
-      ["bed_attenuation_db", "Fond dédié : atténuation de secours (dB)", -60, -0.1, 0.5],
-      ["song_duck_attenuation_db", "Chant sous une voix : atténuation de secours (dB)", -60, -0.1, 0.5],
+      ["bed_attenuation_db", "Fond dédié : gain de secours si mesure absente (dB)", -60, -0.1, 0.5],
+      ["song_duck_attenuation_db", "Chant sous une voix : gain de secours si mesure absente (dB)", -60, -0.1, 0.5],
       ["voice_background_margin_db", "Écart voix / fond (dB ; plus élevé = fond plus discret)", 1, 40, 0.5],
       ["duck_attack_s", "Ducking : attaque progressive (s)", 0.01, 10, 0.05],
       ["duck_release_s", "Ducking : relâchement (s)", 0.01, 10, 0.05],
@@ -557,6 +557,8 @@ export async function renderEditor(container, params = {}) {
       el("option", { value: "wav_24" }, "WAV 24 bits"),
       el("option", { value: "wav_float" }, "WAV float 32 bits"));
     form.append(el("label", {}, "Format de sortie", formatSelect));
+    form.append(el("p", { className: "muted" },
+      "Préréglage voix prioritaire : fonds ciblés à 20 dB sous la voix ; réduction limitée à 30 dB pour conserver une présence musicale."));
     form.append(saveButton, message);
     settingsCard.append(form);
 
