@@ -135,9 +135,9 @@ class HealthApiTests(unittest.TestCase):
         self.assertIn("Auto Podcast", response.text)
         self.assertEqual(self.client.get("/app/js/app.js").status_code, 200)
 
-    def test_default_settings_listen_locally(self) -> None:
+    def test_default_settings_listen_on_all_interfaces(self) -> None:
         settings = Settings()
-        self.assertEqual((settings.host, settings.port), ("127.0.0.1", 8765))
+        self.assertEqual((settings.host, settings.port), ("0.0.0.0", 8765))
 
 
 if __name__ == "__main__":
