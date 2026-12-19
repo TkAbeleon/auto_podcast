@@ -208,6 +208,18 @@ class DedicatedBedTests(unittest.TestCase):
         for a, b in zip(beds, beds[1:]):
             self.assertGreaterEqual(b.start_ms, a.end_ms)
 
+    def test_bed_gain_is_fixed_even_when_voice_levels_change(self) -> None:
+        inputs = replace(
+            make_inputs([200 * S, 60 * S, 150 * S], [90 * S, 90 * S]),
+            voice_rms_dbfs=(-35.0, -12.0, -28.0),
+            bed_rms_dbfs=-3.0,
+        )
+        settings = replace(MIN_SETTINGS, bed_attenuation_db=-14.0)
+        plan = plan_alternance_timeline(inputs, settings)
+        _, _, beds = parts(plan)
+        self.assertTrue(beds)
+        self.assertTrue(all(bed.gain_db == -14.0 for bed in beds))
+
     def test_bed_does_not_double_a_song_under_intermediate_voices(self) -> None:
         plan = plan_alternance_timeline(realistic_inputs(), MontageSettings())
         voices, songs, beds = parts(plan)
