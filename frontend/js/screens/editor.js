@@ -538,7 +538,7 @@ export async function renderEditor(container, params = {}) {
       ["bed_tail_out_s", "Fond dédié : prolongation après la voix (s, max 5)", 0, 5, 0.1],
       ["bed_attenuation_db", "Fond dédié : atténuation de secours (dB)", -60, -0.1, 0.5],
       ["song_duck_attenuation_db", "Chant sous une voix : atténuation de secours (dB)", -60, -0.1, 0.5],
-      ["voice_background_margin_db", "Écart voix / fond (dB ; plus faible = fond plus présent)", 1, 30, 0.5],
+      ["voice_background_margin_db", "Écart voix / fond (dB ; plus élevé = fond plus discret)", 1, 40, 0.5],
       ["duck_attack_s", "Ducking : attaque progressive (s)", 0.01, 10, 0.05],
       ["duck_release_s", "Ducking : relâchement (s)", 0.01, 10, 0.05],
       ["target_duration_min_s", "Durée cible minimale (s)", 0, 36000, 60],
