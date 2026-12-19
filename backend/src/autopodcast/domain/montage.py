@@ -30,7 +30,7 @@ class MontageSettings:
     bed_lead_in_s: float = 5.0
     bed_tail_out_s: float = 5.0
     # Fond dédié : atténuation fixe, sans ducking adaptatif (convention, dB).
-    bed_attenuation_db: float = -18.0
+    bed_attenuation_db: float = -12.0
     # Chant sous une voix : gain de secours si une mesure RMS est indisponible.
     song_duck_attenuation_db: float = -12.0
     # Réduction minimale même quand le chant est déjà sous la voix (convention).
@@ -119,7 +119,7 @@ class MontageSettings:
             filtered.get(name) == value for name, value in legacy_defaults.items()
         ):
             filtered.update({
-                "bed_attenuation_db": -18.0,
+                "bed_attenuation_db": -12.0,
                 "song_duck_attenuation_db": -12.0,
                 "voice_background_margin_db": 10.0,
                 "duck_attack_s": 0.65,
