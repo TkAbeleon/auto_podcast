@@ -35,7 +35,7 @@ class MontageSettings:
     song_duck_attenuation_db: float = -24.0
     # Réduction minimale même quand le chant est déjà sous la voix (convention).
     song_duck_min_attenuation_db: float = -1.0
-    # Écart RMS visé entre la voix et le chant (convention, dB).
+    # Écart RMS visé entre la voix et les fonds (convention, dB).
     voice_background_margin_db: float = 20.0
     # Transitions douces : attaque progressive et remontée plus lente (secondes).
     duck_attack_s: float = 0.8
