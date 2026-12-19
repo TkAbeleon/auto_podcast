@@ -130,9 +130,27 @@ class PlannerHappyPathTests(unittest.TestCase):
         gains = song.duck_gain_intervals_db
         self.assertEqual(len(gains), 2)
         self.assertAlmostEqual(gains[0][2], -16.0, places=2)
-        # Le ducking est plafonné à 18 dB pour que le chant reste audible.
-        self.assertAlmostEqual(gains[1][2], -18.0, places=2)
-        self.assertAlmostEqual(song.duck_gain_db, -18.0, places=2)
+        self.assertAlmostEqual(gains[1][2], -17.0, places=2)
+        self.assertAlmostEqual(song.duck_gain_db, -17.0, places=2)
+
+    def test_extremely_loud_song_is_lowered_but_not_muted(self) -> None:
+        inputs = full_inputs(voices=(30_000, 120_000, 60_000), songs=(100_000, 80_000))
+        inputs = replace(
+            inputs,
+            voice_rms_dbfs=(-40.0, -40.0, -40.0),
+            song_rms_dbfs=(-3.0, -3.0),
+        )
+        plan = plan_alternance_timeline(
+            inputs, MontageSettings(
+                voice_background_margin_db=20.0,
+                target_duration_min_s=0.0, target_duration_max_s=0.0,
+                target_duration_ideal_s=0.0,
+            )
+        )
+        song = next(s for s in plan.segments if s.kind is SegmentKind.SONG)
+        # Le plafond de -30 dB évite de couper entièrement le chant.
+        self.assertAlmostEqual(song.duck_gain_intervals_db[0][2], -30.0, places=2)
+        self.assertGreater(10 ** (song.duck_gain_intervals_db[0][2] / 20.0), 0.0)
 
     def test_duck_intervals_match_voice_overlaps(self) -> None:
         for number, song in enumerate(self.songs, start=1):
