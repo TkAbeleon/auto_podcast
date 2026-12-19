@@ -210,7 +210,7 @@ class DedicatedBedTests(unittest.TestCase):
 
     def test_bed_gain_is_adaptive_but_never_ducked_by_more_than_18_db(self) -> None:
         inputs = replace(
-            make_inputs([200 * S, 60 * S, 150 * S], [90 * S, 90 * S]),
+            make_inputs([200 * S, 60 * S, 150 * S], []),
             voice_rms_dbfs=(-35.0, -12.0, -28.0),
             bed_rms_dbfs=-20.0,
         )
