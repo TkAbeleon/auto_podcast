@@ -28,7 +28,6 @@ from autopodcast.domain.montage import MontageSettings
 from autopodcast.domain.timeline import SegmentKind, TimelinePlan, TimelineSegment
 
 BLOCK_SECONDS = 1.0
-EDGE_FADE_MS = 20.0
 SONG_EDGE_FADE_MS = 120.0  # Fondu musical doux aux bornes d'un chant.
 BED_EDGE_FADE_MS = 180.0  # Le fond dédié entre/sort sans changement brusque.
 JOINT_FADE_MS = 5.0  # Raccord bord à bord entre deux répétitions du fond dédié.
@@ -101,10 +100,6 @@ def _interpolate(points: list[tuple[float, float]], time_ms: float) -> float:
             eased = ratio * ratio * (3.0 - 2.0 * ratio)
             return g0 + (g1 - g0) * eased
     return points[-1][1]
-
-
-def _fade_points(start_ms: float, end_ms: float, gain: float) -> list[tuple[float, float]]:
-    return [(start_ms, 0.0), (start_ms + EDGE_FADE_MS, gain)]
 
 
 def song_envelope_points(segment: TimelineSegment, settings: MontageSettings) -> list[tuple[float, float]]:
