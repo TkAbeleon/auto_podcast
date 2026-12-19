@@ -9,8 +9,8 @@ Enveloppes :
 - génériques et voix : niveau de référence (0 dB), jamais modifiés ;
 - chants : niveau nominal, atténué avec un gain RMS propre à chaque voix
   recouverte (règle G), profondeur limitée et transitions smoothstep progressives ;
-- fond dédié : atténuation fixe, sans pompage adaptatif, avec fondus doux
-  aux bornes (le fond est le seul élément que le profil autorise à couper).
+- fond dédié : gain RMS modéré, constant à l'intérieur de chaque segment de voix,
+  avec fondus smoothstep progressifs aux bornes (le fond est le seul élément que le profil autorise à couper).
 """
 
 from __future__ import annotations
@@ -176,7 +176,7 @@ def song_envelope_points(segment: TimelineSegment, settings: MontageSettings) ->
 def bed_envelope_points(
     segment: TimelineSegment, fade_in_ms: float = BED_EDGE_FADE_MS, fade_out_ms: float = BED_EDGE_FADE_MS,
 ) -> list[tuple[float, float]]:
-    """Fond dédié à niveau fixe, avec des fondus de début et de fin progressifs.
+    """Fond dédié à gain constant sur ce segment, avec des fondus progressifs.
 
     Aux raccords entre répétitions (portions consécutives du même fond), le fondu
     est réduit à ``JOINT_FADE_MS`` : aucune superposition, donc aucun gain cumulé.
