@@ -29,17 +29,17 @@ class MontageSettings:
     # Fond dédié : marges autour de la voix (règle : au plus 5 s).
     bed_lead_in_s: float = 5.0
     bed_tail_out_s: float = 5.0
-    # Fond dédié : atténuation constante (convention, en dB négatifs).
-    bed_attenuation_db: float = -18.0
+    # Fond dédié : atténuation fixe, sans ducking adaptatif (convention, dB).
+    bed_attenuation_db: float = -14.0
     # Chant sous une voix : gain de secours si une mesure RMS est indisponible.
-    song_duck_attenuation_db: float = -18.0
+    song_duck_attenuation_db: float = -12.0
     # Réduction minimale même quand le chant est déjà sous la voix (convention).
     song_duck_min_attenuation_db: float = -1.0
-    # Ducking adaptatif : écart RMS cible entre la voix et le chant (convention, dB).
-    voice_background_margin_db: float = 18.0
-    # Ducking : durée des transitions (conventions).
-    duck_attack_s: float = 0.25
-    duck_release_s: float = 1.0
+    # Écart RMS visé entre la voix et le chant (convention, dB).
+    voice_background_margin_db: float = 10.0
+    # Transitions douces : attaque progressive et remontée plus lente (secondes).
+    duck_attack_s: float = 0.65
+    duck_release_s: float = 1.8
     # Sortie audio.
     sample_rate: int = 48_000
     output_format: str = "wav_16"  # wav_16 | wav_24 | wav_float
@@ -98,18 +98,31 @@ class MontageSettings:
         """
         known = {f.name for f in fields(cls)}
         filtered = {k: v for k, v in dict(data).items() if k in known}
-        legacy_ducking_defaults = {
+        # Migration prudente des deux anciens préréglages intégrés : seules les
+        # configurations correspondant exactement aux valeurs historiques sont
+        # adoucies. Les réglages personnalisés de l'utilisateur restent intacts.
+        previous_defaults = {
+            "bed_attenuation_db": -18.0,
+            "song_duck_attenuation_db": -18.0,
+            "voice_background_margin_db": 18.0,
+            "duck_attack_s": 0.25,
+            "duck_release_s": 1.0,
+        }
+        legacy_defaults = {
             "song_duck_attenuation_db": -12.0,
             "voice_background_margin_db": 10.0,
             "duck_attack_s": 0.5,
             "duck_release_s": 1.5,
         }
-        if all(filtered.get(name) == value for name, value in legacy_ducking_defaults.items()):
+        if all(filtered.get(name) == value for name, value in previous_defaults.items()) or all(
+            filtered.get(name) == value for name, value in legacy_defaults.items()
+        ):
             filtered.update({
-                "song_duck_attenuation_db": -18.0,
-                "voice_background_margin_db": 18.0,
-                "duck_attack_s": 0.25,
-                "duck_release_s": 1.0,
+                "bed_attenuation_db": -14.0,
+                "song_duck_attenuation_db": -12.0,
+                "voice_background_margin_db": 10.0,
+                "duck_attack_s": 0.65,
+                "duck_release_s": 1.8,
             })
         return cls(**filtered)
 
