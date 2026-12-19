@@ -220,8 +220,10 @@ class DedicatedBedTests(unittest.TestCase):
         plan = plan_alternance_timeline(inputs, settings)
         _, _, beds = parts(plan)
         self.assertTrue(beds)
-        self.assertTrue(all(-18.0 <= bed.gain_db <= -1.0 for bed in beds))
-        self.assertIn(-18.0, [bed.gain_db for bed in beds])
+        gains = [bed.gain_db for bed in beds]
+        self.assertTrue(all(-18.0 <= gain <= -1.0 for gain in gains))
+        self.assertIn(-18.0, gains)
+        self.assertIn(-2.0, gains)
 
     def test_bed_does_not_double_a_song_under_intermediate_voices(self) -> None:
         plan = plan_alternance_timeline(realistic_inputs(), MontageSettings())
