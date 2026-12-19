@@ -29,7 +29,7 @@ class MontageSettings:
     # Fond dédié : marges autour de la voix (règle : au plus 5 s).
     bed_lead_in_s: float = 5.0
     bed_tail_out_s: float = 5.0
-    # Fond dédié : atténuation fixe, sans ducking adaptatif (convention, dB).
+    # Fond dédié : gain de secours si la mesure RMS est indisponible (dB).
     bed_attenuation_db: float = -12.0
     # Chant sous une voix : gain de secours si une mesure RMS est indisponible.
     song_duck_attenuation_db: float = -12.0
