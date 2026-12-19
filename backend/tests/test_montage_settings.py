@@ -11,7 +11,7 @@ class MontageSettingsTests(unittest.TestCase):
         self.assertEqual(settings.silence_threshold_dbfs, -40.0)
         self.assertEqual(settings.sample_rate, 48_000)
         self.assertEqual(settings.output_format, "wav_16")
-        self.assertEqual(settings.bed_attenuation_db, -18.0)
+        self.assertEqual(settings.bed_attenuation_db, -12.0)
         self.assertEqual(settings.voice_background_margin_db, 10.0)
         self.assertEqual(settings.song_duck_min_attenuation_db, -1.0)
         self.assertEqual(settings.song_duck_attenuation_db, -12.0)
@@ -75,7 +75,7 @@ class MontageSettingsTests(unittest.TestCase):
             "duck_release_s": 1.5,
         })
         restored = MontageSettings.from_dict(payload)
-        self.assertEqual(restored.bed_attenuation_db, -18.0)
+        self.assertEqual(restored.bed_attenuation_db, -12.0)
         self.assertEqual(restored.song_duck_attenuation_db, -12.0)
         self.assertEqual(restored.voice_background_margin_db, 10.0)
         self.assertEqual(restored.duck_attack_s, 0.65)
