@@ -11,12 +11,12 @@ class MontageSettingsTests(unittest.TestCase):
         self.assertEqual(settings.silence_threshold_dbfs, -40.0)
         self.assertEqual(settings.sample_rate, 48_000)
         self.assertEqual(settings.output_format, "wav_16")
-        self.assertEqual(settings.bed_attenuation_db, -12.0)
-        self.assertEqual(settings.voice_background_margin_db, 10.0)
+        self.assertEqual(settings.bed_attenuation_db, -24.0)
+        self.assertEqual(settings.voice_background_margin_db, 20.0)
         self.assertEqual(settings.song_duck_min_attenuation_db, -1.0)
-        self.assertEqual(settings.song_duck_attenuation_db, -12.0)
-        self.assertEqual(settings.duck_attack_s, 0.65)
-        self.assertEqual(settings.duck_release_s, 1.8)
+        self.assertEqual(settings.song_duck_attenuation_db, -24.0)
+        self.assertEqual(settings.duck_attack_s, 0.8)
+        self.assertEqual(settings.duck_release_s, 2.2)
         # Plage cible du profil 01 : 1 h 25 – 1 h 35.
         self.assertEqual(settings.target_duration_min_s, 5_100.0)
         self.assertEqual(settings.target_duration_max_s, 5_700.0)
@@ -75,11 +75,27 @@ class MontageSettingsTests(unittest.TestCase):
             "duck_release_s": 1.5,
         })
         restored = MontageSettings.from_dict(payload)
-        self.assertEqual(restored.bed_attenuation_db, -12.0)
-        self.assertEqual(restored.song_duck_attenuation_db, -12.0)
-        self.assertEqual(restored.voice_background_margin_db, 10.0)
-        self.assertEqual(restored.duck_attack_s, 0.65)
-        self.assertEqual(restored.duck_release_s, 1.8)
+        self.assertEqual(restored.bed_attenuation_db, -24.0)
+        self.assertEqual(restored.song_duck_attenuation_db, -24.0)
+        self.assertEqual(restored.voice_background_margin_db, 20.0)
+        self.assertEqual(restored.duck_attack_s, 0.8)
+        self.assertEqual(restored.duck_release_s, 2.2)
+
+    def test_previous_intermediate_defaults_are_migrated_to_voice_first_preset(self) -> None:
+        payload = MontageSettings().to_dict()
+        payload.update({
+            "bed_attenuation_db": -12.0,
+            "song_duck_attenuation_db": -12.0,
+            "voice_background_margin_db": 10.0,
+            "duck_attack_s": 0.65,
+            "duck_release_s": 1.8,
+        })
+        restored = MontageSettings.from_dict(payload)
+        self.assertEqual(restored.bed_attenuation_db, -24.0)
+        self.assertEqual(restored.song_duck_attenuation_db, -24.0)
+        self.assertEqual(restored.voice_background_margin_db, 20.0)
+        self.assertEqual(restored.duck_attack_s, 0.8)
+        self.assertEqual(restored.duck_release_s, 2.2)
 
     def test_custom_ducking_settings_are_not_migrated(self) -> None:
         payload = MontageSettings().to_dict()
