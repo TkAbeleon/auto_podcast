@@ -353,12 +353,12 @@ def _adaptive_background_gain_db(
     fallback_attenuation_db: float,
     margin_db: float,
     minimum_attenuation_db: float = -1.0,
-    maximum_attenuation_db: float = -18.0,
+    maximum_attenuation_db: float = -30.0,
 ) -> float:
-    """Calcule le gain du chant sans le faire disparaître derrière la voix.
+    """Calcule le gain du fond en privilégiant nettement l'intelligibilité de la voix.
 
-    La réduction est plafonnée à 18 dB : un chant très fort reste audible,
-    tandis que la marge RMS cible règle le niveau usuel de ducking.
+    Le fond suit la marge RMS cible et l'atténuation est plafonnée à 30 dB :
+    même pour une source très forte, une présence musicale résiduelle est conservée.
     """
     if (
         background_rms_dbfs is None
@@ -368,7 +368,7 @@ def _adaptive_background_gain_db(
     ):
         return max(maximum_attenuation_db, min(minimum_attenuation_db, fallback_attenuation_db))
     # RMS après gain = RMS du fond + gain. Le chant n'est jamais amplifié.
-    # Le plafond d'atténuation évite de faire disparaître la musique du mixage.
+    # Le plafond évite de supprimer totalement le fond du mixage.
     required_gain_db = voice_rms_dbfs - margin_db - background_rms_dbfs
     return max(maximum_attenuation_db, min(minimum_attenuation_db, required_gain_db))
 
