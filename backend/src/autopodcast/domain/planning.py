@@ -418,10 +418,19 @@ def _bed_gain_for_interval(
     inputs: PlanningInputs,
     settings: MontageSettings,
 ) -> float:
-    # Le fond dédié n'est pas ducké dynamiquement : son atténuation est
-    # fixe et identique d'une intervention à l'autre. Cela évite les pompages
-    # de volume causés par les variations de RMS de la voix.
-    return settings.bed_attenuation_db
+    voice_level = (
+        inputs.voice_rms_dbfs[voice_index]
+        if voice_index < len(inputs.voice_rms_dbfs)
+        else None
+    )
+    # Même ducking RMS modéré que les chants, avec une atténuation de secours
+    # propre au fond dédié si l'une des deux mesures est indisponible.
+    return _adaptive_background_gain_db(
+        inputs.bed_rms_dbfs,
+        voice_level,
+        settings.bed_attenuation_db,
+        settings.voice_background_margin_db,
+    )
 
 
 def _plan_bed_segments(
