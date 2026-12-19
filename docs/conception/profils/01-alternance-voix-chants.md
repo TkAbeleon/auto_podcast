@@ -240,19 +240,19 @@ vérifient que le validateur attrape des géométries invalides indépendamment 
 Le moteur mesure le niveau RMS de chaque intervention vocale directement sur sa plage d'origine, ainsi que le RMS de chaque chant complet. Les mesures sont déterministes et effectuées par blocs ; les fichiers sources ne sont pas modifiés.
 
 Pour chaque chevauchement voix/chant, le gain est calculé séparément :
-`gain_dB = clamp(RMS_voix_dBFS − marge_cible_dB − RMS_chant_dBFS, −18 dB, −1 dB)`.
+`gain_dB = clamp(RMS_voix_dBFS − marge_cible_dB − RMS_chant_dBFS, −30 dB, −1 dB)`.
 
-Le ducking est volontairement modéré : la marge cible par défaut est de 10 dB et la réduction maximale est limitée à 18 dB. Le chant ne disparaît donc pas même si sa source est beaucoup plus forte que la voix. Le chant n'est jamais amplifié. Si une mesure est indisponible ou non finie, le moteur utilise le gain de secours configuré.
+Le mixage privilégie nettement l'intelligibilité de la voix : la marge cible par défaut est de 20 dB. Les fonds sont visés environ 20 dB sous le niveau RMS vocal. La réduction maximale est limitée à 30 dB, afin de conserver une présence musicale résiduelle sans couper le fond. Les fonds ne sont jamais amplifiés. Si une mesure est indisponible ou non finie, le moteur utilise le gain de secours configuré.
 
 Réglages configurables par épisode :
-- `voice_background_margin_db` (défaut 10 dB) : écart RMS visé entre la voix et le chant pendant le chevauchement ; une valeur plus faible laisse le chant plus présent ;
+- `voice_background_margin_db` (défaut 20 dB) : écart RMS visé entre la voix et le fond pendant le chevauchement ; une valeur plus élevée rend le fond plus discret ;
 - `song_duck_min_attenuation_db` (défaut −1 dB) : atténuation minimale, même lorsque le chant est déjà faible ;
-- `song_duck_attenuation_db` (défaut −12 dB) : gain de secours si les niveaux ne peuvent pas être mesurés ;
-- `duck_attack_s` (défaut 0,65 s) et `duck_release_s` (défaut 1,8 s) : transitions progressives à l'entrée et à la sortie de chaque voix.
+- `song_duck_attenuation_db` (défaut −24 dB) : gain de secours si les niveaux ne peuvent pas être mesurés ;
+- `duck_attack_s` (défaut 0,8 s) et `duck_release_s` (défaut 2,2 s) : transitions progressives à l'entrée et à la sortie de chaque voix.
 
 Les transitions utilisent une courbe smoothstep plutôt qu'une interpolation linéaire : le changement de volume commence et se termine progressivement, sans mouvement brusque. Un chant qui chevauche deux interventions peut recevoir deux gains différents, chacun calculé avec le niveau RMS de la voix concernée. Le chant retrouve son niveau nominal après la voix.
 
-Le fond dédié suit la même logique RMS modérée, calculée une fois par intervention : sa cible est le même écart voix/fond (défaut 10 dB), et sa réduction est plafonnée à 18 dB (entre −18 et −1 dB). Si une mesure est indisponible, `bed_attenuation_db` sert de gain de secours (défaut −12 dB). Des fondus smoothstep d'environ 180 ms aux bornes évitent les changements brusques entre les segments de fond.
+Le fond dédié suit la même logique RMS voix-prioritaire, calculée une fois par intervention : sa cible est le même écart voix/fond (défaut 20 dB), et sa réduction est plafonnée à 30 dB (entre −30 et −1 dB). Si une mesure est indisponible, `bed_attenuation_db` sert de gain de secours (défaut −24 dB). Des fondus smoothstep d'environ 180 ms aux bornes évitent les changements brusques entre les segments de fond.
 
 Les valeurs RMS mesurent le niveau moyen d'une plage audio ; elles ne remplacent pas une mesure de sonie intégrée LUFS ni une analyse fréquentielle de masquage. Ces valeurs sont un préréglage plus doux à valider sur des enregistrements réels. La référence radio EBU R 128 concerne la sonie du programme complet, pas l'atténuation individuelle des fonds. La v1 ne réalise pas de mastering EBU R 128.
 
