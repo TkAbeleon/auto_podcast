@@ -68,6 +68,7 @@ class MontageSettingsTests(unittest.TestCase):
     def test_legacy_default_ducking_is_migrated_for_existing_episodes(self) -> None:
         payload = MontageSettings().to_dict()
         payload.update({
+            "bed_attenuation_db": -18.0,
             "song_duck_attenuation_db": -12.0,
             "voice_background_margin_db": 10.0,
             "duck_attack_s": 0.5,
